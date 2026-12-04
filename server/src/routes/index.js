@@ -1043,7 +1043,7 @@ router.get("/week/summary", requireAuth, async (req, res, next) => {
     const days = weekDates.map((weekDate) => {
       const entry = entriesByDate[weekDate];
       const totals = calcTotals(entry?.items || []);
-      return { date: weekDate, ...totals };
+      return { date: weekDate, logged: Boolean(entry?.items?.length), ...totals };
     });
 
     const weekTotal = days.reduce(

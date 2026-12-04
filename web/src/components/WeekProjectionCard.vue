@@ -45,17 +45,15 @@
           <p class="label">Meta ajustada de hoje</p>
           <div class="value-wrapper">
             <div :class="{ 'blur-container': isRestricted }">
-              <span v-if="budgetExhausted" class="medium-number">—</span>
-              <span v-else class="medium-number">
+              <span class="medium-number">
                 {{ practicalDailyTarget.toFixed(0) }}
               </span>
-              <span class="unit">{{ budgetExhausted ? budgetLabel : 'kcal / dia' }}</span>
+              <span class="unit">kcal / dia</span>
             </div>
             <button v-if="isRestricted" class="lock-btn" @click="openUpgrade">🔒</button>
           </div>
           <p class="sub-text">
-            <template v-if="budgetExhausted">{{ budgetHint }}</template>
-            <template v-else>Redistribuída em {{ daysToDistribute }} dia<span v-if="daysToDistribute !== 1">s</span> até domingo.</template>
+            Redistribuída em {{ daysToDistribute }} dia<span v-if="daysToDistribute !== 1">s</span> até domingo.
           </p>
         </div>
       </div>
@@ -99,16 +97,12 @@
         <div class="smart-redistribution" aria-live="polite">
           <p class="label">Compensação de hoje</p>
           <div class="value-wrapper center">
-            <span v-if="budgetExhausted" class="big-number highlight">—</span>
-            <span v-else class="big-number highlight">
+            <span class="big-number highlight">
               {{ practicalDailyTarget.toFixed(0) }}
             </span>
-            <span class="unit">{{ budgetExhausted ? 'sem meta diária a distribuir' : 'kcal / dia' }}</span>
+            <span class="unit">kcal / dia</span>
           </div>
-          <p v-if="budgetExhausted" class="sub-text text-danger">
-            {{ budgetHint }} Continue registrando; não faça restrições extremas para compensar.
-          </p>
-          <p v-else class="sub-text">
+          <p class="sub-text">
             {{ compensationAdjustmentText }} Meta para hoje: {{ practicalDailyTarget.toFixed(0) }} kcal.
           </p>
         </div>
@@ -184,25 +178,15 @@ const compensation = computed(() => props.weekSummary.compensation || null);
 const daysToDistribute = computed(() => compensation.value?.daysToDistribute ?? 0);
 const rawDailyTarget = computed(() => compensation.value?.rawDailyTargetKcal ?? props.weekSummary.dailyTargetKcal ?? 0);
 const practicalDailyTarget = computed(() => Math.max(0, rawDailyTarget.value));
-const budgetState = computed(() => {
-  if (compensation.value?.budgetState) return compensation.value.budgetState;
-  if (compensation.value?.status === 'weekly_budget_exhausted') {
-    return compensation.value.remainingWeekBudgetKcal < 0 ? 'exceeded' : 'depleted';
-  }
-  return rawDailyTarget.value < 0 ? 'exceeded' : null;
-});
-const budgetExhausted = computed(() => Boolean(budgetState.value));
-const budgetLabel = computed(() =>
-  budgetState.value === 'exceeded' ? 'orçamento excedido' : 'orçamento esgotado'
-);
-const budgetHint = computed(() =>
-  budgetState.value === 'exceeded'
-    ? `O orçamento semanal foi ultrapassado em ${Math.abs(Math.round(compensation.value?.remainingWeekBudgetKcal ?? 0))} kcal.`
-    : 'O orçamento semanal se encerrou antes de hoje.'
-);
 const compensationAdjustment = computed(() => compensation.value?.dailyAdjustmentKcal ?? (rawDailyTarget.value - (props.weekSummary.baseDailyKcal ?? 0)));
 const compensationAdjustmentText = computed(() => {
   const amount = Math.round(compensationAdjustment.value);
+  if (compensation.value?.limit === 'floor') {
+    return `A semana passou do orçamento; a meta ficou no mínimo de 75% da base (${formatSigned(amount)} kcal).`;
+  }
+  if (compensation.value?.limit === 'ceiling') {
+    return `A meta ficou no máximo de 125% da base (${formatSigned(amount)} kcal).`;
+  }
   if (Math.abs(amount) < 1) return 'A meta base foi mantida.';
   return `Ajuste pelo saldo semanal: ${formatSigned(amount)} kcal em relação à base.`;
 });
