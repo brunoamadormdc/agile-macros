@@ -475,6 +475,53 @@ router.get("/foods/search", (req, res) => {
   return res.json([]);
 });
 
+// Alimentos que o usuário já registrou nos últimos 60 dias, agrupados pelo
+// nome. Cada item traz a última quantidade usada e seus macros, o que permite
+// repetir o alimento com um toque.
+router.get("/foods/recent", async (req, res, next) => {
+  try {
+    const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+
+    const foods = await DiaryEntry.aggregate([
+      { $match: { userId: req.user.id, date: { $gte: since } } },
+      { $unwind: "$items" },
+      { $sort: { date: -1 } },
+      {
+        $group: {
+          _id: { $toLower: "$items.label" },
+          label: { $first: "$items.label" },
+          qty: { $first: "$items.qty" },
+          unit: { $first: "$items.unit" },
+          kcal: { $first: "$items.kcal" },
+          protein_g: { $first: "$items.protein_g" },
+          carbs_g: { $first: "$items.carbs_g" },
+          fat_g: { $first: "$items.fat_g" },
+          count: { $sum: 1 },
+          lastDate: { $first: "$date" },
+        },
+      },
+      { $project: { _id: 0 } },
+      { $sort: { lastDate: -1, count: -1 } },
+      { $limit: 200 },
+    ]);
+
+    const recent = foods.slice(0, 10);
+    const frequent = foods
+      .filter((food) => food.count >= 2)
+      .sort(
+        (a, b) =>
+          b.count - a.count || (a.lastDate < b.lastDate ? 1 : -1),
+      )
+      .slice(0, 10);
+
+    return res.json({ recent, frequent });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 router.get("/diary/:date", async (req, res, next) => {
   try {
     const date = validateOrThrow(

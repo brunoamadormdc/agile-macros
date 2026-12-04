@@ -15,3 +15,9 @@ export function formatDateBR(isoDate) {
   }
   return `${day}/${month}/${year}`;
 }
+
+// Soma (ou subtrai) dias a uma data YYYY-MM-DD, no calendário local.
+export function shiftISODate(isoDate, days) {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return toISODateLocal(new Date(year, month - 1, day + days));
+}

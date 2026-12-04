@@ -2,7 +2,7 @@
   <section class="page">
     <DatePickerSimple :model-value="currentDate" @update:model-value="onDateChange" />
 
-    <div v-if="diaryStore.loading || weekStore.loading" class="stack skeleton-container">
+    <div v-if="showSkeleton" class="stack skeleton-container">
       <!-- Totals Card Skeleton -->
       <section class="card skeleton-card">
         <div class="skeleton-tabs-row">
@@ -54,22 +54,14 @@
             <p class="eyebrow">Registro de hoje</p>
             <h2>Refeições</h2>
           </div>
-          <button class="copy-trigger" type="button" @click="mainTab = mainTab === 'copy' ? 'list' : 'copy'">
-            Copiar
-          </button>
+          <div class="diary-head-actions">
+            <button class="copy-trigger" type="button" @click="mainTab = mainTab === 'copy' ? 'list' : 'copy'">
+              Copiar
+            </button>
+            <button class="btn add-trigger" type="button" @click="openSheet()">+ Adicionar</button>
+          </div>
         </header>
 
-        <div class="diary-actions">
-          <button class="btn add-trigger" type="button" @click="mainTab = mainTab === 'add' ? 'list' : 'add'">
-            + Adicionar alimento
-          </button>
-        </div>
-
-        <!-- Add Section -->
-        <div v-show="mainTab === 'add'" style="margin-top: 1rem;">
-          <AddFoodForm :key="addFormKey" :active="mainTab === 'add'"
-            :loading="diaryStore.loading || addingItem" @add="handleAdd" />
-        </div>
 
         <!-- Copy / Tools Section -->
         <div v-show="mainTab === 'copy'" class="copy-panel">
@@ -130,10 +122,13 @@
 
         <!-- Diary List Section -->
         <div class="diary-items">
-          <ItemsList :items="diaryItems" @remove="handleRemove" @update="handleUpdate" @duplicate="handleDuplicate" />
+          <ItemsList :items="diaryItems" :yesterday="yesterdayMeals" @remove="handleRemove" @update="handleUpdate"
+            @duplicate="handleDuplicate" @add-to-meal="openSheet" @repeat-meal="repeatYesterday" />
         </div>
       </section>
     </div>
+
+    <AddFoodSheet v-model:meal="sheetMeal" :open="sheetOpen" :submit="submitItem" @close="sheetOpen = false" />
   </section>
 </template>
 
@@ -148,8 +143,9 @@ import DatePickerInput from '../components/DatePickerInput.vue';
 import DayTotalsCard from '../components/DayTotalsCard.vue';
 import WeekProjectionCard from '../components/WeekProjectionCard.vue';
 import ItemsList from '../components/ItemsList.vue';
-import AddFoodForm from '../components/AddFoodForm.vue';
-import { formatDateBR } from '../utils/date';
+import AddFoodSheet from '../components/AddFoodSheet.vue';
+import { formatDateBR, shiftISODate } from '../utils/date';
+import { getDiary } from '../services/api';
 
 const props = defineProps({
   date: {
@@ -188,10 +184,10 @@ function selectNone() {
   selectedIndices.value = [];
 }
 
-const mainTab = ref('list'); // 'add' | 'copy' | 'list'
-const addFormKey = ref(0);
-const addingItem = ref(false);
-// deleted toolTab
+const sheetOpen = ref(false);
+const sheetMeal = ref('lunch');
+const mainTab = ref('list'); // 'copy' | 'list'
+const previousDay = ref(null);
 
 async function loadAll(date) {
   await diaryStore.loadDiary(date);
@@ -204,22 +200,9 @@ function onDateChange(nextDate) {
   }
 }
 
-async function handleAdd(payload) {
-  if (addingItem.value) return;
-  addingItem.value = true;
-  try {
-    const ok = await diaryStore.addItem(payload);
-    if (ok) {
-      toast.success('Item adicionado!');
-      mainTab.value = 'list';
-      addFormKey.value++;
-    } else if (diaryStore.error) {
-      toast.error(diaryStore.error);
-    }
-  } finally {
-    addingItem.value = false;
-  }
-}
+const showSkeleton = computed(
+  () => (diaryStore.loading || weekStore.loading) && diaryStore.diary?.date !== props.date,
+);
 
 async function handleRemove(index) {
   const ok = await diaryStore.removeItem(index);
@@ -279,12 +262,87 @@ async function handleDuplicate(item) {
 }
 
 
-onMounted(() => loadAll(props.date));
+// Refeição sugerida pelo horário quando o "+ Adicionar" geral é usado.
+function defaultMeal() {
+  const hour = new Date().getHours();
+  if (hour >= 6 && hour < 11) return 'breakfast';
+  if (hour >= 11 && hour < 15) return 'lunch';
+  if (hour >= 15 && hour < 18) return 'snack';
+  if (hour >= 18 && hour < 22) return 'dinner';
+  return 'supper';
+}
+
+function openSheet(meal) {
+  sheetMeal.value = meal || defaultMeal();
+  sheetOpen.value = true;
+}
+
+async function submitItem(payload) {
+  const ok = await diaryStore.addItem(payload);
+  if (!ok && diaryStore.error) {
+    toast.error(diaryStore.error);
+  }
+  return ok;
+}
+
+// Dia anterior: alimenta o atalho "Repetir ontem" das refeições vazias.
+let previousDayVersion = 0;
+
+async function loadPreviousDay(date) {
+  const version = ++previousDayVersion;
+  try {
+    const entry = await getDiary(shiftISODate(date, -1));
+    if (version === previousDayVersion) previousDay.value = entry;
+  } catch (error) {
+    if (version === previousDayVersion) previousDay.value = null;
+  }
+}
+
+const yesterdayMeals = computed(() => {
+  const meals = {};
+  for (const item of previousDay.value?.items || []) {
+    const meal = item.meal || 'other';
+    if (meal === 'other') continue;
+    meals[meal] = meals[meal] || { count: 0, kcal: 0 };
+    meals[meal].count += 1;
+    meals[meal].kcal += item.kcal;
+  }
+  return meals;
+});
+
+async function repeatYesterday(meal) {
+  const indices = [];
+  (previousDay.value?.items || []).forEach((item, index) => {
+    if ((item.meal || 'other') === meal) indices.push(index);
+  });
+  if (!indices.length) return;
+
+  const ok = await diaryStore.copyToRange(
+    {
+      startDate: props.date,
+      endDate: props.date,
+      overwrite: false,
+      selectedIndices: indices,
+    },
+    shiftISODate(props.date, -1),
+  );
+  if (ok) {
+    toast.success('Itens de ontem adicionados!');
+  } else if (diaryStore.error) {
+    toast.error(diaryStore.error);
+  }
+}
+
+onMounted(() => {
+  loadAll(props.date);
+  loadPreviousDay(props.date);
+});
 watch(
   () => props.date,
   (newDate) => {
     if (newDate) {
       loadAll(newDate);
+      loadPreviousDay(newDate);
     }
   }
 );
@@ -626,8 +684,10 @@ watch(
   color: var(--color-primary);
 }
 
-.diary-actions {
-  margin-bottom: 1rem;
+.diary-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .btn.add-trigger {
@@ -661,10 +721,6 @@ watch(
 
   .diary-head h2 {
     font-size: 1.125rem;
-  }
-
-  .diary-actions {
-    margin-bottom: 0.75rem;
   }
 
   .add-trigger {

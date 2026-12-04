@@ -74,11 +74,11 @@ export const useDiaryStore = defineStore("diary", {
         return false;
       }
     },
-    async copyToRange(payload) {
+    async copyToRange(payload, sourceDate = this.selectedDate) {
       const weekStore = useWeekStore();
       this.error = null;
       try {
-        await copyDiaryRange(this.selectedDate, payload);
+        await copyDiaryRange(sourceDate, payload);
         await this.loadDiary(this.selectedDate);
         await weekStore.loadWeekSummary(this.selectedDate);
         return true;

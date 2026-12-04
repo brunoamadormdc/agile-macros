@@ -47,6 +47,10 @@ export function searchFoods(query) {
     .then((res) => res.data.items);
 }
 
+export function getRecentFoods() {
+  return api.get("/api/foods/recent").then((res) => res.data);
+}
+
 export function getPresets() {
   return api.get("/api/presets").then((res) => res.data);
 }
