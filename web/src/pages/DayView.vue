@@ -38,48 +38,37 @@
       {{ diaryStore.error || weekStore.error }}
     </div>
     <div v-else class="stack">
-      <!-- Stats Tabs -->
-      <section class="card">
-        <div class="tabs scrollable-tabs">
-          <button type="button" :class="['tab', { active: statsTab === 'day' }]" @click="statsTab = 'day'">
-            📅 Dia
-          </button>
-          <button type="button" :class="['tab', { active: statsTab === 'week' }]" @click="statsTab = 'week'">
-            📊 Semana
-          </button>
-        </div>
-
-        <div v-show="statsTab === 'day'" style="margin-top: 1rem;">
-          <DayTotalsCard :totals="diaryTotals"
-            :target="weekStore.weekSummary?.compensation?.rawDailyTargetKcal ?? weekStore.weekSummary?.dailyTargetKcal ?? 0"
-            :target-macros="weekStore.weekSummary?.dailyTargetMacros || {}"
-            :base-target="weekStore.weekSummary?.compensation?.baseDailyKcal ?? weekStore.weekSummary?.baseDailyKcal ?? 0"
-            :base-macros="weekStore.weekSummary?.baseDailyMacros || {}"
-            :compensation="weekStore.weekSummary?.compensation || null" />
-        </div>
-
-        <div v-show="statsTab === 'week'" style="margin-top: 1rem;">
-          <WeekProjectionCard v-if="weekStore.weekSummary" :week-summary="weekStore.weekSummary" />
-        </div>
+      <section class="today-overview">
+        <DayTotalsCard :totals="diaryTotals"
+          :target="weekStore.weekSummary?.compensation?.rawDailyTargetKcal ?? weekStore.weekSummary?.dailyTargetKcal ?? 0"
+          :target-macros="weekStore.weekSummary?.dailyTargetMacros || {}"
+          :base-target="weekStore.weekSummary?.compensation?.baseDailyKcal ?? weekStore.weekSummary?.baseDailyKcal ?? 0"
+          :base-macros="weekStore.weekSummary?.baseDailyMacros || {}"
+          :compensation="weekStore.weekSummary?.compensation || null" />
       </section>
 
       <!-- Main Content Tabs -->
-      <section class="card">
-        <div class="tabs scrollable-tabs">
-          <button type="button" :class="['tab', { active: mainTab === 'add' }]" @click="mainTab = 'add'">
-            ➕ Adicionar
+      <section class="today-diary">
+        <header class="diary-head">
+          <div>
+            <p class="eyebrow">Registro de hoje</p>
+            <h2>Refeições</h2>
+          </div>
+          <button class="copy-trigger" type="button" @click="mainTab = mainTab === 'copy' ? 'list' : 'copy'">
+            Copiar
           </button>
-          <button type="button" :class="['tab', { active: mainTab === 'copy' }]" @click="mainTab = 'copy'">
-            📋 Copiar
-          </button>
-          <button type="button" :class="['tab', { active: mainTab === 'list' }]" @click="mainTab = 'list'">
-            🥗 Diário ({{ diaryItems.length }})
+        </header>
+
+        <div class="diary-actions">
+          <button class="btn add-trigger" type="button" @click="mainTab = mainTab === 'add' ? 'list' : 'add'">
+            + Adicionar alimento
           </button>
         </div>
 
         <!-- Add Section -->
         <div v-show="mainTab === 'add'" style="margin-top: 1rem;">
-          <AddFoodForm :loading="diaryStore.loading" @add="handleAdd" />
+          <AddFoodForm :key="addFormKey" :active="mainTab === 'add'"
+            :loading="diaryStore.loading || addingItem" @add="handleAdd" />
         </div>
 
         <!-- Copy / Tools Section -->
@@ -140,7 +129,7 @@
         </div>
 
         <!-- Diary List Section -->
-        <div v-show="mainTab === 'list'" style="margin-top: 1rem;">
+        <div class="diary-items">
           <ItemsList :items="diaryItems" @remove="handleRemove" @update="handleUpdate" @duplicate="handleDuplicate" />
         </div>
       </section>
@@ -199,8 +188,9 @@ function selectNone() {
   selectedIndices.value = [];
 }
 
-const mainTab = ref('add'); // 'add' | 'copy' | 'list'
-const statsTab = ref('day'); // 'day' | 'week'
+const mainTab = ref('list'); // 'add' | 'copy' | 'list'
+const addFormKey = ref(0);
+const addingItem = ref(false);
 // deleted toolTab
 
 async function loadAll(date) {
@@ -215,11 +205,19 @@ function onDateChange(nextDate) {
 }
 
 async function handleAdd(payload) {
-  const ok = await diaryStore.addItem(payload);
-  if (ok) {
-    toast.success('Item adicionado!');
-  } else if (diaryStore.error) {
-    toast.error(diaryStore.error);
+  if (addingItem.value) return;
+  addingItem.value = true;
+  try {
+    const ok = await diaryStore.addItem(payload);
+    if (ok) {
+      toast.success('Item adicionado!');
+      mainTab.value = 'list';
+      addFormKey.value++;
+    } else if (diaryStore.error) {
+      toast.error(diaryStore.error);
+    }
+  } finally {
+    addingItem.value = false;
   }
 }
 
@@ -592,6 +590,90 @@ watch(
 .item-info small {
   color: var(--color-text-muted);
   font-size: 0.8rem;
+}
+
+.today-overview,
+.today-diary {
+  width: 100%;
+}
+
+.diary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.diary-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.copy-trigger {
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copy-trigger:hover,
+.copy-trigger:focus-visible {
+  color: var(--color-primary);
+}
+
+.diary-actions {
+  margin-bottom: 1rem;
+}
+
+.btn.add-trigger {
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  box-shadow: none;
+}
+
+.btn.add-trigger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary-light) 75%, var(--color-primary));
+  transform: none;
+}
+
+:global(.dark-mode) .btn.add-trigger {
+  color: #d1fae5;
+}
+
+.diary-items {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .today-overview {
+    margin-top: -0.25rem;
+  }
+
+  .diary-head h2 {
+    font-size: 1.125rem;
+  }
+
+  .diary-actions {
+    margin-bottom: 0.75rem;
+  }
+
+  .add-trigger {
+    min-height: 44px;
+  }
+
+  .diary-items {
+    margin-top: 0.75rem;
+  }
 }
 
 @media (max-width: 640px) {

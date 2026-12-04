@@ -244,100 +244,92 @@ function saveEdit(index) {
 
 <style scoped>
 .items-list-panel > h2 {
-  margin: 0 0 1rem;
-  font-size: 1.125rem;
+  margin: 0 0 1.125rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .meal-group {
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
 }
 
 .meal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 2px solid var(--color-border);
-  padding-bottom: 0.5rem;
-  margin-bottom: 1rem;
-  gap: 1rem;
+  padding-bottom: 0.625rem;
+  margin-bottom: 0.25rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
 }
 
 .meal-header h3 {
-  font-size: 1.1rem;
-  color: var(--color-primary);
   margin: 0;
+  color: var(--color-text-main);
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .meal-title {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  align-items: baseline;
+  gap: 0.5rem;
 }
 
 .meal-count {
-  font-size: 0.85rem;
   color: var(--color-text-muted);
+  font-size: 0.75rem;
 }
 
 .meal-totals {
   display: flex;
-  gap: 0.5rem;
   align-items: center;
-  flex-wrap: wrap;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  color: var(--color-text-muted);
 }
 
 .macro-chip {
   display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.4rem 0.65rem;
-  background: var(--color-bg-body);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  color: var(--color-text-main);
-  font-size: 0.8rem;
-  min-width: 62px;
-  justify-content: center;
+  align-items: baseline;
+  gap: 0.2rem;
+  padding: 0.25rem 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .macro-chip small {
   color: var(--color-text-muted);
+  font-size: inherit;
 }
 
 .macro-chip strong {
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  color: var(--color-text-main);
+  font-weight: 600;
 }
 
-.macro-chip.kcal {
-  background: var(--color-primary-light);
-  border-color: transparent;
+.macro-chip.kcal strong {
   color: var(--color-primary-dark);
+}
+
+:global(.dark-mode) .macro-chip.kcal strong {
+  color: #a7f3d0;
 }
 
 .items-list {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  gap: 1rem;
 }
 
 .food-card {
+  padding: 1rem 1.25rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-bg-body);
-  padding: 1rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-  box-shadow: var(--shadow-sm);
-}
-
-.food-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-border-hover);
-  box-shadow: var(--shadow-md);
+  background: var(--color-bg-card);
 }
 
 .food-card-body {
@@ -355,14 +347,15 @@ function saveEdit(index) {
 
 .item-title {
   margin: 0;
-  font-weight: 700;
-  font-size: 1.02rem;
-  line-height: 1.3;
   color: var(--color-text-main);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .item-qty {
-  margin: 0.25rem 0 0;
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
 }
 
 .item-meta {
@@ -375,53 +368,41 @@ function saveEdit(index) {
 
 .macro-badges {
   display: flex;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
 .item-actions {
   display: inline-flex;
-  gap: 0.35rem;
-  opacity: 0.9;
-  transition: opacity 0.2s;
-}
-
-.food-card:hover .item-actions {
-  opacity: 1;
+  gap: 0.125rem;
 }
 
 .btn-icon {
-  border: 1px solid var(--color-border);
-  background: transparent;
-  cursor: pointer;
-  font-size: 1rem;
-  padding: 6px;
-  border-radius: var(--radius-full);
-  line-height: 1;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-text-muted);
   min-width: 36px;
-  transition: all 0.15s ease;
+  min-height: 36px;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  cursor: pointer;
 }
 
-.btn-icon:hover {
+.btn-icon:hover,
+.btn-icon:focus-visible {
   background: var(--color-bg-card);
-  border-color: var(--color-border-hover);
   color: var(--color-text-main);
-  transform: translateY(-1px);
 }
 
-.btn-icon.danger {
-  border-color: rgba(239, 68, 68, 0.25);
-  color: var(--color-danger);
-}
-
-.btn-icon.danger:hover {
+.btn-icon.danger:hover,
+.btn-icon.danger:focus-visible {
   background: var(--color-danger-bg);
-  border-color: var(--color-danger);
   color: var(--color-danger);
 }
 
@@ -511,12 +492,9 @@ function saveEdit(index) {
     font-size: 0.65rem;
   }
 
-  .items-list {
-    gap: 0.5rem;
-  }
 
   .food-card {
-    padding: 0.75rem;
+    padding: 0.875rem 1rem;
   }
 
   .food-card-body {
@@ -554,8 +532,8 @@ function saveEdit(index) {
   }
 
   .btn-icon {
-    min-width: 30px;
-    padding: 5px;
+    min-width: 36px;
+    min-height: 36px;
     font-size: 0.875rem;
   }
 

@@ -346,6 +346,7 @@ input[type="number"],
 input[type="password"],
 input[type="email"],
 input[type="date"],
+input[type="search"],
 select,
 textarea {
   width: 100%;
@@ -674,6 +675,7 @@ textarea:focus {
   input[type="password"],
   input[type="email"],
   input[type="date"],
+  input[type="search"],
   select,
   textarea,
   .btn {
@@ -685,6 +687,7 @@ textarea:focus {
   input[type="password"],
   input[type="email"],
   input[type="date"],
+  input[type="search"],
   select,
   textarea {
     min-height: 40px;

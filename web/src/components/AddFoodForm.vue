@@ -1,131 +1,112 @@
 <template>
   <section class="add-form">
-    <div class="tabs" style="margin-bottom: 1rem;">
-      <button v-for="t in tabs" :key="t" type="button" :class="['tab', { active: currentTab === t }]"
-        @click="currentTab = t">
-        {{ labels[t] }}
-      </button>
-    </div>
-
-    <!-- Meal Selector (Shared) -->
     <div class="meal-selector">
+      <p class="field-label">Refeição</p>
       <div class="meal-pills">
         <button v-for="m in meals" :key="m.id" type="button" class="meal-pill"
-          :class="{ active: selectedMeal === m.id }" @click="selectedMeal = m.id">
+          :class="{ active: selectedMeal === m.id }" :aria-pressed="selectedMeal === m.id"
+          @click="selectedMeal = m.id">
           {{ m.label }}
         </button>
       </div>
     </div>
 
-    <!-- Manual / Search Tab -->
-    <div v-if="currentTab === 'manual'" class="tab-panel panel">
-      <div class="search-wrapper">
-        <label class="field rel">
-          Descricao
-          <input v-model="manual.label" type="text" placeholder="Ex: arroz, frango" @input="onSearchInput"
-            @focus="showDropdown = true" @blur="onBlur" />
-          <!-- Dropsown -->
-          <ul v-if="showDropdown && searchResults.length > 0" class="dropdown">
-            <li v-for="item in searchResults" :key="item._id" @click="selectFoodItem(item)" class="dropdown-item">
-              {{ item.name }}
-            </li>
-          </ul>
-        </label>
-      </div>
+    <div v-if="!manualMode" class="panel search-panel">
+      <label v-if="!selectedItem" class="field">
+        Buscar alimento
+        <input ref="searchInput" v-model="searchQuery" type="search" placeholder="Ex: arroz, frango"
+          @input="onSearchInput" />
+      </label>
 
-      <div class="grid-2 qty-grid">
+      <template v-if="selectedItem">
+        <div class="selected-food">
+          <div class="selected-food-head">
+            <strong>{{ selectedItem.name }}</strong>
+            <button type="button" class="text-action" @click="clearSelection">Trocar</button>
+          </div>
+          <label class="field">
+            Quantidade consumida (g)
+            <input ref="quantityInput" v-model.number="selectedQty" type="number" min="1" step="0.1" />
+          </label>
+          <div v-if="canAddSelected" class="nutrition-summary">
+            <strong>{{ formatNumber(selectedItem.calories * selectedQty / 100) }} kcal</strong>
+            <span>Proteína {{ formatNumber(selectedItem.protein * selectedQty / 100) }} g</span>
+            <span>Carboidratos {{ formatNumber(selectedItem.carbs * selectedQty / 100) }} g</span>
+            <span>Gorduras {{ formatNumber(selectedItem.fat * selectedQty / 100) }} g</span>
+          </div>
+          <button class="btn primary-wide" type="button" :disabled="loading || !canAddSelected"
+            @click="submitSelected">Adicionar à refeição</button>
+        </div>
+      </template>
+      <template v-else>
+        <ul v-if="searchResults.length" class="search-results">
+          <li v-for="item in searchResults" :key="item._id">
+            <button type="button" class="search-result" @click="selectFoodItem(item)">
+              <span>{{ item.name }}</span>
+              <small>{{ formatNumber(item.calories) }} kcal / 100 g</small>
+            </button>
+          </li>
+        </ul>
+        <p v-if="searchError" class="muted search-hint">Não foi possível buscar alimentos. Tente novamente.</p>
+        <p v-else-if="searchQuery.trim().length >= 2 && !searching && !searchResults.length"
+          class="muted search-hint">Nenhum alimento encontrado.</p>
+        <p v-else-if="searching" class="muted search-hint">Buscando alimentos...</p>
+        <p v-else-if="searchQuery.trim().length < 2" class="muted search-hint">
+          Digite o nome de um alimento para buscar na base.
+        </p>
+        <button type="button" class="text-action" @click="openManual">Não encontrou? Inserir manualmente</button>
+      </template>
+    </div>
+
+    <div v-else class="panel manual-panel">
+      <button type="button" class="text-action" @click="closeManual">← Voltar à busca</button>
+      <h3>Inserir alimento manualmente</h3>
+      <p class="muted">Informe os valores nutricionais da quantidade consumida.</p>
+      <label class="field">
+        Nome do alimento
+        <input v-model="manual.label" type="text" placeholder="Ex: arroz, frango" />
+      </label>
+      <div class="qty-grid">
         <label class="field">
           Quantidade
-          <input v-model.number="manual.qty" type="number" min="0" step="0.1" @input="recalcIfBasedOnItem" />
+          <input v-model.number="manual.qty" type="number" min="0" step="0.1" />
         </label>
         <label class="field">
           Unidade
-          <input v-model="manual.unit" type="text" placeholder="un" />
+          <input v-model="manual.unit" type="text" placeholder="g" />
         </label>
       </div>
-
       <div class="grid-macros">
-        <label class="field">
-          Kcal
+        <label class="field">Kcal
           <input v-model.number="manual.macros.kcal" type="number" min="0" step="0.1" />
         </label>
-        <label class="field">
-          Proteina (g)
+        <label class="field">Proteína (g)
           <input v-model.number="manual.macros.protein_g" type="number" min="0" step="0.1" />
         </label>
-        <label class="field">
-          Carb (g)
+        <label class="field">Carboidratos (g)
           <input v-model.number="manual.macros.carbs_g" type="number" min="0" step="0.1" />
         </label>
-        <label class="field">
-          Gord (g)
+        <label class="field">Gorduras (g)
           <input v-model.number="manual.macros.fat_g" type="number" min="0" step="0.1" />
         </label>
       </div>
-
-      <button class="btn primary-wide" type="button" :disabled="!canAddManual" @click="submitManual">
-        Adicionar
+      <button class="btn primary-wide" type="button" :disabled="loading || !canAddManual" @click="submitManual">
+        Adicionar à refeição
       </button>
     </div>
-
-    <!-- Food Item Popup Modal -->
-    <div v-if="showPopup && selectedItem" class="modal-overlay" @click.self="showPopup = false">
-      <div class="modal">
-        <div class="modal-header">
-          <h3>{{ selectedItem.name }}</h3>
-          <button class="close-btn" @click="showPopup = false">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p class="section-title">Informações Nutricionais (Base 100g)</p>
-          <div class="base-info">
-            <span>{{ selectedItem.calories }} kcal</span>
-            <span>P: {{ selectedItem.protein }}g</span>
-            <span>C: {{ selectedItem.carbs }}g</span>
-            <span>G: {{ selectedItem.fat }}g</span>
-          </div>
-
-          <hr class="separator" />
-
-          <label class="field">
-            Quantidade Consumida (g)
-            <input v-model.number="popupQty" type="number" min="1" step="0.001" ref="popupInputRef"
-              @change="normalizePopupQuantity" />
-          </label>
-
-          <div class="calculated-preview">
-            <strong>Calculado:</strong>
-            <span>{{ formatNumber(selectedItem.calories * popupQty / 100) }} kcal</span>
-            <span>P: {{ formatNumber(selectedItem.protein * popupQty / 100) }}g</span>
-            <span>C: {{ formatNumber(selectedItem.carbs * popupQty / 100) }}g</span>
-            <span>G: {{ formatNumber(selectedItem.fat * popupQty / 100) }}g</span>
-          </div>
-
-        </div>
-          <button class="btn full-width modal-submit" @click="confirmPopup">
-            Confirmar
-          </button>
-      </div>
-    </div>
-
   </section>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { searchFoods } from '../services/api';
-// Ensure searchFoods now calls /food-items/search
 
 const props = defineProps({
   loading: Boolean,
+  active: Boolean,
 });
 
 const emit = defineEmits(['add']);
-
-const tabs = ['manual'];
-const labels = {
-  manual: 'Manual',
-};
-
 const meals = [
   { id: 'breakfast', label: 'Café' },
   { id: 'lunch', label: 'Almoço' },
@@ -144,26 +125,31 @@ function getDefaultMeal() {
 }
 
 const selectedMeal = ref(getDefaultMeal());
-
-const currentTab = ref('manual');
-
-// Manual Form State
+const manualMode = ref(false);
 const manual = ref({
   label: '',
   qty: 1,
-  unit: 'g', // default to grams for database items
+  unit: 'g',
   macros: { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
 });
 
-// Search & Autocomplete
+const searchInput = ref(null);
+const quantityInput = ref(null);
+const searchQuery = ref('');
 const searchResults = ref([]);
-const showDropdown = ref(false);
-const debounceTimer = ref(null);
+const searching = ref(false);
+const searchError = ref(false);
+const selectedItem = ref(null);
+const selectedQty = ref(100);
+let debounceTimer;
+let searchVersion = 0;
 
-// Item Popup State
-const showPopup = ref(false);
-const selectedItem = ref(null); // The raw item from database
-const popupQty = ref(100);
+watch(() => props.active, async (active) => {
+  if (active && !manualMode.value && !selectedItem.value) {
+    await nextTick();
+    searchInput.value?.focus();
+  }
+}, { immediate: true });
 
 const numberFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
 
@@ -175,98 +161,99 @@ function formatNumber(value) {
   return numberFormatter.format(roundToThree(value));
 }
 
-function normalizePopupQuantity() {
-  popupQty.value = roundToThree(popupQty.value);
-}
+const canAddSelected = computed(() =>
+  selectedItem.value && Number.isFinite(selectedQty.value) && selectedQty.value >= 1 &&
+  [selectedItem.value.calories, selectedItem.value.protein, selectedItem.value.carbs, selectedItem.value.fat]
+    .every(value => Number.isFinite(value) && value >= 0)
+);
 
-const canAddManual = computed(() => {
-  return (
-    manual.value.label &&
-    manual.value.unit &&
-    manual.value.qty > 0 &&
-    manual.value.macros.kcal >= 0
-  );
-});
+const canAddManual = computed(() =>
+  manual.value.label.trim() && manual.value.unit.trim() &&
+  Number.isFinite(manual.value.qty) && manual.value.qty > 0 &&
+  Object.values(manual.value.macros).every(value => Number.isFinite(value) && value >= 0)
+);
 
 function onSearchInput() {
-  showDropdown.value = true;
-  if (debounceTimer.value) clearTimeout(debounceTimer.value);
-  debounceTimer.value = setTimeout(async () => {
-    if (manual.value.label.length < 2) {
-      searchResults.value = [];
-      return;
-    }
+  clearTimeout(debounceTimer);
+  const version = ++searchVersion;
+  const query = searchQuery.value.trim();
+  searchResults.value = [];
+  searchError.value = false;
+  searching.value = query.length >= 2;
+  if (!searching.value) return;
+
+  debounceTimer = setTimeout(async () => {
     try {
-      searchResults.value = await searchFoods(manual.value.label);
-    } catch (e) {
-      console.error(e);
-      searchResults.value = [];
+      const items = await searchFoods(query);
+      if (version === searchVersion) searchResults.value = items;
+    } catch (error) {
+      if (version === searchVersion) {
+        console.error(error);
+        searchError.value = true;
+      }
+    } finally {
+      if (version === searchVersion) searching.value = false;
     }
   }, 300);
 }
 
-function selectFoodItem(item) {
+async function selectFoodItem(item) {
+  searchVersion++;
+  clearTimeout(debounceTimer);
+  searching.value = false;
   selectedItem.value = item;
-  popupQty.value = 100; // Reset to standard portion
-  showDropdown.value = false;
-  showPopup.value = true;
+  selectedQty.value = 100;
+  await nextTick();
+  quantityInput.value?.focus();
 }
 
-function confirmPopup() {
-  if (!selectedItem.value) return;
+async function clearSelection() {
+  selectedItem.value = null;
+  await nextTick();
+  searchInput.value?.focus();
+}
 
-  const quantity = roundToThree(popupQty.value);
-  if (!Number.isFinite(quantity) || quantity < 1) return;
+function openManual() {
+  searchVersion++;
+  clearTimeout(debounceTimer);
+  searching.value = false;
+  manual.value.label = searchQuery.value.trim();
+  manualMode.value = true;
+}
 
-  popupQty.value = quantity;
+async function closeManual() {
+  manualMode.value = false;
+  await nextTick();
+  searchInput.value?.focus();
+  if (searchQuery.value.trim().length >= 2) onSearchInput();
+}
+
+function submitSelected() {
+  if (!canAddSelected.value || props.loading) return;
+  const item = selectedItem.value;
+  const quantity = roundToThree(selectedQty.value);
   const factor = quantity / 100;
-
-  manual.value.label = selectedItem.value.name;
-  manual.value.qty = quantity;
-  manual.value.unit = 'g';
-  manual.value.macros = {
-    kcal: roundToThree(selectedItem.value.calories * factor),
-    protein_g: roundToThree(selectedItem.value.protein * factor),
-    carbs_g: roundToThree(selectedItem.value.carbs * factor),
-    fat_g: roundToThree(selectedItem.value.fat * factor),
-  };
-
-  // Store current base item to allow recalculation if user changes quantity in main form
-  // (Optional feature, implementing basic version first)
-  // Actually, storing it somewhere could be nice:
-  manual.value._baseItem = selectedItem.value;
-
-  showPopup.value = false;
-  showDropdown.value = false;
-}
-
-// Logic to auto-recalc if user manually changes quantity AFTER selecting an item
-function recalcIfBasedOnItem() {
-  if (manual.value._baseItem && manual.value.unit === 'g') {
-    const factor = manual.value.qty / 100;
-    const base = manual.value._baseItem;
-    manual.value.macros.kcal = roundToThree(base.calories * factor);
-    manual.value.macros.protein_g = roundToThree(base.protein * factor);
-    manual.value.macros.carbs_g = roundToThree(base.carbs * factor);
-    manual.value.macros.fat_g = roundToThree(base.fat * factor);
-  }
-}
-
-// Close dropdown if clicking outside (simplified by bluring or careful usage)
-// A global click listener would be better but V-If on dropdown works for now. 
-// Adding a small delay to blur to allow click event to register.
-function onBlur() {
-  setTimeout(() => {
-    showDropdown.value = false;
-  }, 200);
-}
-
-function submitManual() {
   emit('add', {
     type: 'manual',
-    label: manual.value.label,
+    label: item.name,
+    qty: quantity,
+    unit: 'g',
+    macros: {
+      kcal: roundToThree(item.calories * factor),
+      protein_g: roundToThree(item.protein * factor),
+      carbs_g: roundToThree(item.carbs * factor),
+      fat_g: roundToThree(item.fat * factor),
+    },
+    meal: selectedMeal.value,
+  });
+}
+function submitManual() {
+  if (!canAddManual.value || props.loading) return;
+  emit('add', {
+    type: 'manual',
+    label: manual.value.label.trim(),
     qty: Number(manual.value.qty),
-    unit: manual.value.unit,
+    unit: manual.value.unit.trim(),
     macros: {
       kcal: Number(manual.value.macros.kcal),
       protein_g: Number(manual.value.macros.protein_g),
@@ -275,187 +262,175 @@ function submitManual() {
     },
     meal: selectedMeal.value,
   });
-  // Reset
-  manual.value = {
-    label: '',
-    qty: 1,
-    unit: 'g',
-    macros: { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
-    _baseItem: null
-  };
 }
 
 </script>
 
 <style scoped>
-.rel {
-  position: relative;
-}
-
 .add-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.125rem;
 }
 
 .panel {
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem;
-  box-shadow: var(--shadow-sm);
-}
-
-.tab-panel {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.875rem;
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-bg-card) 55%, var(--color-bg-body));
+}
+
+.panel .field {
+  gap: 0.375rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.panel input {
+  min-height: 44px;
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-card);
+}
+
+.panel input:focus {
+  border-color: var(--color-primary);
+}
+
+.field-label {
+  margin: 0 0 0.625rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .meal-selector {
-  margin: 0.5rem 0 1rem;
   overflow-x: auto;
-  padding: 0.25rem 0.25rem 0.5rem;
+  padding: 0;
 }
 
 .meal-pills {
   display: flex;
-  gap: 0.6rem;
-  padding-bottom: 4px;
+  gap: 0.375rem;
 }
 
 .meal-pill {
-  background: color-mix(in srgb, var(--color-bg-body) 80%, transparent);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 8px 12px;
-  font-size: 0.9rem;
-  color: var(--color-text-main);
+  min-height: 38px;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s;
+}
+
+.meal-pill:hover,
+.meal-pill:focus-visible {
+  background: var(--color-bg-card);
+  color: var(--color-text-main);
 }
 
 .meal-pill.active {
   background: var(--color-primary-light);
-  border-color: var(--color-primary);
   color: var(--color-primary-dark);
-  font-weight: 700;
+  font-weight: 600;
 }
 
-.search-wrapper {
-  margin-bottom: 0.5rem;
+:global(.dark-mode) .meal-pill.active,
+:global(.dark-mode) .text-action {
+  color: #a7f3d0;
 }
 
-.dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 100%;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 0 0 8px 8px;
-  max-height: 200px;
-  overflow-y: auto;
-  z-index: 50;
+.search-results {
   list-style: none;
   padding: 0;
   margin: 0;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
-.dropdown-item {
-  padding: 0.75rem;
-  cursor: pointer;
-  border-bottom: 1px solid var(--color-border);
-  font-size: 0.9rem;
-  color: var(--color-text-main);
+.search-results li + li {
+  border-top: 1px solid var(--color-border);
 }
 
-.dropdown-item:hover {
-  background: var(--color-bg-body);
-}
-
-.ai-head {
+.search-result {
   display: flex;
-  justify-content: space-between;
+  width: 100%;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.chip.action {
-  background: var(--color-bg-body);
-  border: 1px solid var(--color-border);
+  gap: 0.25rem;
+  padding: 0.75rem 0.875rem;
+  border: 0;
+  background: transparent;
   color: var(--color-text-main);
-  padding: 0.5rem 0.85rem;
-  border-radius: var(--radius-full);
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+  text-align: left;
   cursor: pointer;
-  transition: all 0.2s;
 }
 
-.chip.action:hover {
-  border-color: var(--color-border-hover);
-  background: color-mix(in srgb, var(--color-bg-body) 80%, var(--color-bg-card));
-}
-
-.chip.action.active {
-  border-color: var(--color-primary);
-  color: var(--color-primary-dark);
-  background: var(--color-primary-light);
-}
-
-.file-block {
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 1rem;
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.file-text {
-  flex: 1;
-  min-width: 200px;
-}
-
-.label.tight {
-  margin: 0 0 0.25rem;
-}
-
-.file-upload-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.file-name {
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-}
-
-.hint-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
+.search-result:hover,
+.search-result:focus-visible {
   background: var(--color-bg-body);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 0.65rem 0.8rem;
 }
 
-.hint-badge {
-  background: var(--color-primary-light);
+.search-result small,
+.search-hint {
+  color: var(--color-text-muted);
+}
+
+.search-hint {
+  margin: 0;
+}
+
+.text-action {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--color-primary-dark);
-  font-weight: 700;
-  padding: 0.2rem 0.6rem;
-  border-radius: var(--radius-full);
-  font-size: 0.85rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.selected-food {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.selected-food-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.nutrition-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.nutrition-summary strong {
+  color: var(--color-text-main);
+}
+
+.manual-panel h3,
+.manual-panel p {
+  margin: 0;
 }
 
 .qty-grid {
@@ -466,62 +441,23 @@ function submitManual() {
 
 .grid-macros {
   display: grid;
-  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
 .primary-wide {
   align-self: flex-start;
   min-width: 180px;
-}
-
-@media (max-width: 960px) {
-  .panel {
-    padding: 1rem;
-  }
-
-  .grid-macros {
-    grid-template-columns: repeat(2, minmax(140px, 1fr));
-  }
-
-  .primary-wide {
-    width: 100%;
-  }
+  margin: 0;
+  box-shadow: none;
 }
 
 @media (max-width: 640px) {
   .panel {
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    background: transparent;
-  }
-
-  .tab-panel {
-    gap: 0.75rem;
-  }
-
-  .add-form .field {
-    gap: 0.25rem;
-    font-size: 0.875rem;
-  }
-
-  .search-wrapper {
-    margin-bottom: 0;
-  }
-
-  .qty-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .grid-macros {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
+    padding: 1rem;
   }
 
   .meal-selector {
-    margin: 0;
-    padding-bottom: 0.25rem;
     scrollbar-width: none;
   }
 
@@ -531,194 +467,15 @@ function submitManual() {
 
   .meal-pill {
     min-height: 40px;
-    padding: 0.5rem 0.75rem;
   }
 
-  .file-block {
-    padding: 0.75rem;
+  .qty-grid,
+  .grid-macros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .file-upload-wrapper {
+  .primary-wide {
     width: 100%;
-    justify-content: space-between;
-  }
-}
-
-/* Modal Styles Reuse */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999;
-}
-
-.modal {
-  background: var(--color-bg-card);
-  padding: 1.5rem;
-  border-radius: 16px;
-  width: 90%;
-  max-width: 400px;
-  display: flex;
-  flex-direction: column;
-  color: var(--color-text-main);
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-}
-
-.modal-header h3 {
-  margin: 0;
-  font-size: 1.1rem;
-  color: var(--color-text-main);
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  color: var(--color-text-muted);
-}
-
-.section-title {
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  margin-bottom: 0.5rem;
-}
-
-.base-info {
-  display: flex;
-  gap: 0.75rem;
-  font-size: 0.9rem;
-  color: var(--color-text-main);
-}
-
-.separator {
-  margin: 1rem 0;
-  border: 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.calculated-preview {
-  margin: 1rem 0;
-  background: var(--color-bg-body);
-  padding: 0.75rem;
-  border-radius: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-  color: var(--color-text-main);
-}
-
-.btn-mic {
-  position: absolute;
-  bottom: 12px;
-  right: 12px;
-  border: none;
-  background: var(--color-bg-card);
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
-  cursor: pointer;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  transition: 0.2s;
-  color: var(--color-text-main);
-}
-
-.btn-mic:hover {
-  background: var(--color-bg-body);
-  transform: scale(1.1);
-}
-
-.btn-mic.listening {
-  background: #fee2e2;
-  animation: pulse 1.5s infinite;
-}
-
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
-  }
-
-  70% {
-    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
-  }
-
-  100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-  }
-}
-
-@media (max-width: 640px) {
-  .modal-overlay {
-    z-index: 1100;
-    align-items: flex-end;
-  }
-
-  .modal {
-    width: 100%;
-    max-width: none;
-    max-height: 85dvh;
-    overflow: hidden;
-    padding: 0;
-    border-radius: 16px 16px 0 0;
-  }
-
-  .modal-header {
-    flex-shrink: 0;
-    margin-bottom: 0.75rem;
-    padding: 1rem 1rem 0;
-  }
-
-  .modal-body {
-    min-height: 0;
-    overflow-y: auto;
-    padding: 0 1rem 1rem;
-  }
-
-  .base-info {
-    flex-wrap: wrap;
-    gap: 0.375rem 0.75rem;
-    font-size: 0.8125rem;
-  }
-
-  .separator {
-    margin: 0.75rem 0;
-  }
-
-  .modal .field {
-    gap: 0.25rem;
-    font-size: 0.875rem;
-  }
-
-  .calculated-preview {
-    margin: 0.75rem 0;
-    padding: 0.625rem;
-    font-size: 0.8125rem;
-  }
-
-  .modal-submit {
-    width: 100%;
-    min-height: 44px;
-    flex-shrink: 0;
-    margin: 0;
-    border-radius: 0;
   }
 }
 </style>

@@ -58,6 +58,13 @@ npm run import-taco
 
 Detalhes em [DATA_IMPORT_GUIDE.md](/home/brunoamadorsolucoes/projetos_pessoais/agile-macros/DATA_IMPORT_GUIDE.md).
 
+### Registro de refeições
+
+Na tela do dia, **Adicionar alimento** abre a busca na base. Selecione um resultado,
+informe a quantidade em gramas e confira os valores nutricionais calculados antes
+de adicionar à refeição. Se o alimento não estiver na base, use **Não encontrou?
+Inserir manualmente** e informe os valores da quantidade consumida.
+
 ### Web App
 
 ```bash
