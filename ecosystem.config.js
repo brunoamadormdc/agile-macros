@@ -23,7 +23,8 @@ module.exports = {
         NODE_ENV: 'production',
         PORT: 3000,
         HOST: '0.0.0.0',
-        NUXT_PUBLIC_APP_URL: 'https://app.macroweek.com.br'
+        NUXT_PUBLIC_APP_URL: 'https://app.macroweek.com.br',
+        NUXT_PUBLIC_API_URL: 'https://api.macroweek.com.br'
       },
       instances: 1,
       autorestart: true,

@@ -23,6 +23,7 @@ export const useAuthStore = defineStore("auth", {
   getters: {
     isAuthenticated: (state) => Boolean(state.token),
     credits: (state) => state.user?.credits ?? 0,
+    isAdmin: (state) => Boolean(state.user?.isAdmin),
   },
   actions: {
     async login(credentials) {

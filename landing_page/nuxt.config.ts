@@ -5,12 +5,17 @@ if (!appUrl) {
   throw new Error('NUXT_PUBLIC_APP_URL must be defined for a production build.')
 }
 
+// Base da API para o analytics; vazio desativa a coleta (ex.: build de produção sem a variável).
+const apiUrl = process.env.NUXT_PUBLIC_API_URL ||
+  (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:4000')
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
   runtimeConfig: {
     public: {
-      appUrl
+      appUrl,
+      apiUrl
     }
   }
 })

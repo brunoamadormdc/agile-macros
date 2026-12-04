@@ -19,16 +19,25 @@ const { calcTotals } = require("../utils/totals");
 const { calculateWeeklyCompensation } = require("../utils/weeklyCompensation");
 const { validateOrThrow } = require("../utils/validation");
 const env = require("../config/env");
-const { requireAuth, JWT_SECRET } = require("../middlewares/auth");
+const {
+  requireAuth,
+  requireAdmin,
+  isAdminEmail,
+  JWT_SECRET,
+} = require("../middlewares/auth");
+const { track } = require("../utils/analytics");
 const { seedPresetsIfEmpty } = require("../utils/seed");
 const { sendEmail } = require("../utils/mailer");
 const crypto = require("crypto");
 const paymentRoutes = require("./payment");
+const eventsRoutes = require("./events");
+const adminRoutes = require("./admin");
 
 const router = express.Router();
 
 // Mount Payment Routes
 router.use("/payment", paymentRoutes);
+router.use("/events", eventsRoutes);
 
 const dateParamSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -177,6 +186,7 @@ router.post("/auth/register", async (req, res, next) => {
       credits: 0,
     });
     await seedPresetsIfEmpty(user._id.toString());
+    track(req, "signup", { userId: user._id });
 
     const token = signToken(user);
     return res.status(201).json({
@@ -212,6 +222,7 @@ router.post("/auth/login", async (req, res, next) => {
     }
 
     await checkAndRenewCredits(user);
+    track(req, "login", { userId: user._id });
 
     const token = signToken(user);
     return res.json({
@@ -221,6 +232,7 @@ router.post("/auth/login", async (req, res, next) => {
         email: user.email,
         plan: user.plan,
         credits: user.credits,
+        isAdmin: isAdminEmail(user.email),
       },
     });
   } catch (error) {
@@ -392,6 +404,7 @@ router.get("/auth/me", requireAuth, async (req, res, next) => {
         plan: user.plan,
         credits: user.credits,
         streak, // Return streak
+        isAdmin: isAdminEmail(user.email),
       },
     });
   } catch (error) {
@@ -454,6 +467,8 @@ router.get("/food-items/search", requireAuth, async (req, res, next) => {
 });
 
 router.use(requireAuth);
+
+router.use("/admin", requireAdmin, adminRoutes);
 
 // Route /foods/search deprecated and removed.
 router.get("/foods/search", (req, res) => {
@@ -628,6 +643,11 @@ router.post("/diary/:date/items", async (req, res, next) => {
     if (newItem.source === "manual") {
       saveManualFoodInCatalog(newItem);
     }
+
+    track(req, "item_added", {
+      userId: req.user.id,
+      props: { source: newItem.source, meal: newItem.meal },
+    });
 
     return res.json(entry);
   } catch (error) {
@@ -887,6 +907,10 @@ router.post("/targets/weekly", requireAuth, async (req, res, next) => {
       },
       { new: true, upsert: true },
     );
+    track(req, "target_set", {
+      userId: req.user.id,
+      props: { strategy },
+    });
 
     return res.json({
       strategy: settings.targetStrategy,

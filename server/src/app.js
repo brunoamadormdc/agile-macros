@@ -18,6 +18,7 @@ app.use(helmet());
 
 // CORS - Restricted to known origins
 const allowedOrigins = [
+  'https://macroweek.com.br',
   'https://www.macroweek.com.br',
   'https://app.macroweek.com.br',
   'https://api.macroweek.com.br',

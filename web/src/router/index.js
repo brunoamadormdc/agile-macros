@@ -7,6 +7,7 @@ import RegisterPage from "../pages/RegisterPage.vue";
 import CalculatorPage from "../pages/CalculatorPage.vue";
 import PlansPage from "../pages/PlansPage.vue";
 import { useAuthStore } from "../stores/auth";
+import { trackEvent } from "../services/analytics";
 
 const routes = [
   { path: "/", redirect: "/today" },
@@ -26,6 +27,11 @@ const routes = [
     meta: { requiresAuth: true },
   },
   { path: "/plans", component: PlansPage, meta: { requiresAuth: true } },
+  {
+    path: "/admin",
+    component: () => import("../pages/AdminPage.vue"),
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
   {
     path: "/forgot-password",
     component: () => import("../pages/ForgotPasswordPage.vue"),
@@ -64,11 +70,21 @@ router.beforeEach(async (to) => {
     return "/login";
   }
 
+  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    return "/today";
+  }
+
   if (to.meta.guestOnly && authStore.isAuthenticated) {
     return "/today";
   }
 
   return true;
+});
+
+router.afterEach((to) => {
+  // Usa o padrão da rota (/day/:date) para não gerar um path por data.
+  if (to.meta.requiresAdmin) return;
+  trackEvent("page_view", { path: to.matched.at(-1)?.path || to.path });
 });
 
 export default router;

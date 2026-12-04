@@ -5,6 +5,9 @@ import App from './App.vue';
 import Toast from 'vue-toastification';
 import 'vue-toastification/dist/index.css';
 import './styles.css';
+import { adoptAnonIdFromUrl } from './utils/anonId';
+
+adoptAnonIdFromUrl();
 
 const app = createApp(App);
 app.use(createPinia());

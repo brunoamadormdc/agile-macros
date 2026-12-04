@@ -13,6 +13,11 @@ const env = {
     : 14000,
   jwtSecret: process.env.JWT_SECRET,
   clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
+  // E-mails (contas já cadastradas) com acesso ao painel /admin.
+  adminEmails: (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
   // Email Config
   smtpHost: process.env.SMTP_HOST,
   smtpPort: process.env.SMTP_PORT,

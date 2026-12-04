@@ -59,6 +59,21 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
 7. Stripe deve alterar plano/créditos exclusivamente por webhooks assinados;
    mantenha `/webhook` com `express.raw()` antes de `express.json()`.
 
+## Analytics e painel admin
+
+- Eventos ficam na coleção `events` (`server/src/models/Event.js`, TTL de 400
+  dias; sem IP nem conteúdo do diário). Eventos de negócio (`signup`, `login`,
+  `item_added`, `target_set`) são gerados no servidor com `track()`; só
+  `landing_view`, `landing_cta_click` e `page_view` entram por `POST /api/events`
+  (pública, com allowlist e limite próprio).
+- A landing e a SPA identificam o visitante por `anon_id` (header `X-Anon-Id`);
+  os CTAs da landing repassam `?aid=` para ligar visita e cadastro.
+- `GET /api/admin/overview` (`requireAdmin`) alimenta `/admin` na SPA. Admin é
+  quem tem o e-mail em `ADMIN_EMAILS`; a conta precisa já existir, pois não há
+  verificação de e-mail no cadastro.
+- `server/.env` local aponta para o Mongo de produção: para testar escritas use
+  um mongod descartável (`MONGODB_URI` exportado sobrepõe o `.env`).
+
 ## Comandos de desenvolvimento e verificação
 
 Pré-requisito: Node.js 18+ e MongoDB acessível. As dependências do backend/web
@@ -127,6 +142,9 @@ RATE_LIMIT_WINDOW_MS=900000
 STRIPE_SECRET_KEY=
 STRIPE_PRICE_ID_PLUS=
 STRIPE_WEBHOOK_SECRET=
+
+# painel /admin: e-mails de contas já cadastradas, separados por vírgula
+ADMIN_EMAILS=
 ```
 
 `MONGODB_URI` e `JWT_SECRET` são os nomes corretos no código. Não os substitua
