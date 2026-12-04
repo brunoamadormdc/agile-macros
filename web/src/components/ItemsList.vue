@@ -48,120 +48,41 @@
 
         <ul v-else class="items-list">
           <li v-for="item in groupedItems[mealKey]" :key="item.originalIndex" class="food-card">
-            <div v-if="editingIndex !== item.originalIndex" class="food-card-body">
-              <div class="item-info">
-                <p class="item-title">{{ item.label }}</p>
-                <p class="muted item-qty">
-                  {{ item.qty }} {{ item.unit }}
-                </p>
-              </div>
-
-              <div class="item-meta">
-                <div class="macro-badges">
-                  <span class="macro-chip kcal">
-                    <strong>{{ item.kcal.toFixed(0) }}</strong>
-                    <small>kcal</small>
-                  </span>
-                  <span class="macro-chip">
-                    <strong>{{ item.protein_g.toFixed(0) }}g</strong>
-                    <small>P</small>
-                  </span>
-                  <span class="macro-chip">
-                    <strong>{{ item.carbs_g.toFixed(0) }}g</strong>
-                    <small>C</small>
-                  </span>
-                  <span class="macro-chip">
-                    <strong>{{ item.fat_g.toFixed(0) }}g</strong>
-                    <small>G</small>
-                  </span>
-                </div>
-
-                <div class="item-actions">
-                  <button class="btn-icon" title="Editar" aria-label="Editar item"
-                    @click="startEdit(item, item.originalIndex)">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                    </svg>
-                  </button>
-                  <button class="btn-icon" title="Duplicar" aria-label="Duplicar item"
-                    @click="$emit('duplicate', item)">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="9" y="9" width="11" height="11" rx="2" />
-                      <path d="M5 15V6a2 2 0 0 1 2-2h9" />
-                    </svg>
-                  </button>
-                  <button class="btn-icon danger" title="Remover" aria-label="Remover item"
-                    @click="$emit('remove', item.originalIndex)">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
-                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Edit Form -->
-            <div v-else class="edit-form">
-              <label class="field" style="margin-bottom: 0.5rem;">
-                Descrição
-                <input v-model="editForm.label" type="text" />
-              </label>
-
-              <div class="grid-2" style="grid-template-columns: 1fr 1fr; margin-bottom: 0.5rem;">
-                <label class="field">
-                  Qtd
-                  <input v-model.number="editForm.qty" type="number" min="0" step="0.1" @input="onQtyChange" />
-                </label>
-                <label class="field">
-                  Un
-                  <input v-model="editForm.unit" type="text" />
-                </label>
-              </div>
-
-              <label class="field" style="margin-bottom: 0.5rem;">
-                Refeição
-                <select v-model="editForm.meal" class="input-select">
-                  <option v-for="(label, key) in mealLabels" :key="key" :value="key">{{ label }}</option>
-                </select>
-              </label>
-
-              <div class="grid-4-mini" style="margin-bottom: 1rem;">
-                <label class="field">
-                  Kcal
-                  <input v-model.number="editForm.macros.kcal" type="number" min="0" step="0.1" />
-                </label>
-                <label class="field">
-                  P (g)
-                  <input v-model.number="editForm.macros.protein_g" type="number" min="0" step="0.1" />
-                </label>
-                <label class="field">
-                  C (g)
-                  <input v-model.number="editForm.macros.carbs_g" type="number" min="0" step="0.1" />
-                </label>
-                <label class="field">
-                  G (g)
-                  <input v-model.number="editForm.macros.fat_g" type="number" min="0" step="0.1" />
-                </label>
-              </div>
-
-              <div class="edit-actions">
-                <button class="btn ghost small" type="button" @click="cancelEdit">Cancelar</button>
-                <button class="btn small" type="button" @click="saveEdit(item.originalIndex)">Salvar</button>
-              </div>
+            <button type="button" class="item-main" :aria-label="`Editar ${item.label}`"
+              @click="$emit('edit', item, item.originalIndex)">
+              <span class="item-title">{{ item.label }}</span>
+              <span class="item-qty">
+                {{ formatQty(item.qty) }} {{ item.unit }}
+                <span class="item-macros">· P {{ item.protein_g.toFixed(0) }} · C {{ item.carbs_g.toFixed(0) }} · G {{
+                  item.fat_g.toFixed(0) }}</span>
+              </span>
+            </button>
+            <span class="item-kcal"><strong>{{ item.kcal.toFixed(0) }}</strong> kcal</span>
+            <div class="item-actions">
+              <button class="btn-icon" title="Duplicar" aria-label="Duplicar item" @click="$emit('duplicate', item)">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                  <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+                </svg>
+              </button>
+              <button class="btn-icon danger" title="Remover" aria-label="Remover item"
+                @click="$emit('remove', item.originalIndex)">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5" />
+                </svg>
+              </button>
             </div>
           </li>
-          </ul>
+        </ul>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { computed } from 'vue';
 
 const props = defineProps({
   items: {
@@ -175,36 +96,31 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['remove', 'update', 'duplicate', 'add-to-meal', 'repeat-meal']);
+defineEmits(['remove', 'duplicate', 'edit', 'add-to-meal', 'repeat-meal']);
 
 const mealOrder = ['breakfast', 'lunch', 'snack', 'dinner', 'supper', 'other'];
+const mainMeals = ['breakfast', 'lunch', 'snack', 'dinner', 'supper'];
 const mealLabels = {
-  breakfast: '☕ Café da Manhã',
+  breakfast: '☕ Café da manhã',
   lunch: '🍽️ Almoço',
   snack: '🍎 Lanche',
   dinner: '🍲 Jantar',
   supper: '🌙 Ceia',
-  other: '🤔 Outros'
+  other: '🤔 Outros',
 };
 
+const qtyFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const formatQty = (value) => qtyFormatter.format(value);
+
 const groupedItems = computed(() => {
-  const groups = {
-    breakfast: [],
-    lunch: [],
-    snack: [],
-    dinner: [],
-    supper: [],
-    other: []
-  };
+  const groups = Object.fromEntries(mealOrder.map((meal) => [meal, []]));
   props.items.forEach((item, index) => {
-    const meal = item.meal || 'other';
-    const target = groups[meal] || groups.other;
+    const target = groups[item.meal || 'other'] || groups.other;
     target.push({ ...item, originalIndex: index });
   });
   return groups;
 });
 
-const mainMeals = ['breakfast', 'lunch', 'snack', 'dinner', 'supper'];
 // Todas as refeições principais aparecem (mesmo vazias, para receber o "+");
 // "Outros" só quando há itens.
 const visibleMeals = computed(() =>
@@ -213,81 +129,98 @@ const visibleMeals = computed(() =>
 
 const mealTotals = computed(() => {
   const totals = {};
-  mealOrder.forEach((meal) => {
-    totals[meal] = getGroupTotals(groupedItems.value[meal]);
-  });
+  for (const meal of mealOrder) {
+    totals[meal] = groupedItems.value[meal].reduce((acc, item) => ({
+      kcal: acc.kcal + item.kcal,
+      protein_g: acc.protein_g + item.protein_g,
+      carbs_g: acc.carbs_g + item.carbs_g,
+      fat_g: acc.fat_g + item.fat_g,
+    }), { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 });
+  }
   return totals;
 });
-
-function getGroupTotals(groupItems) {
-  return groupItems.reduce((acc, item) => ({
-    kcal: acc.kcal + item.kcal,
-    protein_g: acc.protein_g + item.protein_g,
-    carbs_g: acc.carbs_g + item.carbs_g,
-    fat_g: acc.fat_g + item.fat_g,
-  }), { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 });
-}
-
-const editingIndex = ref(null);
-const editForm = ref({
-  label: '',
-  qty: 1,
-  unit: '',
-  meal: 'other',
-  macros: { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
-});
-
-const baseRatios = ref({ kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 });
-
-function startEdit(item, index) {
-  editingIndex.value = index;
-  editForm.value = {
-    label: item.label,
-    qty: item.qty,
-    unit: item.unit,
-    meal: item.meal || 'other',
-    macros: {
-      kcal: item.kcal,
-      protein_g: item.protein_g,
-      carbs_g: item.carbs_g,
-      fat_g: item.fat_g,
-    },
-  };
-
-  const q = item.qty || 1;
-  baseRatios.value = {
-    kcal: item.kcal / q,
-    protein_g: item.protein_g / q,
-    carbs_g: item.carbs_g / q,
-    fat_g: item.fat_g / q,
-  };
-}
-
-function onQtyChange() {
-  const newQty = editForm.value.qty;
-  if (typeof newQty !== 'number') return;
-
-  editForm.value.macros.kcal = Number((baseRatios.value.kcal * newQty).toFixed(1));
-  editForm.value.macros.protein_g = Number((baseRatios.value.protein_g * newQty).toFixed(1));
-  editForm.value.macros.carbs_g = Number((baseRatios.value.carbs_g * newQty).toFixed(1));
-  editForm.value.macros.fat_g = Number((baseRatios.value.fat_g * newQty).toFixed(1));
-}
-
-function cancelEdit() {
-  editingIndex.value = null;
-}
-
-function saveEdit(index) {
-  emit('update', index, editForm.value);
-  editingIndex.value = null;
-}
 </script>
 
 <style scoped>
+.meal-group {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+}
+
+.meal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.625rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.meal-group.is-empty .meal-header {
+  padding-bottom: 0;
+}
+
+.meal-header h3 {
+  margin: 0;
+  color: var(--color-text-main);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.meal-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.meal-count {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
 .meal-header-right {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.meal-totals {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.macro-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  padding: 0.25rem 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.macro-chip small {
+  color: var(--color-text-muted);
+  font-size: inherit;
+}
+
+.macro-chip strong {
+  color: var(--color-text-main);
+  font-weight: 600;
+}
+
+.macro-chip.kcal strong {
+  color: var(--color-primary-dark);
+}
+
+:global(.dark-mode) .macro-chip.kcal strong {
+  color: #a7f3d0;
 }
 
 .meal-add {
@@ -334,82 +267,6 @@ function saveEdit(index) {
   color: var(--color-primary);
 }
 
-.meal-group {
-  margin-bottom: 1rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-card);
-}
-
-.meal-group.is-empty .meal-header {
-  padding-bottom: 0;
-}
-
-.meal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-bottom: 0.625rem;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.meal-header h3 {
-  margin: 0;
-  color: var(--color-text-main);
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.meal-title {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-.meal-count {
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-}
-
-.meal-totals {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  color: var(--color-text-muted);
-}
-
-.macro-chip {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.2rem;
-  padding: 0.25rem 0;
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.macro-chip small {
-  color: var(--color-text-muted);
-  font-size: inherit;
-}
-
-.macro-chip strong {
-  color: var(--color-text-main);
-  font-weight: 600;
-}
-
-.macro-chip.kcal strong {
-  color: var(--color-primary-dark);
-}
-
-:global(.dark-mode) .macro-chip.kcal strong {
-  color: #a7f3d0;
-}
-
 .items-list {
   list-style: none;
   padding: 0;
@@ -417,9 +274,13 @@ function saveEdit(index) {
   gap: 0;
 }
 
-/* Dentro do cartão da refeição os itens são linhas separadas por divisor. */
+/* Dentro do cartão da refeição os itens são linhas separadas por divisor.
+   O seletor com .items-list sobrepõe a regra global `.items-list li`. */
 .items-list .food-card {
-  padding: 0.875rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
   border: none;
   border-top: 1px solid var(--color-border);
   border-radius: 0;
@@ -430,51 +291,55 @@ function saveEdit(index) {
   border-color: var(--color-border);
 }
 
-.food-card-body {
+.item-main {
+  flex: 1;
   display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-  align-items: flex-start;
-  width: 100%;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0.5rem 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.item-info {
-  flex: 1;
-  min-width: 0;
+.item-main:hover .item-title,
+.item-main:focus-visible .item-title {
+  color: var(--color-primary);
 }
 
 .item-title {
-  margin: 0;
   color: var(--color-text-main);
   font-size: 0.95rem;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .item-qty {
-  margin: 0.125rem 0 0;
-  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
 }
 
-.item-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+.item-kcal {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
-.macro-badges {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+.item-kcal strong {
+  color: var(--color-text-main);
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .item-actions {
   display: inline-flex;
-  gap: 0.125rem;
+  flex-shrink: 0;
 }
 
 .btn-icon {
@@ -493,7 +358,7 @@ function saveEdit(index) {
 
 .btn-icon:hover,
 .btn-icon:focus-visible {
-  background: var(--color-bg-card);
+  background: var(--color-bg-body);
   color: var(--color-text-main);
 }
 
@@ -503,60 +368,7 @@ function saveEdit(index) {
   color: var(--color-danger);
 }
 
-.edit-form {
-  background: var(--color-bg-body);
-  padding: 1rem;
-  border-radius: 8px;
-}
-
-.grid-4-mini {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.5rem;
-}
-
-.input-select {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-bg-card);
-  color: var(--color-text-main);
-}
-
-.edit-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-@media (max-width: 960px) {
-  .food-card-body {
-    flex-direction: column;
-  }
-
-  .item-meta {
-    width: 100%;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .item-actions {
-    order: 2;
-  }
-
-  .macro-badges {
-    flex: 1;
-    justify-content: flex-start;
-  }
-}
-
 @media (max-width: 640px) {
-  .items-list-panel > h2 {
-    margin-bottom: 0.75rem;
-    font-size: 1rem;
-  }
-
   .meal-group {
     margin-bottom: 0.75rem;
     padding: 0.875rem 1rem;
@@ -596,50 +408,8 @@ function saveEdit(index) {
     gap: 0.125rem 1rem;
   }
 
-  .meal-totals .macro-chip,
-  .macro-badges .macro-chip {
+  .macro-chip {
     padding: 0.2rem 0;
-    font-size: 0.75rem;
-  }
-
-
-  .items-list .food-card {
-    padding: 0.75rem 0;
-  }
-
-  .food-card-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.5rem;
-  }
-
-  .item-info {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .item-title {
-    font-size: 0.95rem;
-  }
-
-  .item-meta {
-    display: contents;
-  }
-
-  .macro-badges {
-    display: flex;
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: flex-start;
-    gap: 0.25rem 1rem;
-  }
-
-  .item-actions {
-    grid-column: 2;
-    grid-row: 1;
-    gap: 0;
-    order: initial;
-    margin-right: -0.5rem;
   }
 
   .btn-icon {
@@ -647,16 +417,13 @@ function saveEdit(index) {
     min-height: 44px;
   }
 
-  .grid-4-mini {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .item-actions {
+    margin-right: -0.5rem;
   }
 
-  .edit-actions {
-    justify-content: stretch;
-  }
-
-  .edit-actions .btn {
-    flex: 1;
+  /* No celular os macros do item ficam só no total da refeição. */
+  .item-macros {
+    display: none;
   }
 }
 </style>

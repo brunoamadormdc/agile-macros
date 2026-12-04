@@ -1,6 +1,7 @@
 <template>
   <section class="page">
-    <DatePickerSimple :model-value="currentDate" @update:model-value="onDateChange" />
+    <DatePickerSimple :model-value="currentDate" :logged-dates="loggedDates"
+      @update:model-value="onDateChange" />
 
     <div v-if="showSkeleton" class="stack skeleton-container">
       <!-- Totals Card Skeleton -->
@@ -62,6 +63,16 @@
           </div>
         </header>
 
+        <div v-if="isFirstRun" class="first-run">
+          <div>
+            <h3>Registre a sua primeira refeição</h3>
+            <p class="muted">
+              Busque entre mais de 14 mil alimentos brasileiros. Depois do primeiro registro, o saldo da sua semana
+              começa a funcionar.
+            </p>
+          </div>
+          <button class="btn first-run-btn" type="button" @click="openSheet()">+ Adicionar alimento</button>
+        </div>
 
         <!-- Copy / Tools Section -->
         <div v-show="mainTab === 'copy'" class="copy-panel">
@@ -122,13 +133,14 @@
 
         <!-- Diary List Section -->
         <div class="diary-items">
-          <ItemsList :items="diaryItems" :yesterday="yesterdayMeals" @remove="handleRemove" @update="handleUpdate"
+          <ItemsList :items="diaryItems" :yesterday="yesterdayMeals" @remove="handleRemove" @edit="openEdit"
             @duplicate="handleDuplicate" @add-to-meal="openSheet" @repeat-meal="repeatYesterday" />
         </div>
       </section>
     </div>
 
-    <AddFoodSheet v-model:meal="sheetMeal" :open="sheetOpen" :submit="submitItem" @close="sheetOpen = false" />
+    <AddFoodSheet v-model:meal="sheetMeal" :open="sheetOpen" :edit-item="editingItem" :submit="submitItem"
+      @close="sheetOpen = false" />
   </section>
 </template>
 
@@ -143,6 +155,7 @@ import DatePickerInput from '../components/DatePickerInput.vue';
 import DayTotalsCard from '../components/DayTotalsCard.vue';
 import WeekProjectionCard from '../components/WeekProjectionCard.vue';
 import ItemsList from '../components/ItemsList.vue';
+import UndoToast from '../components/UndoToast.vue';
 import AddFoodSheet from '../components/AddFoodSheet.vue';
 import { formatDateBR, shiftISODate } from '../utils/date';
 import { getDiary } from '../services/api';
@@ -186,8 +199,14 @@ function selectNone() {
 
 const sheetOpen = ref(false);
 const sheetMeal = ref('lunch');
+const editingItem = ref(null);
+const loggedDates = computed(() =>
+  (weekStore.weekSummary?.days || []).filter((day) => day.logged).map((day) => day.date),
+);
 const mainTab = ref('list'); // 'copy' | 'list'
 const previousDay = ref(null);
+// Usuário novo: nada registrado em nenhum dia da semana.
+const isFirstRun = computed(() => !diaryItems.value.length && !loggedDates.value.length);
 
 async function loadAll(date) {
   await diaryStore.loadDiary(date);
@@ -205,18 +224,44 @@ const showSkeleton = computed(
 );
 
 async function handleRemove(index) {
+  const removed = diaryItems.value[index];
+  if (!removed) return;
   const ok = await diaryStore.removeItem(index);
-  if (ok) {
-    toast.success('Item removido!');
-  } else if (diaryStore.error) {
-    toast.error(diaryStore.error);
+  if (!ok) {
+    if (diaryStore.error) toast.error(diaryStore.error);
+    return;
   }
+  const toastId = toast(
+    {
+      component: UndoToast,
+      props: { message: 'Item removido' },
+      listeners: {
+        undo: () => {
+          toast.dismiss(toastId);
+          undoRemove(removed);
+        },
+      },
+    },
+    { timeout: 6000, closeOnClick: false },
+  );
 }
 
-async function handleUpdate(index, payload) {
-  const ok = await diaryStore.updateItem(index, payload);
+async function undoRemove(item) {
+  const ok = await diaryStore.addItem({
+    type: 'manual',
+    label: item.label,
+    qty: item.qty,
+    unit: item.unit,
+    meal: item.meal || 'other',
+    macros: {
+      kcal: item.kcal,
+      protein_g: item.protein_g,
+      carbs_g: item.carbs_g,
+      fat_g: item.fat_g,
+    },
+  });
   if (ok) {
-    toast.success('Item atualizado!');
+    toast.success('Item restaurado!');
   } else if (diaryStore.error) {
     toast.error(diaryStore.error);
   }
@@ -245,6 +290,7 @@ async function handleDuplicate(item) {
     label: item.label,
     qty: item.qty,
     unit: item.unit,
+    meal: item.meal || 'other',
     macros: {
       kcal: item.kcal,
       protein_g: item.protein_g,
@@ -273,14 +319,27 @@ function defaultMeal() {
 }
 
 function openSheet(meal) {
+  editingItem.value = null;
   sheetMeal.value = meal || defaultMeal();
   sheetOpen.value = true;
 }
 
-async function submitItem(payload) {
-  const ok = await diaryStore.addItem(payload);
+function openEdit(item, index) {
+  editingItem.value = { ...item, index };
+  sheetMeal.value = item.meal || 'other';
+  sheetOpen.value = true;
+}
+
+// Sem índice adiciona um item; com índice atualiza o item existente.
+async function submitItem(payload, index = null) {
+  const editing = index !== null && index !== undefined;
+  const ok = editing
+    ? await diaryStore.updateItem(index, payload)
+    : await diaryStore.addItem(payload);
   if (!ok && diaryStore.error) {
     toast.error(diaryStore.error);
+  } else if (ok && editing) {
+    toast.success('Item atualizado!');
   }
   return ok;
 }
@@ -820,6 +879,46 @@ watch(
     min-width: 0;
     margin-top: 0;
     padding-inline: 0.5rem;
+  }
+}
+
+.first-run {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-light);
+}
+
+.first-run h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.first-run p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.btn.first-run-btn {
+  flex-shrink: 0;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .first-run {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn.first-run-btn {
+    width: 100%;
   }
 }
 </style>

@@ -4,12 +4,13 @@
       <div v-if="open" class="sheet-backdrop" @click.self="close">
         <section class="sheet" role="dialog" aria-modal="true" aria-label="Adicionar alimento">
           <header class="sheet-head">
-            <button v-if="step !== 'browse'" type="button" class="icon-btn" aria-label="Voltar" @click="backToBrowse">
+            <button v-if="step !== 'browse' && !editItem" type="button" class="icon-btn" aria-label="Voltar"
+              @click="backToBrowse">
               ←
             </button>
-            <h2 class="sheet-title">Adicionar alimento</h2>
+            <h2 class="sheet-title">{{ editItem ? 'Editar alimento' : 'Adicionar alimento' }}</h2>
             <button type="button" class="done-btn" @click="close">
-              {{ addedCount ? 'Concluir' : 'Fechar' }}
+              {{ editItem ? 'Cancelar' : addedCount ? 'Concluir' : 'Fechar' }}
             </button>
           </header>
 
@@ -117,7 +118,7 @@
 
                 <button type="button" class="primary-btn" :disabled="!canSubmitSelected || submitting"
                   @click="submitSelected">
-                  Adicionar · {{ formatNumber(preview.kcal) }} kcal
+                  {{ editItem ? 'Salvar' : 'Adicionar' }} · {{ formatNumber(preview.kcal) }} kcal
                 </button>
               </div>
             </template>
@@ -192,7 +193,9 @@ import { getRecentFoods, searchFoods } from '../services/api';
 const props = defineProps({
   open: Boolean,
   meal: { type: String, default: 'lunch' },
-  // async (payload) => boolean: adiciona o item ao diário
+  // item existente a editar: { index, label, qty, unit, kcal, protein_g, carbs_g, fat_g }
+  editItem: { type: Object, default: null },
+  // async (payload, index|null) => boolean: adiciona (ou, com índice, atualiza) o item no diário
   submit: { type: Function, required: true },
 });
 
@@ -375,8 +378,12 @@ async function add(payload, label) {
   if (submitting.value) return;
   submitting.value = true;
   try {
-    const ok = await props.submit(payload);
+    const ok = await props.submit(payload, props.editItem ? props.editItem.index : null);
     if (!ok) return;
+    if (props.editItem) {
+      close();
+      return;
+    }
     lastAdded.value = label;
     addedCount.value += 1;
     query.value = '';
@@ -456,15 +463,37 @@ watch(
   () => props.open,
   async (isOpen) => {
     if (isOpen) {
-      step.value = 'browse';
-      query.value = '';
-      results.value = [];
-      selected.value = null;
       lastAdded.value = '';
       addedCount.value = 0;
       listTab.value = 'recent';
+      query.value = '';
+      results.value = [];
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', onKeydown);
+
+      if (props.editItem) {
+        // Edição: vai direto ao passo de quantidade do item existente.
+        const item = props.editItem;
+        selected.value = {
+          key: 'edit',
+          name: item.label,
+          baseQty: item.qty || 1,
+          unit: item.unit,
+          kcal: item.kcal,
+          protein_g: item.protein_g,
+          carbs_g: item.carbs_g,
+          fat_g: item.fat_g,
+        };
+        qty.value = item.qty || 1;
+        step.value = 'quantity';
+        await nextTick();
+        qtyInput.value?.focus();
+        qtyInput.value?.select();
+        return;
+      }
+
+      step.value = 'browse';
+      selected.value = null;
       loadHistory();
       await nextTick();
       searchInput.value?.focus();

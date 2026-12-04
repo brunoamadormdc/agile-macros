@@ -1,92 +1,90 @@
 <template>
-  <section class="daily-card">
-    <div class="card-header">
+  <section class="daily-card card">
+    <header class="card-header">
       <h2>Totais do dia</h2>
-    </div>
+      <span class="unit-note">kcal</span>
+    </header>
 
     <div class="content" aria-live="polite">
-      <div class="status-row">
-        <span class="pill" :class="budgetExhausted ? 'pill-danger' : remaining >= 0 ? 'pill-success' : 'pill-danger'">
-          {{ budgetExhausted ? budgetLabel : remaining >= 0 ? 'Dentro/abaixo da meta' : 'Acima da meta' }}
-        </span>
-        <span class="hint">
-          {{ budgetExhausted
-            ? budgetHint
-            : remaining >= 0
-              ? `Ainda disponíveis hoje: ~${Math.round(remaining)} kcal.`
-              : `Você excedeu a meta de hoje em ~${Math.abs(Math.round(remaining))} kcal.` }}
-        </span>
-      </div>
-
-      <div v-if="budgetExhausted" class="budget-warning">
-        Não há uma meta diária a distribuir hoje. Não é necessário compensar com restrição extrema; continue registrando para acompanhar o saldo real da semana.
-      </div>
-
-      <div class="main-stat">
-        <span class="big-number">{{ totals.kcal?.toFixed(0) || 0 }}</span>
-        <span class="unit-label">kcal</span>
-      </div>
-
-      <div v-if="!budgetExhausted" class="progress-area">
-        <div class="progress-bar">
-          <div class="progress-fill" :class="{ 'bg-danger pulse': totals.kcal > target }"
-            :style="{ width: calcPercent(totals.kcal, target) }"></div>
-
-          <!-- Base Target Marker -->
-          <div v-if="baseTarget > 0" class="base-marker" :style="{ left: calcPercent(baseTarget, target) }">
-            <span class="marker-label">{{ Math.round(baseTarget) }}</span>
-            <div class="marker-arrow"></div>
-          </div>
+      <div class="summary">
+        <div class="stat">
+          <span class="stat-label">Meta</span>
+          <span class="stat-value">{{ fmt(Math.round(target)) }}</span>
+          <small v-if="baseTarget && Math.round(baseTarget) !== Math.round(target)" class="stat-sub">
+            base {{ fmt(Math.round(baseTarget)) }}
+          </small>
         </div>
-        <div class="remaining-text">
-          <span>
-            Meta de hoje: {{ Math.round(target) }}
-            <small v-if="baseTarget && baseTarget !== target" class="text-muted">
-              (Base: {{ Math.round(baseTarget) }})
-            </small>
-          </span>
-          <span :class="remaining < 0 ? 'text-danger' : 'text-success'">
-            {{ remaining >= 0 ? 'Restam: ' : 'Excedeu: ' }} {{ Math.abs(Math.round(remaining)) }}
-          </span>
+        <span class="op" aria-hidden="true">−</span>
+        <div class="stat">
+          <span class="stat-label">Consumido</span>
+          <span class="stat-value">{{ fmt(Math.round(totals.kcal || 0)) }}</span>
+        </div>
+        <span class="op" aria-hidden="true">=</span>
+        <div class="stat primary" :class="remaining < 0 ? 'over' : 'under'">
+          <span class="stat-label">{{ remaining >= 0 ? 'Restam' : 'Excedeu' }}</span>
+          <span class="stat-value">{{ fmt(Math.abs(Math.round(remaining))) }}</span>
         </div>
       </div>
 
-      <p v-if="compensation && !budgetExhausted" class="compensation-note">
-        <template v-if="Math.abs(compensation.dailyAdjustmentKcal) < 0.5">
+      <div class="progress-bar" role="progressbar" :aria-valuenow="Math.round(totals.kcal || 0)" aria-valuemin="0"
+        :aria-valuemax="Math.round(target)">
+        <div class="progress-fill" :class="{ 'bg-danger': remaining < 0 }"
+          :style="{ width: calcPercent(totals.kcal, target) }"></div>
+        <div v-if="baseTarget > 0 && Math.round(baseTarget) !== Math.round(target)" class="base-marker"
+          :style="{ left: calcPercent(baseTarget, target) }" :title="`Meta base: ${fmt(Math.round(baseTarget))} kcal`">
+        </div>
+      </div>
+
+      <p v-if="compensation" class="compensation-note">
+        <template v-if="compensation.limit === 'floor'">
+          A semana passou do orçamento. Para evitar restrição extrema, a meta de hoje ficou no mínimo de 75% da base
+          (<strong>{{ formatSigned(compensation.dailyAdjustmentKcal) }} kcal</strong>).
+        </template>
+        <template v-else-if="compensation.limit === 'ceiling'">
+          Sobrou saldo na semana; a meta de hoje ficou no máximo de 125% da base
+          (<strong>{{ formatSigned(compensation.dailyAdjustmentKcal) }} kcal</strong>).
+        </template>
+        <template v-else-if="Math.abs(compensation.dailyAdjustmentKcal) < 0.5">
           Meta base mantida para hoje.
         </template>
         <template v-else>
           Ajuste pelo saldo semanal:
           <strong>{{ formatSigned(compensation.dailyAdjustmentKcal) }} kcal</strong>
-          em relação à base, considerando {{ compensation.daysToDistribute }} dias até domingo.
+          em relação à base, considerando {{ compensation.daysToDistribute }}
+          {{ compensation.daysToDistribute > 1 ? 'dias' : 'dia' }} até domingo.
         </template>
+        <span v-if="unloggedDays" class="unlogged-note">
+          {{ unloggedDays }} {{ unloggedDays > 1 ? 'dias' : 'dia' }} sem registro nesta semana
+          {{ unloggedDays > 1 ? 'contam' : 'conta' }} como na meta.
+        </span>
       </p>
 
       <div class="macros-grid">
         <div v-for="macro in macroList" :key="macro.key" class="macro-cell">
           <div class="macro-top">
             <span class="macro-label">{{ macro.label }}</span>
-            <span class="macro-tag" :class="macro.statusClass">{{ macro.statusText }}</span>
+            <span v-if="macro.hasTarget" class="macro-tag" :class="macro.statusClass">{{ macro.statusText }}</span>
           </div>
           <div class="value-wrapper">
-            <span class="macro-val">{{ macro.value.toFixed(1) }}g</span>
-            <span v-if="macro.targetLabel" class="macro-target">{{ macro.targetLabel }}</span>
+            <span class="macro-val">{{ fmt1(macro.value) }} g</span>
+            <span v-if="macro.hasTarget" class="macro-target">de {{ fmt(Math.round(macro.target)) }} g</span>
           </div>
-          <div class="progress-bar mini">
+          <div v-if="macro.hasTarget" class="progress-bar mini">
             <div class="progress-fill" :class="macro.barClass" :style="{ width: macro.percent }"></div>
-            <div v-if="macro.baseMarker > 0" class="base-marker mini" :style="{ left: macro.baseMarkerPos }">
-              <span class="marker-label">{{ Math.round(macro.baseMarker) }}</span>
-              <div class="marker-arrow"></div>
-            </div>
           </div>
         </div>
       </div>
+
+      <RouterLink v-if="!hasMacroTargets" to="/week" class="macro-link">
+        Definir metas de macros
+      </RouterLink>
     </div>
   </section>
 </template>
 
 <script setup>
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 
 const props = defineProps({
   totals: {
@@ -115,25 +113,17 @@ const props = defineProps({
   }
 });
 
+const intFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const decFormatter = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmt = (value) => intFormatter.format(value || 0);
+const fmt1 = (value) => decFormatter.format(value || 0);
+
 const remaining = computed(() =>
   props.compensation?.availableTodayKcal ?? (props.target - (props.totals.kcal || 0))
 );
-const budgetState = computed(() => {
-  if (props.compensation?.budgetState) return props.compensation.budgetState;
-  if (props.compensation?.status === 'weekly_budget_exhausted') {
-    return props.compensation.remainingWeekBudgetKcal < 0 ? 'exceeded' : 'depleted';
-  }
-  return props.target < 0 ? 'exceeded' : null;
-});
-const budgetExhausted = computed(() => Boolean(budgetState.value));
-const budgetLabel = computed(() =>
-  budgetState.value === 'exceeded' ? 'Orçamento semanal excedido' : 'Orçamento semanal esgotado'
-);
-const weeklyOverrun = computed(() => Math.max(0, -(props.compensation?.remainingWeekBudgetKcal || 0)));
-const budgetHint = computed(() =>
-  budgetState.value === 'exceeded'
-    ? `O saldo semanal já passou ${Math.round(weeklyOverrun.value)} kcal antes de hoje.`
-    : 'O orçamento semanal se encerrou antes de hoje.'
+// O aviso só faz sentido para quem já registrou algum dia antes nesta semana.
+const unloggedDays = computed(() =>
+  props.compensation?.loggedDaysBefore > 0 ? props.compensation.unloggedDaysBefore || 0 : 0,
 );
 
 const macroList = computed(() => {
@@ -146,50 +136,31 @@ const macroList = computed(() => {
   return map.map((m) => {
     const value = props.totals?.[m.key] || 0;
     const compensationMacro = props.compensation?.macros?.[m.key];
-    const rawTarget = Number(compensationMacro?.rawDailyTarget ?? props.targetMacros?.[m.key] ?? 0);
-    const target = Math.max(0, rawTarget);
-    const base = props.baseMacros?.[m.key] || 0;
+    const target = Math.max(0, Number(compensationMacro?.rawDailyTarget ?? props.targetMacros?.[m.key] ?? 0));
     const pct = target ? Math.min(120, (value / target) * 100) : 0;
-    const macroBudgetState = compensationMacro?.budgetState || (rawTarget < 0 ? 'exceeded' : null);
-    const macroBudgetExhausted = Boolean(macroBudgetState);
-    const status =
-      macroBudgetExhausted ? 'excedeu'
-        : !target ? 'sem-meta'
-        : pct < 90 ? 'faltando'
-          : pct <= 110 ? 'ok'
-            : 'excedeu';
-    const statusText = {
-      'sem-meta': 'Defina meta',
-      'faltando': 'Falta',
-      'ok': 'Na meta',
-      'excedeu': macroBudgetExhausted
-        ? macroBudgetState === 'exceeded' ? 'Meta semanal excedida' : 'Meta semanal esgotada'
-        : 'Excedeu'
-    }[status];
+    const status = pct < 90 ? 'faltando' : pct <= 110 ? 'ok' : 'excedeu';
+    const statusText = { faltando: 'Falta', ok: 'Na meta', excedeu: 'Excedeu' }[status];
 
     return {
       ...m,
       value,
       target,
-      targetLabel: macroBudgetExhausted
-        ? `Meta semanal de ${m.label.toLowerCase()} ${macroBudgetState === 'exceeded' ? 'excedida' : 'esgotada'}`
-        : target ? `de ${Math.round(target)}g` : '',
-      percent: `${pct}%`,
+      hasTarget: target > 0,
+      percent: `${Math.min(100, pct)}%`,
       barClass: status === 'excedeu' ? 'bg-danger' : status === 'faltando' ? 'bg-warn' : '',
       statusClass: `tag-${status}`,
       statusText,
-      baseMarker: base,
-      baseMarkerPos: calcPercent(base, target),
     };
   });
 });
+
+const hasMacroTargets = computed(() => macroList.value.some((m) => m.hasTarget));
 
 function calcPercent(val, target) {
   if (target <= 0) {
     return (val > 0) ? '100%' : '0%';
   }
-  const pct = (val || 0) / target * 100;
-  return Math.min(100, pct) + '%'; // Cap at 100 for width, handled differently for markers if needed
+  return Math.min(100, (val || 0) / target * 100) + '%';
 }
 
 function formatSigned(value) {
@@ -199,112 +170,171 @@ function formatSigned(value) {
 </script>
 
 <style scoped>
-.macro-target {
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  font-weight: 500;
-}
-
 .daily-card {
   display: flex;
   flex-direction: column;
+  gap: 1rem;
+}
+
+.card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 .card-header h2 {
   margin: 0;
-  font-size: 1.1rem;
-  color: var(--color-text-muted);
-  font-weight: 500;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.5rem;
+  color: var(--color-text-muted);
+}
+
+.unit-note {
+  font-size: 0.8rem;
+  color: var(--color-text-light);
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  flex: 1;
-  justify-content: center;
+  gap: 1rem;
 }
 
-.status-row {
-  display: flex;
+/* Meta − Consumido = Restam */
+.summary {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1.35fr;
   align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.pill {
-  padding: 4px 10px;
-  border-radius: var(--radius-full);
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.stat-value {
+  font-size: 1.75rem;
   font-weight: 700;
-  font-size: 0.85rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-main);
 }
 
-.pill-success {
+.stat-sub {
+  font-size: 0.75rem;
+  color: var(--color-text-light);
+}
+
+.op {
+  font-size: 1.25rem;
+  color: var(--color-text-light);
+}
+
+.stat.primary {
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-md);
+}
+
+.stat.primary .stat-value {
+  font-size: 2.25rem;
+  font-weight: 800;
+}
+
+.stat.primary.under {
   background: var(--color-success-bg);
+}
+
+.stat.primary.under .stat-label,
+.stat.primary.under .stat-value {
   color: var(--color-success);
 }
 
-.pill-danger {
+.stat.primary.over {
   background: var(--color-danger-bg);
+}
+
+.stat.primary.over .stat-label,
+.stat.primary.over .stat-value {
   color: var(--color-danger);
 }
 
-.hint {
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
+.progress-bar {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+}
+
+.progress-bar.mini {
+  height: 4px;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width 0.3s ease;
+}
+
+.base-marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: var(--color-text-main);
+  opacity: 0.6;
+}
+
+.bg-warn {
+  background: var(--color-warning) !important;
+}
+
+.bg-danger {
+  background: var(--color-danger) !important;
 }
 
 .compensation-note {
+  margin: 0;
   color: var(--color-text-muted);
   font-size: 0.85rem;
-  margin: -0.5rem 0 0;
+  line-height: 1.45;
 }
 
-.budget-warning {
-  border: 1px solid var(--color-warning);
-  border-radius: var(--radius-md);
-  color: var(--color-text-main);
-  font-size: 0.9rem;
-  padding: 0.75rem 1rem;
-}
-
-.main-stat {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-
-.big-number {
-  font-size: 3.5rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--color-text-main);
-  letter-spacing: -1px;
-}
-
-.unit-label {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
+.unlogged-note {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-warning);
 }
 
 .macros-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
 .macro-cell {
-  background: var(--color-bg-body);
-  padding: 0.75rem;
-  border-radius: 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-body);
 }
 
 .macro-top {
@@ -312,14 +342,23 @@ function formatSigned(value) {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  min-height: 22px;
+}
+
+.macro-label {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .macro-tag {
-  padding: 2px 8px;
+  flex-shrink: 0;
+  padding: 1px 8px;
   border-radius: var(--radius-full);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  border: 1px solid transparent;
 }
 
 .tag-ok {
@@ -337,176 +376,56 @@ function formatSigned(value) {
   color: var(--color-danger);
 }
 
-.tag-sem-meta {
-  background: var(--color-bg-body);
-  color: var(--color-text-muted);
-  border-color: var(--color-border);
-}
-
 .value-wrapper {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px;
+  gap: 0.125rem 0.375rem;
 }
 
-.progress-bar {
-  position: relative;
-  /* Needed for absolute positioning of markers */
-}
-
-.progress-bar.mini {
-  height: 3px;
-  margin-top: 2px;
-}
-
-.bg-warn {
-  background: var(--color-warning) !important;
-}
-
-.progress-area {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-/* Base Target Marker Styling */
-/* Base Target Marker Styling */
-.base-marker {
-  position: absolute;
-  top: -22px;
-  /* Position above the bar */
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  z-index: 5;
-  pointer-events: none;
-}
-
-.marker-label {
-  font-size: 0.65rem;
-  color: var(--color-text-main);
-  background: rgba(0, 0, 0, 0.7);
-  padding: 1px 4px;
-  border-radius: 4px;
-  white-space: nowrap;
-  margin-bottom: 2px;
+.macro-val {
+  font-size: 1.15rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.marker-arrow {
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 8px solid var(--color-text-main);
-  /* Downward pointing arrow, clearly visible */
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
-}
-
-/* Vertical line through the bar */
-.base-marker::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  /* Start below the arrow (at the bar top) */
-  left: 50%;
-  transform: translateX(-50%);
-  width: 2px;
-  height: 18px;
-  /* Height of the progress bar */
-  background: rgba(255, 255, 255, 0.5);
-  z-index: -1;
-}
-
-
-/* Mini Markers for Macros */
-/* Mini Markers for Macros */
-.base-marker.mini {
-  top: -16px;
-  /* Position label just above the bar */
-  z-index: 4;
-}
-
-.base-marker.mini .marker-label {
-  font-size: 0.7rem;
-  background: transparent;
-  /* Clean text look */
-  padding: 0;
-  margin-bottom: 0;
-  line-height: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-  /* Ensure readability */
-}
-
-.base-marker.mini .marker-arrow {
-  border-left: 3px solid transparent;
-  border-right: 3px solid transparent;
-  border-top: 4px solid var(--color-text-muted);
-  margin-top: 1px;
-}
-
-.base-marker.mini::after {
-  height: 6px;
-  width: 1px;
-  background: rgba(255, 255, 255, 0.2);
-}
-
-
-.remaining-text {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.85rem;
+.macro-target {
+  font-size: 0.8rem;
   color: var(--color-text-muted);
-  font-weight: 500;
 }
 
-.text-danger {
-  color: var(--color-danger);
-}
-
-.text-success {
-  color: var(--color-success);
-}
-
-.bg-danger {
-  background-color: var(--color-danger) !important;
-}
-
-.pulse {
-  animation: pulse-animation 2s infinite;
-}
-
-@keyframes pulse-animation {
-  0% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.6;
-  }
-
-  100% {
-    opacity: 1;
-  }
+.macro-link {
+  align-self: flex-start;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 @media (max-width: 640px) {
-  .content {
-    gap: 1rem;
+  .summary {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 0.75rem;
   }
 
-  .big-number {
-    font-size: 2.75rem;
+  .summary > .op {
+    display: none;
   }
 
-  .unit-label {
-    font-size: 1rem;
+  .summary > .stat.primary {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+  }
+
+  .stat.primary .stat-value {
+    font-size: 2rem;
   }
 
   .macros-grid {
-    grid-template-columns: 1fr;
     gap: 0.5rem;
   }
 
@@ -514,28 +433,8 @@ function formatSigned(value) {
     padding: 0.625rem;
   }
 
-  .macro-top {
-    align-items: flex-start;
-  }
-
-  .macro-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .value-wrapper {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-  }
-
-  .macro-target {
-    font-size: 0.75rem;
-  }
-
-  .remaining-text {
-    flex-direction: column;
-    gap: 0.25rem;
+  .macro-tag {
+    display: none;
   }
 }
 </style>

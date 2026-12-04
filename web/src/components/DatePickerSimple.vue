@@ -11,6 +11,7 @@
         :class="{ active: day.iso === modelValue, today: day.isToday }" @click="selectDate(day.iso)" type="button">
         <span class="weekday">{{ day.weekdayName }}</span>
         <span class="day-num">{{ day.dayNum }}</span>
+        <span v-if="day.logged" class="logged-dot" aria-label="Com registros"></span>
       </button>
     </div>
   </div>
@@ -24,6 +25,11 @@ const props = defineProps({
   modelValue: {
     type: String,
     required: true,
+  },
+  // datas (YYYY-MM-DD) com itens registrados, marcadas com um ponto
+  loggedDates: {
+    type: Array,
+    default: () => [],
   },
 });
 
@@ -105,7 +111,8 @@ const weekDays = computed(() => {
       iso,
       dayNum: day,
       weekdayName: weekNames[i],
-      isToday: iso === todayIso
+      isToday: iso === todayIso,
+      logged: props.loggedDates.includes(iso)
     });
   }
 
@@ -143,7 +150,7 @@ const weekDays = computed(() => {
   font-size: 1rem;
   font-weight: 650;
   color: var(--color-text-main);
-  text-transform: capitalize;
+
 }
 
 .edit-icon {
@@ -213,6 +220,23 @@ const weekDays = computed(() => {
 .day-num {
   font-size: 0.95rem;
   font-weight: 700;
+}
+
+.day-bubble {
+  position: relative;
+}
+
+.logged-dot {
+  position: absolute;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.day-bubble.active .logged-dot {
+  background: #fff;
 }
 
 /* Hide scrollbar */
