@@ -164,6 +164,31 @@ do fluxo atual. Não os atualize nem os use como referência de configuração s
 uma solicitação explícita. Ao configurar produção, defina os domínios e URLs
 reais, principalmente `VITE_API_URL` e `CLIENT_URL`.
 
+## Acesso à VPS de produção
+
+A produção roda numa VPS compartilhada com Propostacerta e LicitaFoco
+(`161.97.82.106`). O acesso SSH usa o alias `propostacerta-vps` do
+`~/.ssh/config` do desenvolvedor (usuário `pcadmin`, chave
+`~/.ssh/propostacerta_admin`); chaves e segredos nunca entram no repositório.
+O helper `scripts/vps.sh` encapsula as operações:
+
+```bash
+scripts/vps.sh check    # alias, SSH e HTTP dos três domínios
+scripts/vps.sh status   # commit/branch remoto, pm2, idade do web/dist
+scripts/vps.sh logs 100 # logs da API (pm2)
+scripts/vps.sh diff     # commits locais que a VPS ainda não tem
+scripts/vps.sh deploy [--landing] [--yes]  # pull --ff-only, build da SPA, restart do mw-api (pede confirmação)
+```
+
+Layout remoto: código em `/home/projetos/agile-macros` (branch
+`dev-launch-free`), processos `mw-api` (porta 4000) e `mw-landing` (3000) no
+pm2 do root, SPA estática em `web/dist` servida pelo nginx
+(`/etc/nginx/sites-enabled/macroweek.conf`), MongoDB do sistema. O deploy envia
+só o que está em `origin/<branch>` (commit e push prévios; alterações locais
+não commitadas ficam de fora). Não altere nginx, mongod ou processos de outros
+apps da VPS, e não leia nem exiba `server/.env` remoto. `deploy --landing`
+também reconstrói e recarrega a landing (`mw-landing`); sem a flag ela não muda.
+
 ## Arquivos de referência
 
 - `README.md`: introdução e execução local.
