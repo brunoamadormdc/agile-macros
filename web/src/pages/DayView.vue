@@ -153,7 +153,6 @@ import { useWeekStore } from '../stores/week';
 import DatePickerSimple from '../components/DatePickerSimple.vue';
 import DatePickerInput from '../components/DatePickerInput.vue';
 import DayTotalsCard from '../components/DayTotalsCard.vue';
-import WeekProjectionCard from '../components/WeekProjectionCard.vue';
 import ItemsList from '../components/ItemsList.vue';
 import UndoToast from '../components/UndoToast.vue';
 import AddFoodSheet from '../components/AddFoodSheet.vue';

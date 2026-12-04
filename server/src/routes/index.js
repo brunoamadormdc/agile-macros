@@ -1081,8 +1081,10 @@ router.get("/week/summary", requireAuth, async (req, res, next) => {
     const daysSoFar = dayIndex >= 0 ? dayIndex + 1 : 7;
 
     let kcalSoFar = 0;
+    let loggedDaysSoFar = 0;
     for (let i = 0; i < daysSoFar; i++) {
       kcalSoFar += Number(days[i].kcal || 0);
+      if (days[i].logged) loggedDaysSoFar += 1;
     }
 
     const compensation = calculateWeeklyCompensation({
@@ -1098,8 +1100,10 @@ router.get("/week/summary", requireAuth, async (req, res, next) => {
       fat_g: compensation.macros.fat_g?.rawDailyTarget || 0,
     };
 
-    const avgPerDaySoFar = daysSoFar ? round2(kcalSoFar / daysSoFar) : 0;
-    const projectedWeekKcal = round2(avgPerDaySoFar * 7);
+    // Dias sem registro não entram na média: contá-los como 0 kcal subestimaria
+    // a semana e infla a projeção de "saldo".
+    const avgPerLoggedDay = loggedDaysSoFar ? round2(kcalSoFar / loggedDaysSoFar) : 0;
+    const projectedWeekKcal = loggedDaysSoFar ? round2(avgPerLoggedDay * 7) : 0;
     const projectedBalanceKcal = round2(targetWeek.kcal - projectedWeekKcal);
 
     return res.json({
@@ -1120,7 +1124,8 @@ router.get("/week/summary", requireAuth, async (req, res, next) => {
       },
       projection: {
         remainingDays: 7 - daysSoFar,
-        avgPerDaySoFar,
+        loggedDays: loggedDaysSoFar,
+        avgPerLoggedDay,
         projectedWeekKcal,
         projectedBalanceKcal,
       },
