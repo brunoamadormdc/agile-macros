@@ -1,6 +1,12 @@
 import { defineStore } from "pinia";
 import api from "../services/api";
 
+// Prefere o primeiro motivo de validação do servidor (ex.: regra da senha).
+function errorMessage(err, fallback) {
+  const error = err?.response?.data?.error;
+  return error?.details?.[0]?.message || error?.message || fallback;
+}
+
 function getStoredToken() {
   return localStorage.getItem("auth_token");
 }
@@ -36,7 +42,7 @@ export const useAuthStore = defineStore("auth", {
         setStoredToken(data.token);
         return true;
       } catch (err) {
-        this.error = err?.response?.data?.error?.message || "Erro ao entrar";
+        this.error = errorMessage(err, "Erro ao entrar");
         return false;
       } finally {
         this.loading = false;
@@ -52,7 +58,7 @@ export const useAuthStore = defineStore("auth", {
         setStoredToken(data.token);
         return true;
       } catch (err) {
-        this.error = err?.response?.data?.error?.message || "Erro ao cadastrar";
+        this.error = errorMessage(err, "Erro ao cadastrar");
         return false;
       } finally {
         this.loading = false;

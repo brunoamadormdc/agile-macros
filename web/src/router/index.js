@@ -28,6 +28,11 @@ const routes = [
   },
   { path: "/plans", component: PlansPage, meta: { requiresAuth: true } },
   {
+    path: "/welcome",
+    component: () => import("../pages/OnboardingPage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
     path: "/admin",
     component: () => import("../pages/AdminPage.vue"),
     meta: { requiresAuth: true, requiresAdmin: true },
