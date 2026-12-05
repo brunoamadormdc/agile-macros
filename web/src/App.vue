@@ -10,7 +10,7 @@
       <div class="header-actions" v-if="authStore.isAuthenticated">
         <div class="user-info">
           <span class="user-email">{{ authStore.user?.email }}</span>
-          <span class="plan-badge free">Free</span>
+          <span class="plan-badge" :class="authStore.isPlus ? 'plus' : 'free'">{{ authStore.isPlus ? 'Plus' : 'Free' }}</span>
         </div>
 
         <!-- Interaction Streak -->
@@ -81,7 +81,7 @@
       </RouterLink>
     </nav>
 
-    <AssistantStatus v-if="authStore.isAuthenticated" />
+    <AssistantStatus v-if="authStore.isPlus" />
     <InstallPrompt v-if="authStore.isAuthenticated" />
   </div>
 </template>
@@ -103,10 +103,13 @@ const authStore = useAuthStore();
 const { isDark, toggleTheme } = useTheme();
 const assistant = useAssistantStore();
 
-// Retoma o assistente ao entrar e o esquece ao sair da conta.
+// Retoma o assistente (plano Plus) ao entrar e o esquece ao sair da conta.
 watch(
-  () => authStore.isAuthenticated,
-  (authenticated) => (authenticated ? assistant.restore() : assistant.reset()),
+  () => [authStore.isAuthenticated, authStore.isPlus],
+  ([authenticated, plus]) => {
+    if (!authenticated) assistant.reset();
+    else if (plus) assistant.restore();
+  },
   { immediate: true },
 );
 //...

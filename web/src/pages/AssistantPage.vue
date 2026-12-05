@@ -1,5 +1,17 @@
 <template>
-  <section class="page assistant-page">
+  <section v-if="!auth.isPlus" class="page assistant-page">
+    <div class="intro locked">
+      <Lock :size="22" aria-hidden="true" />
+      <h2>Assistente é do plano Plus</h2>
+      <p>
+        Descreva o que comeu em uma frase e o assistente monta o registro com calorias e macros do banco de
+        alimentos, perguntando só o que for preciso. Nada entra no diário sem a sua confirmação.
+      </p>
+      <p class="wait">Você continua com o diário completo, a busca, o código de barras e o saldo semanal no plano Free.</p>
+    </div>
+  </section>
+
+  <section v-else class="page assistant-page">
     <header class="head">
       <div>
         <h2>Assistente</h2>
@@ -75,11 +87,13 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { AlertCircle, Loader2, Plus, SendHorizontal, Sparkles } from '@lucide/vue';
+import { AlertCircle, Loader2, Lock, Plus, SendHorizontal, Sparkles } from '@lucide/vue';
 import AssistantDraftCard from '../components/AssistantDraftCard.vue';
 import { useAssistantStore } from '../stores/assistant';
+import { useAuthStore } from '../stores/auth';
 
 const assistant = useAssistantStore();
+const auth = useAuthStore();
 const draftText = ref('');
 const listEl = ref(null);
 const now = ref(Date.now());
@@ -119,6 +133,7 @@ watch(() => assistant.messages.length, scrollDown);
 watch(() => assistant.running, scrollDown);
 
 onMounted(async () => {
+  if (!auth.isPlus) return;
   await assistant.restore();
   assistant.markSeen();
   scrollDown();

@@ -2,6 +2,7 @@ const express = require("express");
 const { z } = require("zod");
 const env = require("../config/env");
 const Event = require("../models/Event");
+const User = require("../models/User");
 const { validateOrThrow } = require("../utils/validation");
 const { ensureISODate } = require("../utils/dates");
 const { runTurn } = require("../assistant/agent");
@@ -13,6 +14,21 @@ const DiaryEntry = require("../models/DiaryEntry");
 const { calcTotals } = require("../utils/totals");
 
 const router = express.Router();
+
+// O assistente é um recurso do plano Plus (custo de IA por mensagem).
+router.use(async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id).select("plan").lean();
+    if (user?.plan !== "plus") {
+      return res.status(403).json({
+        error: { message: "O assistente é um recurso do plano Plus.", code: "plus_required" },
+      });
+    }
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+});
 
 const chatSchema = z.object({
   message: z.string().trim().min(1).max(1500),

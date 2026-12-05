@@ -128,6 +128,8 @@ const PLAN_CREDITS = {
 
 async function checkAndRenewCredits(user) {
   if (env.freeLaunchMode) {
+    // Plus concedido manualmente sobrevive ao lançamento gratuito; os demais planos legados voltam a free.
+    if (user.plan === "plus") return user;
     if (user.plan !== "free" || user.credits !== 0) {
       user.plan = "free";
       user.credits = 0;
