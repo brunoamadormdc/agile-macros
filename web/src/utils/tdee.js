@@ -34,6 +34,7 @@ export const ACTIVITY_LEVELS = [
   { value: 1.375, label: 'Leve', hint: 'Exercício 1 a 3 dias por semana' },
   { value: 1.55, label: 'Moderado', hint: 'Exercício 3 a 5 dias por semana' },
   { value: 1.725, label: 'Intenso', hint: 'Exercício 6 a 7 dias por semana' },
+  { value: 1.9, label: 'Muito intenso', hint: 'Treino pesado diário ou trabalho físico' },
 ];
 
 // Faixas de referência de gordura corporal, para quem não sabe o próprio valor.
