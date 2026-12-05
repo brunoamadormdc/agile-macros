@@ -47,6 +47,21 @@ export function searchFoods(query) {
     .then((res) => res.data.items);
 }
 
+// Produto por código de barras (catálogo ou Open Food Facts). 404 se não existir.
+export function lookupBarcode(code) {
+  return api.get(`/api/foods/barcode/${code}`).then((res) => res.data.item);
+}
+
+// Proposta de macros lida da foto do rótulo; { label, remaining }.
+export function readFoodLabel(image) {
+  return api.post("/api/foods/label", { image }).then((res) => res.data);
+}
+
+// Cria um alimento do catálogo (macros por 100 g/ml) já conferido pelo usuário.
+export function createFoodItem(payload) {
+  return api.post("/api/food-items", payload).then((res) => res.data.item);
+}
+
 export function getRecentFoods() {
   return api.get("/api/foods/recent").then((res) => res.data);
 }

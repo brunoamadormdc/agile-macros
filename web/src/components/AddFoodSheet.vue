@@ -26,9 +26,14 @@
           <div class="sheet-body">
             <!-- 1. Buscar / recentes -->
             <template v-if="step === 'browse'">
-              <input ref="searchInput" v-model="query" class="search-input" type="search"
-                placeholder="Buscar alimento: arroz, frango, banana…" enterkeyhint="search" autocomplete="off"
-                @input="onSearchInput" />
+              <div class="search-row">
+                <input ref="searchInput" v-model="query" class="search-input" type="search"
+                  placeholder="Buscar alimento: arroz, frango, banana…" enterkeyhint="search" autocomplete="off"
+                  @input="onSearchInput" />
+                <button type="button" class="scan-btn" aria-label="Escanear código de barras" @click="openScan">
+                  <ScanBarcode :size="22" aria-hidden="true" />
+                </button>
+              </div>
 
               <template v-if="!isSearching">
                 <div v-if="hasHistory" class="list-tabs" role="tablist">
@@ -186,6 +191,11 @@
                 </button>
               </div>
             </template>
+
+            <!-- 4. Escanear código de barras / fotografar rótulo -->
+            <template v-else-if="step === 'scan'">
+              <FoodScanner @found="onScanned" @manual="openManual" />
+            </template>
           </div>
         </section>
       </div>
@@ -194,9 +204,10 @@
 </template>
 
 <script setup>
-import { ArrowLeft, Check } from '@lucide/vue';
+import { ArrowLeft, Check, ScanBarcode } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { getRecentFoods, searchFoods } from '../services/api';
+import FoodScanner from './FoodScanner.vue';
 
 const props = defineProps({
   open: Boolean,
@@ -217,7 +228,7 @@ const meals = [
   { id: 'supper', label: 'Ceia' },
 ];
 
-const step = ref('browse'); // 'browse' | 'quantity' | 'manual'
+const step = ref('browse'); // 'browse' | 'quantity' | 'manual' | 'scan'
 const query = ref('');
 const results = ref([]);
 const searching = ref(false);
@@ -378,6 +389,15 @@ function openManual() {
   showMacros.value = false;
   step.value = 'manual';
   nextTick(() => manualName.value?.focus());
+}
+
+function openScan() {
+  step.value = 'scan';
+}
+
+// Produto lido por código de barras ou rótulo: segue para a quantidade.
+function onScanned(item) {
+  pick(fromCatalog(item));
 }
 
 async function backToBrowse() {
@@ -669,9 +689,30 @@ onBeforeUnmount(() => {
   flex: 1;
 }
 
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .search-input {
+  flex: 1;
+  min-width: 0;
   min-height: 48px;
   font-size: 1rem;
+}
+
+.scan-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-height: 48px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
 }
 
 .list-tabs {

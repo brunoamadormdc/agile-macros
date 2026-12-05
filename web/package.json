@@ -11,6 +11,7 @@
   "dependencies": {
     "@lucide/vue": "^1.88.0",
     "axios": "^1.7.9",
+    "barcode-detector": "^3.2.5",
     "pinia": "^2.1.7",
     "vue": "^3.4.37",
     "vue-router": "^4.4.5",
