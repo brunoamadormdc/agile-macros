@@ -1097,6 +1097,18 @@ const settingsSchema = z.object({
       fat_g: z.number().nonnegative(),
     })
     .optional(),
+  profile: z
+    .object({
+      goal: z.enum(["lose", "maintain", "gain"]),
+      pace: z.enum(["gentle", "moderate", "fast"]).optional(),
+      gender: z.enum(["female", "male"]),
+      age: z.number().min(14).max(100),
+      weight: z.number().min(30).max(300),
+      height: z.number().min(120).max(230),
+      bodyFatPct: z.number().min(3).max(60).optional(),
+      activity: z.number().min(1.2).max(1.9),
+    })
+    .optional(),
 });
 
 router.get("/targets/weekly", requireAuth, async (req, res, next) => {
@@ -1110,6 +1122,7 @@ router.get("/targets/weekly", requireAuth, async (req, res, next) => {
         carbs_g: settings?.weeklyTargetCarbs_g || 0,
         fat_g: settings?.weeklyTargetFat_g || 0,
       },
+      profile: settings?.profile?.goal ? settings.toObject().profile : null,
     });
   } catch (error) {
     return next(error);
@@ -1147,21 +1160,32 @@ router.post("/targets/weekly", requireAuth, async (req, res, next) => {
       weeklyTargetFat_g = round2(f * 7);
     }
 
+    const update = {
+      userId: req.user.id,
+      targetStrategy: strategy,
+      weeklyTargetKcal,
+      weeklyTargetProtein_g,
+      weeklyTargetCarbs_g,
+      weeklyTargetFat_g,
+    };
+    // Sem perfil (meta ajustada à mão) o perfil anterior é mantido.
+    if (payload.profile) update.profile = payload.profile;
+
     const settings = await UserSettings.findOneAndUpdate(
       { userId: req.user.id },
-      {
-        userId: req.user.id,
-        targetStrategy: strategy,
-        weeklyTargetKcal,
-        weeklyTargetProtein_g,
-        weeklyTargetCarbs_g,
-        weeklyTargetFat_g,
-      },
+      update,
       { new: true, upsert: true },
     );
     track(req, "target_set", {
       userId: req.user.id,
-      props: { strategy },
+      props: {
+        strategy,
+        ...(payload.profile && {
+          goal: payload.profile.goal,
+          pace: payload.profile.pace || null,
+          withBodyFat: payload.profile.bodyFatPct != null,
+        }),
+      },
     });
 
     return res.json({
