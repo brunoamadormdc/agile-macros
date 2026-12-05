@@ -246,9 +246,8 @@ async function runTurn({
           : "Analisando os resultados";
       if (!parsed) continue;
     } else {
-      // Texto solto em vez de "reply": pede uma vez para usar a ferramenta; depois aceita o texto.
+      // Sem "reply": texto solto ou resposta vazia. Pede uma vez para usar a ferramenta.
       const text = String(message.content || "").trim();
-      if (!text) throw Object.assign(new Error("Resposta vazia do modelo."), { status: 502 });
       if (!corrected) {
         corrected = true;
         const nudge = { role: "user", content: "[sistema] Responda chamando a ferramenta reply." };
@@ -256,7 +255,19 @@ async function runTurn({
         turnMessages.push(nudge);
         continue;
       }
-      parsed = { message: text, status: "answer", quick_replies: [] };
+      if (text) {
+        parsed = { message: text, status: "answer", quick_replies: [] };
+      } else if (draft) {
+        // O rascunho já existe (e o app o mostra em cartões): uma resposta vazia não pode derrubar a rodada.
+        parsed = {
+          message: "Montei um rascunho com o que você contou. Confira os itens e confirme ou me diga o que corrigir.",
+          status: "draft_ready",
+          quick_replies: [],
+        };
+      } else {
+        console.error("Assistant returned an empty reply; finish_reason:", data.choices[0].finish_reason);
+        throw Object.assign(new Error("O assistente não conseguiu responder. Tente de novo."), { status: 502 });
+      }
     }
 
     // O modelo declarou um rascunho que não criou: devolve o erro uma vez para ele corrigir.
