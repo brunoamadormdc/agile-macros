@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "import-taco": "node src/scripts/importTaco.js"
+    "import-taco": "node src/scripts/importTaco.js",
+    "import-off": "node src/scripts/importOpenFoodFacts.js",
+    "backfill-food-search": "node src/scripts/backfillFoodSearch.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
