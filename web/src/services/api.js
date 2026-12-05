@@ -172,3 +172,20 @@ export function confirmAssistantDraft(id) {
 export function discardAssistantDraft(id) {
   return api.delete(`/api/assistant/drafts/${id}`).then((res) => res.data);
 }
+
+// Conector MCP (Claude, ChatGPT): consentimento OAuth e conexões ativas.
+export function getOAuthRequest(id) {
+  return api.get(`/api/oauth/requests/${id}`).then((res) => res.data);
+}
+
+export function decideOAuthRequest(id, approve) {
+  return api.post(`/api/oauth/requests/${id}/decision`, { approve }).then((res) => res.data.redirectTo);
+}
+
+export function getConnections() {
+  return api.get("/api/oauth/connections").then((res) => res.data);
+}
+
+export function revokeConnection(id) {
+  return api.delete(`/api/oauth/connections/${id}`);
+}

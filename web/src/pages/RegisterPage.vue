@@ -77,11 +77,13 @@ h2 {
 <script setup>
 import { Check, Dot } from '@lucide/vue';
 import { computed, reactive } from 'vue';
-import { useRouter, RouterLink } from 'vue-router';
+import { useRoute, useRouter, RouterLink } from 'vue-router';
+import { safeRedirect } from '../utils/redirect';
 import { useToast } from 'vue-toastification';
 import { useAuthStore } from '../stores/auth';
 
 const router = useRouter();
+const route = useRoute();
 const toast = useToast();
 const authStore = useAuthStore();
 
@@ -106,7 +108,7 @@ async function handleRegister() {
   const ok = await authStore.register(form);
   if (ok) {
     toast.success('Conta criada!');
-    router.push('/welcome');
+    router.push(safeRedirect(route.query.redirect) || '/welcome');
   } else if (authStore.error) {
     toast.error(authStore.error);
   }

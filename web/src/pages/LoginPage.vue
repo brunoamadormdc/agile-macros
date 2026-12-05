@@ -16,7 +16,7 @@
       </button>
       <p class="muted">
         Ainda nao tem conta?
-        <RouterLink to="/register">Criar agora</RouterLink>
+        <RouterLink :to="{ path: '/register', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">Criar agora</RouterLink>
       </p>
       <p class="muted small-link">
         <RouterLink to="/forgot-password">Esqueci minha senha</RouterLink>
@@ -45,11 +45,13 @@ h2 {
 
 <script setup>
 import { computed, reactive } from 'vue';
-import { useRouter, RouterLink } from 'vue-router';
+import { useRoute, useRouter, RouterLink } from 'vue-router';
+import { safeRedirect } from '../utils/redirect';
 import { useToast } from 'vue-toastification';
 import { useAuthStore } from '../stores/auth';
 
 const router = useRouter();
+const route = useRoute();
 const toast = useToast();
 const authStore = useAuthStore();
 
@@ -64,7 +66,7 @@ async function handleLogin() {
   const ok = await authStore.login(form);
   if (ok) {
     toast.success('Login realizado!');
-    router.push('/today');
+    router.push(safeRedirect(route.query.redirect) || '/today');
   } else if (authStore.error) {
     toast.error(authStore.error);
   }

@@ -22,6 +22,16 @@ const routes = [
   },
   { path: "/week", component: WeekPage, meta: { requiresAuth: true } },
   {
+    path: "/connect",
+    component: () => import("../pages/ConnectPage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/connections",
+    component: () => import("../pages/ConnectionsPage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
     path: "/assistant",
     component: () => import("../pages/AssistantPage.vue"),
     meta: { requiresAuth: true },
@@ -77,7 +87,10 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    return "/login";
+    // Volta para onde a pessoa ia depois de entrar (ex.: tela de consentimento do conector).
+    return to.fullPath === "/today"
+      ? "/login"
+      : { path: "/login", query: { redirect: to.fullPath } };
   }
 
   if (to.meta.requiresAdmin && !authStore.isAdmin) {

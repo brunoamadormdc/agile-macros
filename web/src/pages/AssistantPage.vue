@@ -2,13 +2,20 @@
   <section v-if="!auth.isPlus" class="page assistant-page">
     <div class="intro locked">
       <Lock :size="22" aria-hidden="true" />
-      <h2>Assistente é do plano Plus</h2>
+      <h2>O assistente do app é do plano Plus</h2>
       <p>
         Descreva o que comeu em uma frase e o assistente monta o registro com calorias e macros do banco de
         alimentos, perguntando só o que for preciso. Nada entra no diário sem a sua confirmação.
       </p>
       <p class="wait">Você continua com o diário completo, a busca, o código de barras e o saldo semanal no plano Free.</p>
     </div>
+    <RouterLink to="/connections" class="mcp-link">
+      <Plug :size="20" aria-hidden="true" />
+      <span>
+        <strong>Grátis: use no Claude ou no ChatGPT</strong>
+        <small>Conecte o MacroWeek e registre conversando com a IA que você já usa.</small>
+      </span>
+    </RouterLink>
   </section>
 
   <section v-else class="page assistant-page">
@@ -21,6 +28,10 @@
         <Plus :size="16" aria-hidden="true" /> Nova
       </button>
     </header>
+    <RouterLink to="/connections" class="mcp-link slim">
+      <Plug :size="18" aria-hidden="true" />
+      <span><strong>Usar no Claude ou no ChatGPT</strong></span>
+    </RouterLink>
 
     <div ref="listEl" class="thread" aria-live="polite">
       <div v-if="!assistant.messages.length && !assistant.running" class="intro">
@@ -87,7 +98,8 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { AlertCircle, Loader2, Lock, Plus, SendHorizontal, Sparkles } from '@lucide/vue';
+import { RouterLink } from 'vue-router';
+import { AlertCircle, Loader2, Lock, Plug, Plus, SendHorizontal, Sparkles } from '@lucide/vue';
 import AssistantDraftCard from '../components/AssistantDraftCard.vue';
 import { useAssistantStore } from '../stores/assistant';
 import { useAuthStore } from '../stores/auth';
@@ -193,6 +205,37 @@ onBeforeUnmount(() => clearInterval(tick));
 
 .ghost:disabled {
   opacity: 0.5;
+}
+
+.mcp-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-card);
+  color: var(--color-text-main);
+  text-decoration: none;
+}
+
+.mcp-link svg {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.mcp-link span {
+  display: flex;
+  flex-direction: column;
+}
+
+.mcp-link small {
+  color: var(--color-text-muted);
+}
+
+.mcp-link.slim {
+  padding: 0.5rem 0.875rem;
+  font-size: 0.9rem;
 }
 
 .thread {
