@@ -63,14 +63,21 @@
               </template>
 
               <template v-else>
-                <ul v-if="results.length" class="food-list">
-                  <li v-for="food in results" :key="food.key" class="food-row">
-                    <button type="button" class="food-main" @click="pick(food)">
-                      <span class="food-name">{{ food.name }}</span>
-                      <span class="food-sub">{{ formatNumber(food.kcal) }} kcal / 100 g</span>
-                    </button>
-                  </li>
-                </ul>
+                <template v-if="results.length">
+                  <ul class="food-list">
+                    <li v-for="food in results" :key="food.key" class="food-row">
+                      <button type="button" class="food-main" @click="pick(food)">
+                        <span class="food-name">{{ food.name }}</span>
+                        <span class="food-sub">{{ formatNumber(food.kcal) }} kcal / 100 {{ food.unit }}</span>
+                      </button>
+                    </li>
+                  </ul>
+                  <p v-if="results.some((food) => food.source === 'off')" class="credit">
+                    Produtos: dados do
+                    <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>
+                    (licença ODbL).
+                  </p>
+                </template>
                 <p v-else-if="searchError" class="hint">Não foi possível buscar agora. Tente novamente.</p>
                 <p v-else-if="searching" class="hint">Buscando…</p>
                 <p v-else class="hint">Nenhum alimento encontrado para “{{ query.trim() }}”.</p>
@@ -266,12 +273,16 @@ function fromRecent(item) {
   };
 }
 
+// A marca entra no nome (ex.: "Iogurte Natural Itambé") quando ainda não consta,
+// para o item ficar identificável no diário.
 function fromCatalog(item) {
+  const hasBrand = item.brand && !item.name.toLowerCase().includes(item.brand.toLowerCase());
   return {
     key: `catalog:${item._id}`,
-    name: item.name,
+    name: hasBrand ? `${item.name} ${item.brand}` : item.name,
+    source: item.source,
     baseQty: 100,
-    unit: 'g',
+    unit: item.unit || 'g',
     kcal: item.calories,
     protein_g: item.protein,
     carbs_g: item.carbs,
@@ -728,6 +739,17 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.credit {
+  margin: 0.5rem 0 0;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.credit a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .food-sub {
