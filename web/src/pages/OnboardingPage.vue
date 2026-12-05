@@ -25,6 +25,18 @@
         </div>
       </fieldset>
 
+      <fieldset v-if="paces.length > 1" class="group">
+        <legend>{{ form.goal === 'lose' ? 'Em que ritmo?' : 'Quão rápido?' }}</legend>
+        <div class="option-grid three">
+          <button v-for="option in paces" :key="option.value" type="button" class="option"
+            :class="{ active: form.pace === option.value }" :aria-pressed="form.pace === option.value"
+            @click="form.pace = option.value">
+            <strong>{{ option.label }}</strong>
+            <small>{{ option.hint }}</small>
+          </button>
+        </div>
+      </fieldset>
+
       <fieldset class="group">
         <legend>Sobre você</legend>
         <div class="option-grid two">
@@ -49,6 +61,24 @@
               placeholder="cm" />
           </label>
         </div>
+
+        <label class="field bf-field">
+          Gordura corporal <span class="optional">(opcional)</span>
+          <input v-model.number="form.bodyFat" type="number" inputmode="decimal" min="3" max="60" step="0.1"
+            placeholder="%" />
+          <small class="muted">
+            Se você sabe (bioimpedância, adipômetro, DEXA), o cálculo usa a sua massa magra e fica mais preciso,
+            principalmente para quem tem pouca gordura. Se não sabe, deixe em branco.
+          </small>
+          <small v-if="bodyFatInvalid" class="warn">Informe um valor entre 3% e 60%, ou deixe em branco.</small>
+        </label>
+        <details class="bf-help">
+          <summary>Não sei o meu percentual</summary>
+          <ul>
+            <li v-for="row in bodyFatReference" :key="row.range"><b>{{ row.range }}</b> · {{ row.label }}</li>
+          </ul>
+          <small class="muted">Faixas aproximadas, só como referência visual.</small>
+        </details>
       </fieldset>
 
       <fieldset class="group">
@@ -65,17 +95,52 @@
     </div>
 
     <div class="card result" aria-live="polite">
-      <template v-if="dailyTarget">
+      <template v-if="plan">
         <p class="result-label">Sua meta</p>
-        <p class="result-value">{{ fmt(dailyTarget) }} <small>kcal por dia</small></p>
+        <p class="result-value">{{ fmt(plan.target) }} <small>kcal por dia</small></p>
         <p class="muted">
           = {{ fmt(weeklyTarget) }} kcal por semana. O MacroWeek mede a sua <strong>semana</strong>, não cada dia:
           se um dia passar da meta, os outros se ajustam.
         </p>
+
+        <ul v-if="plan.notes.length" class="notes">
+          <li v-for="note in plan.notes" :key="note">{{ note }}</li>
+        </ul>
+
+        <div class="macro-row" aria-label="Macros sugeridos por dia">
+          <div><small>Proteína</small><strong>{{ plan.macros.protein_g }} g</strong></div>
+          <div><small>Carboidrato</small><strong>{{ plan.macros.carbs_g }} g</strong></div>
+          <div><small>Gordura</small><strong>{{ plan.macros.fat_g }} g</strong></div>
+        </div>
+        <label class="check">
+          <input v-model="includeMacros" type="checkbox" />
+          <span>Usar também como metas de macros por dia</span>
+        </label>
+
+        <details class="how">
+          <summary>Como calculamos</summary>
+          <ul>
+            <li>
+              Metabolismo basal: <b>{{ fmt(plan.bmr) }} kcal</b>
+              ({{ plan.method === 'katch' ? 'Katch-McArdle, usando sua massa magra' : 'Mifflin-St Jeor, usando peso, altura e idade' }}).
+            </li>
+            <li>Gasto diário com a sua atividade: <b>{{ fmt(plan.maintenance) }} kcal</b>.</li>
+            <li v-if="plan.adjustmentPct !== 0">
+              Ajuste do objetivo: <b>{{ plan.adjustmentPct > 0 ? '+' : '' }}{{ plan.adjustmentPct }}%</b>.
+            </li>
+            <li>
+              Proteína por {{ plan.method === 'katch' ? 'kg de massa magra' : 'kg de peso' }}; gordura a partir de 25% das
+              calorias; o resto vai para carboidrato.
+            </li>
+          </ul>
+          <small class="muted">
+            É uma estimativa de ponto de partida. Compare a média da semana com o seu peso e ajuste se preciso.
+          </small>
+        </details>
       </template>
       <p v-else class="muted">Preencha idade, peso e altura para ver a sua meta.</p>
 
-      <button type="button" class="primary-btn" :disabled="!dailyTarget || saving" @click="save">
+      <button type="button" class="primary-btn" :disabled="!plan || bodyFatInvalid || saving" @click="save">
         {{ saving ? 'Salvando…' : 'Continuar' }}
       </button>
       <button type="button" class="skip" @click="skip">Pular por enquanto</button>
@@ -164,10 +229,17 @@ import { CalendarDays, Camera, ScanBarcode, Scale, Search, Target, Utensils } fr
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
-import { setWeeklyTarget, updateOnboarding } from '../services/api';
+import { getWeeklyTarget, setWeeklyTarget, updateOnboarding } from '../services/api';
 import { trackEvent } from '../services/analytics';
 import { useAuthStore } from '../stores/auth';
-import { ACTIVITY_LEVELS, GOALS, calculateDailyTarget } from '../utils/tdee';
+import {
+  ACTIVITY_LEVELS,
+  BODY_FAT_REFERENCE,
+  GOALS,
+  calculatePlan,
+  hasValidBodyFat,
+  paceOptions,
+} from '../utils/tdee';
 
 const STEPS = ['goal', 'week', 'record', 'first'];
 // Ilustração da explicação: uma semana em que um dia passa da meta e os seguintes se ajustam.
@@ -206,20 +278,77 @@ const form = reactive({
   age: null,
   weight: null,
   height: null,
+  bodyFat: null,
+  pace: 'moderate',
   activity: 1.375,
 });
+const includeMacros = ref(true);
 
-const dailyTarget = computed(() => calculateDailyTarget(form));
-const weeklyTarget = computed(() => dailyTarget.value * 7);
+// Campo vazio vira null (o v-model.number devolve "" ao apagar).
+const bodyFat = computed(() => (form.bodyFat === null || form.bodyFat === '' ? null : Number(form.bodyFat)));
+const bodyFatInvalid = computed(() => bodyFat.value !== null && !hasValidBodyFat(bodyFat.value));
+const profile = computed(() => ({ ...form, bodyFat: hasValidBodyFat(bodyFat.value) ? bodyFat.value : null }));
+const plan = computed(() => calculatePlan(profile.value));
+// Com macros por dia, a meta passa a ser a soma deles (4/4/9 kcal por grama).
+const weeklyTarget = computed(() => {
+  if (!plan.value) return 0;
+  const { protein_g, carbs_g, fat_g } = plan.value.macros;
+  const daily = includeMacros.value ? protein_g * 4 + carbs_g * 4 + fat_g * 9 : plan.value.target;
+  return daily * 7;
+});
+const paces = computed(() => paceOptions(profile.value));
+const bodyFatReference = computed(() => BODY_FAT_REFERENCE[form.gender === 'female' ? 'female' : 'male']);
+
+// Mantém o ritmo escolhido dentro do que o perfil permite (ex.: magro só déficit leve).
+watch(paces, (options) => {
+  if (options.length && !options.some((option) => option.value === form.pace)) {
+    form.pace = (options.find((option) => option.value === 'moderate') || options[0]).value;
+  }
+});
+
+// Recalculando a meta: parte do perfil salvo.
+onMounted(async () => {
+  try {
+    const saved = (await getWeeklyTarget()).profile;
+    if (saved) {
+      Object.assign(form, {
+        goal: saved.goal,
+        pace: saved.pace || form.pace,
+        gender: saved.gender,
+        age: saved.age,
+        weight: saved.weight,
+        height: saved.height,
+        bodyFat: saved.bodyFatPct ?? null,
+        activity: saved.activity,
+      });
+    }
+  } catch {
+    // sem perfil salvo: segue com o formulário em branco
+  }
+});
 
 const formatter = new Intl.NumberFormat('pt-BR');
 const fmt = (value) => formatter.format(value);
 
 async function save() {
-  if (!dailyTarget.value || saving.value) return;
+  if (!plan.value || bodyFatInvalid.value || saving.value) return;
   saving.value = true;
   try {
-    await setWeeklyTarget({ strategy: 'fixed_kcal', kcal: weeklyTarget.value });
+    const savedProfile = {
+      goal: form.goal,
+      ...(paces.value.length && { pace: form.pace }),
+      gender: form.gender,
+      age: form.age,
+      weight: form.weight,
+      height: form.height,
+      ...(profile.value.bodyFat !== null && { bodyFatPct: profile.value.bodyFat }),
+      activity: form.activity,
+    };
+    await setWeeklyTarget(
+      includeMacros.value
+        ? { strategy: 'daily_macros', macros: plan.value.macros, profile: savedProfile }
+        : { strategy: 'fixed_kcal', kcal: weeklyTarget.value, profile: savedProfile },
+    );
     if (alreadyOnboarded.value) {
       router.push('/today');
     } else {
@@ -509,5 +638,85 @@ async function finish(addFood) {
 
 .mini-day small {
   color: var(--color-text-muted);
+}
+
+.optional {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.bf-field small {
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.warn {
+  color: var(--color-danger, #ef4444);
+}
+
+.bf-help,
+.how {
+  font-size: 0.875rem;
+}
+
+.bf-help summary,
+.how summary {
+  cursor: pointer;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.bf-help ul,
+.how ul {
+  margin: 0.5rem 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.notes {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  list-style: none;
+  border-left: 3px solid var(--color-warning, #f59e0b);
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.macro-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.macro-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 12px);
+}
+
+.macro-row small {
+  color: var(--color-text-muted);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
 }
 </style>
