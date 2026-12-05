@@ -467,6 +467,53 @@ async function createCopyDraft(ctx, { sourceDate, targetDates, meals, indices, r
   return { ...summary, copied_from: { date: source, items: picked.length }, replace };
 }
 
+// Lança uma refeição salva (itens já com valores) em uma ou mais datas. `portions` escala
+// quantidade e macros; `slot` troca a refeição do dia (café, almoço...) de todos os itens.
+async function createMealDraft(ctx, { saved, dates: rawDates, slot, portions = 1 }) {
+  const dates = [...new Set(rawDates.map((date) => parseDate(date)))].sort();
+  if (!dates.length) throw new ToolError("Informe a data (date ou dates).");
+  if (dates.length > MAX_DAYS) throw new ToolError(`No máximo ${MAX_DAYS} dias por rascunho.`);
+  if (!(portions >= 0.25 && portions <= 10)) throw new ToolError("portions precisa estar entre 0,25 e 10.");
+  if (slot && !MEALS.includes(slot)) throw new ToolError(`meal inválida (${MEALS.join(", ")}).`);
+  if (saved.items.length * dates.length > MAX_TOTAL_ITEMS) throw new ToolError(`No máximo ${MAX_TOTAL_ITEMS} itens no total.`);
+
+  const entries = await DiaryEntry.find({ userId: ctx.userId, date: { $in: dates } }).lean();
+  const entriesByDate = Object.fromEntries(entries.map((entry) => [entry.date, entry]));
+
+  const items = [];
+  for (const date of dates) {
+    for (const item of saved.items) {
+      items.push({
+        meal: slot || (MEALS.includes(item.meal) ? item.meal : "other"),
+        label: item.label,
+        qty: round2(item.qty * portions),
+        unit: item.unit,
+        amount: item.amount ? round1(item.amount * portions) : undefined,
+        kcal: round2(item.kcal * portions),
+        protein_g: round2(item.protein_g * portions),
+        carbs_g: round2(item.carbs_g * portions),
+        fat_g: round2(item.fat_g * portions),
+        source: item.source,
+        estimated: item.source === "ai",
+        date,
+      });
+    }
+  }
+
+  const draft = await AssistantDraft.create({
+    userId: ctx.userId,
+    channel: ctx.channel || "mcp",
+    date: dates[0],
+    items,
+    expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
+  });
+  const summary =
+    dates.length === 1
+      ? summarizeDraft(draft, calcTotals(entriesByDate[dates[0]]?.items || []), entriesByDate[dates[0]]?.items || [])
+      : summarizeDraft(draft, { kcal: 0 }, [], entriesByDate);
+  return { ...summary, saved_meal: { meal_id: String(saved._id), name: saved.name }, portions };
+}
+
 async function loadPendingDraft(userId, draftId) {
   const draft = await AssistantDraft.findOne({
     _id: draftId,
@@ -818,6 +865,8 @@ module.exports = {
   createDraft,
   createMultiDayDraft,
   createCopyDraft,
+  createMealDraft,
+  buildItems,
   confirmDraft,
   undoDraft,
   discardDraft,

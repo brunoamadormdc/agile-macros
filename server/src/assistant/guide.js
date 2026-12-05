@@ -155,8 +155,28 @@ const TOPICS = {
       "copy_days copia os itens como estavam: se a porção mudou, ajuste depois com update_items (create_draft).",
       "Com replace=true deixe claro quais itens serão removidos antes de pedir confirmação.",
       "Para completar só os dias vazios com os mesmos alimentos use fill_empty_days (não mexe nos dias já preenchidos).",
+      "Se a pessoa repete sempre a mesma refeição com um nome (\"meu café\", \"marmita\"), ofereça salvar com save_meal (topic saved_meals).",
     ],
     related: ["daily_logging", "multi_day", "week_review"],
+  },
+
+  saved_meals: {
+    title: "Refeições salvas (\"meu café de sempre\")",
+    when_to_use: "A pessoa quer salvar uma refeição com nome, repetir uma salva, ajustar ou excluir.",
+    goal: "Lançar o que ela come sempre com uma frase, com a porção certa.",
+    steps: [
+      { n: 1, do: "list_meals: veja o que já existe (evita nome duplicado) e se a refeição pedida já está salva.", tool: "list_meals" },
+      { n: 2, do: "Salvar: save_meal com name e source_date (+ meals/indices) para salvar o que foi registrado num dia, ou items (food_id + quantity + unit) para montar do zero. Nome repetido exige replace=true.", tool: "save_meal" },
+      { n: 3, do: "Lançar: log_meal com name e date (ou dates). meal troca a refeição do dia; portions escala (0.5 = metade). Gera rascunho: mostre o efeito no dia e peça confirmação.", tool: "log_meal" },
+      { n: 4, do: "Só então confirm_draft (depois do sim explícito).", tool: "confirm_draft", wait_for_user: true },
+      { n: 5, do: "Ajustar: update_meal (new_name, add_items, remove_indices). Excluir: delete_meal, só se pediu e deixou claro qual.", tool: "update_meal" },
+    ],
+    rules: [
+      "Os valores ficam guardados como estavam ao salvar: se a receita mudou, salve de novo com replace=true.",
+      "Excluir uma refeição salva não altera o diário.",
+      "Se o nome casar com mais de uma refeição, pergunte qual em vez de escolher.",
+    ],
+    related: ["repeat_meals", "daily_logging"],
   },
 
   barcode_and_label: {
@@ -311,7 +331,7 @@ const TOPICS = {
     steps: [
       { n: 1, do: "get_account devolve plano e links úteis (app, calculadora, planos, conexões).", tool: "get_account" },
       { n: 2, do: "O MCP é gratuito em todos os planos. O assistente de registro dentro do app é do plano Plus." },
-      { n: 3, do: `Só no app (${env.publicAppUrl}): criar conta e login, assinar o Plus (pagamento), recuperar senha e ver ou revogar conexões (/connections). Rótulo e código de barras funcionam por aqui (topic barcode_and_label); refeições salvas (presets) ainda não existem pelo chat: use copy_days ou recent_foods.` },
+      { n: 3, do: `Só no app (${env.publicAppUrl}): criar conta e login, assinar o Plus (pagamento), recuperar senha e ver ou revogar conexões (/connections). Rótulo e código de barras funcionam por aqui (topic barcode_and_label); refeições salvas funcionam por aqui (topic saved_meals).` },
     ],
     rules: ["Nunca peça senha, token ou dados de cartão no chat."],
     related: ["troubleshooting"],
@@ -338,6 +358,7 @@ const TOOL_MAP = {
   gordura_corporal: ["log_body_fat", "get_body_fat_history", "delete_body_fat"],
   peso: ["log_weight", "get_weight_history", "delete_weight", "set_weight_goal"],
   alimentos: ["search_food", "suggest_foods", "propose_food", "lookup_barcode"],
+  refeicoes_salvas: ["list_meals", "save_meal", "update_meal", "delete_meal", "log_meal"],
   registro: ["get_today", "get_day", "create_draft", "confirm_draft", "discard_draft", "undo_draft", "create_days_draft", "fill_empty_days", "copy_days", "recent_foods"],
   semana: ["get_week_balance", "get_week_stats", "get_week_projection", "plan_week_finish"],
   lixo_e_eventos: ["plan_treat", "plan_event_meal"],
@@ -416,13 +437,13 @@ const definitions = [
   {
     name: "get_guide",
     description:
-      "Guia de orientação do MacroWeek: diz o que fazer agora, passo a passo, conforme o estado da conta (sem meta, sem registros, sem peso...). Sem argumentos devolve o resumo da jornada, as regras de conversa, o índice de temas, o mapa de ferramentas e a próxima ação recomendada. Com topic devolve o passo a passo detalhado (onboarding, body_fat_photo, first_day, daily_logging, repeat_meals, barcode_and_label, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting) ou all para todos. CHAME NO INÍCIO de uma conversa nova, quando o usuário não souber o que fazer, pedir ajuda ou quiser começar.",
+      "Guia de orientação do MacroWeek: diz o que fazer agora, passo a passo, conforme o estado da conta (sem meta, sem registros, sem peso...). Sem argumentos devolve o resumo da jornada, as regras de conversa, o índice de temas, o mapa de ferramentas e a próxima ação recomendada. Com topic devolve o passo a passo detalhado (onboarding, body_fat_photo, first_day, daily_logging, repeat_meals, saved_meals, barcode_and_label, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting) ou all para todos. CHAME NO INÍCIO de uma conversa nova, quando o usuário não souber o que fazer, pedir ajuda ou quiser começar.",
     parameters: {
       type: "object",
       properties: {
         topic: {
           type: "string",
-          description: "Tema do guia: overview (padrão), all, onboarding, body_fat_photo, first_day, daily_logging, repeat_meals, barcode_and_label, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting.",
+          description: "Tema do guia: overview (padrão), all, onboarding, body_fat_photo, first_day, daily_logging, repeat_meals, saved_meals, barcode_and_label, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting.",
         },
       },
     },

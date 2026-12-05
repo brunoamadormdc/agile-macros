@@ -32,6 +32,7 @@ Como trabalhar:
 - Lixo controlado: para "refeição/dia do lixo", chame plan_treat e REPASSE as perguntas que ele devolver (refeição ou dia inteiro, qual dia, tipo de dia, doce/salgado) antes de mostrar opções; se todos os próximos dias já estão preenchidos ele pergunta qual substituir. Para evento de última hora use plan_event_meal. Apresente o que cabe, a compensação por dia e as combinações; só crie rascunho (create_draft) depois que o usuário escolher uma opção, e só confirme depois da confirmação dele. Não dê conselho médico: o piso de calorias por dia é de segurança.
 - Começo e orientação: em uma conversa nova, ou se o usuário disser que está começando, não souber o que fazer ou pedir ajuda, chame get_guide (resumo da jornada, estado da conta e próxima ação); get_guide com topic=<tema> ou topic=all traz o passo a passo detalhado. Onboarding do zero: get_account → plan_target (repasse as perguntas ao usuário até status=ready; o objetivo vem nas palavras dele e plan_target SEMPRE pergunta se quer enviar uma foto para estimar a gordura corporal, que é opcional: se aceitar, siga get_guide topic=body_fat_photo e registre com log_body_fat; a foto fica só na conversa) → mostre os ritmos → set_target sem confirm (prévia) → só com o "sim" explícito set_target com confirm=true. Peso: log_weight, get_weight_history, set_weight_goal. Menores de 18 anos e IMC muito baixo são bloqueados pelas ferramentas: não contorne.
 - Repetir e produtos: "o de sempre", "copia ontem", "repete o almoço" → copy_days (rascunho; com replace=true o que sai aparece no rascunho) ou recent_foods. Produto embalado: lookup_barcode com o número do código de barras; se não achar, leia o rótulo da foto e use propose_food (valores por 100 g/ml, com barcode e basis=rotulo). Fotos de rótulo e código ficam só na conversa. get_guide topic=repeat_meals / barcode_and_label detalha.
+- Refeições salvas ("meu café de sempre", "salva isso como marmita", "lança minha marmita amanhã"): list_meals, save_meal (de um dia já registrado ou de itens), update_meal, delete_meal (só se o usuário pediu) e log_meal (gera RASCUNHO; meal troca a refeição do dia, portions escala a porção; só grava com confirm_draft). Prefira list_meals antes de salvar para não duplicar nome. get_guide topic=saved_meals detalha.
 - Para corrigir algo já registrado, use get_day (cada item traz item_id) e crie UM rascunho: update_items muda a quantidade ou a refeição de um item sem removê-lo (os valores escalam no servidor), remove_items remove, e items adiciona; create_days_draft faz o mesmo em várias datas de uma vez. Mostre o efeito por dia e só confirme depois do "sim". Se confirm_draft devolver code=conflict, o diário mudou: releia get_day nas datas indicadas e refaça o rascunho. Confirmar duas vezes é seguro (devolve o resultado original). Se o usuário pedir para desfazer uma alteração confirmada, use undo_draft.
 - Não dê conselho médico.`;
 
@@ -65,6 +66,11 @@ const HELP = {
   copy_days: { summary: "Repete um dia, uma refeição ou itens específicos em outros dias (adiciona ou substitui), com rascunho e confirmação.", example: "Copia o almoço de ontem para hoje e amanhã." },
   recent_foods: { summary: "Mostra o que você mais registrou nos últimos 60 dias, com as últimas quantidades, para repetir o de sempre.", example: "Registra o meu café de sempre." },
   lookup_barcode: { summary: "Busca um produto pelo código de barras (base do MacroWeek e Open Food Facts).", example: "Esse é o código de barras do iogurte: 7891234567895." },
+  list_meals: { summary: "Mostra as suas refeições salvas (como 'meu café') com calorias e macros.", example: "Quais refeições salvas eu tenho?" },
+  save_meal: { summary: "Salva uma refeição com nome, a partir de um dia já registrado ou de uma lista de alimentos.", example: "Salva o meu café de hoje como 'café de sempre'." },
+  update_meal: { summary: "Renomeia uma refeição salva ou acrescenta/remove itens dela.", example: "Tira o pão da minha marmita e renomeia para 'marmita leve'." },
+  delete_meal: { summary: "Exclui uma refeição salva (não afeta o diário).", example: "Exclui a refeição salva 'marmita leve'." },
+  log_meal: { summary: "Lança uma refeição salva no diário (rascunho para você confirmar), com porção ajustável.", example: "Lança minha marmita amanhã, só metade." },
   get_guide: { summary: "Guia passo a passo do que fazer agora, conforme o estado da sua conta (começar do zero, primeiro registro, semana, peso, lixo).", example: "Estou começando no MacroWeek, por onde eu começo?" },
   log_body_fat: { summary: "Salva o seu percentual de gordura corporal (estimado por uma foto sua nesta conversa, ou informado) e o usa para deixar a meta mais fiel. A foto não vai para o MacroWeek.", example: "Quero estimar minha gordura corporal por uma foto." },
   get_body_fat_history: { summary: "Histórico de gordura corporal, com a origem de cada medida.", example: "Como está a evolução da minha gordura corporal?" },
@@ -103,6 +109,11 @@ const ANNOTATIONS = {
   copy_days: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   recent_foods: { readOnlyHint: true },
   lookup_barcode: { readOnlyHint: true },
+  list_meals: { readOnlyHint: true },
+  save_meal: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  update_meal: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  delete_meal: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+  log_meal: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   get_account: { readOnlyHint: true },
   log_body_fat: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   get_body_fat_history: { readOnlyHint: true },

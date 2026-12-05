@@ -104,8 +104,8 @@ tema `body_fat_photo` do `get_guide`. `get_body_fat_history` e `delete_body_fat`
 | `lookup_barcode` | Catálogo e depois Open Food Facts (`utils/barcode.js`, compartilhado com `/api/foods/barcode`). Sem dado confiável, o fluxo é ler o rótulo e usar `propose_food` com `barcode`. |
 
 Rótulo por foto: o modelo do cliente lê a imagem e envia só os números (`propose_food`, por 100 g/ml,
-`basis=rotulo`); o servidor não recebe a foto nem chama modelo de visão. Refeições salvas (presets) existem
-na API mas a SPA não as usa, por isso não há ferramenta MCP para elas.
+`basis=rotulo`); o servidor não recebe a foto nem chama modelo de visão. Os presets antigos (`FoodPreset`, uma porção só) existem
+na API mas a SPA não os usa; o MCP não os expõe (ver refeições salvas abaixo).
 
 ### Rascunhos: lote, concorrência e desfazer
 
@@ -122,3 +122,18 @@ na API mas a SPA não as usa, por isso não há ferramenta MCP para elas.
   `conflicts[{date, reason, items[{item_id, label, status}]}]` e `next`.
 - `undo_draft` (último confirmado ou `draft_id`) restaura os dias e o peso do snapshot; recusa com `code: "conflict"` se o dia mudou depois.
 - Testes: `npm --prefix server test` (precisa de um mongod local descartável em `127.0.0.1:27018`; recusa outros hosts).
+
+### Refeições salvas
+
+Modelo `SavedMeal` (vários itens com valores já calculados; nome único por usuário, até 50 refeições de 30 itens),
+separado de `FoodPreset`. Só no MCP por enquanto (a SPA não tem tela para elas).
+
+| Ferramenta | Faz |
+|---|---|
+| `list_meals` | Lista (total e prévia dos itens); com `name`/`meal_id` traz os itens. |
+| `save_meal` | Salva a partir de um dia já registrado (`source_date` + `meals`/`indices`) ou de `items` (food_id/estimativa, validados no servidor). Nome repetido exige `replace=true`. |
+| `update_meal` | Renomeia, acrescenta (`add_items`) ou remove (`remove_indices`) itens. |
+| `delete_meal` | Exclui só a refeição salva; o diário não muda. |
+| `log_meal` | Gera um RASCUNHO em `date`/`dates` (até 14); `meal` troca a refeição do dia, `portions` (0,25–10) escala. Grava só com `confirm_draft`. |
+
+O nome é achado sem acento/caixa; parte do nome vale se for única, senão o erro lista as candidatas.
