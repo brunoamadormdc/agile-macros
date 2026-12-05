@@ -2,6 +2,9 @@ const express = require("express");
 const User = require("../models/User");
 const DiaryEntry = require("../models/DiaryEntry");
 const Event = require("../models/Event");
+const FoodItem = require("../models/FoodItem");
+const { checkMacros } = require("../utils/macroChecks");
+const { buildSearchFields } = require("../utils/foodSearch");
 const env = require("../config/env");
 
 // Montado em /api/admin atrás de requireAuth + requireAdmin.
@@ -286,6 +289,99 @@ router.get("/overview", async (req, res, next) => {
           };
         }),
     });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// --- Alimentos propostos pela IA (MCP): revisão depois da entrada na base ---------
+
+const foodView = (food) => ({
+  id: String(food._id),
+  name: food.name,
+  brand: food.brand || null,
+  unit: food.unit,
+  kcal: food.calories,
+  protein_g: food.protein,
+  carbs_g: food.carbs,
+  fat_g: food.fat,
+  measures: food.measures || [],
+  basis: food.basis || null,
+  uses: food.uses || 0,
+  review: food.review,
+  createdAt: food.createdAt,
+});
+
+router.get("/food-candidates", async (req, res, next) => {
+  try {
+    const status = ["pending", "approved", "rejected"].includes(req.query.status) ? req.query.status : "pending";
+    const foods = await FoodItem.find({ source: "ai_mcp", review: status })
+      .sort({ uses: -1, createdAt: -1 })
+      .limit(100)
+      .lean();
+    const counts = await FoodItem.aggregate([
+      { $match: { source: "ai_mcp" } },
+      { $group: { _id: "$review", n: { $sum: 1 } } },
+    ]);
+    return res.json({
+      status,
+      counts: Object.fromEntries(counts.map((row) => [row._id, row.n])),
+      foods: foods.map(foodView),
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Aprovar (selo some), rejeitar (sai da busca) ou corrigir macros/nome antes de aprovar.
+router.post("/food-candidates/:id", async (req, res, next) => {
+  try {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(404).json({ error: { message: "Alimento não encontrado." } });
+    const food = await FoodItem.findOne({ _id: req.params.id, source: "ai_mcp" });
+    if (!food) return res.status(404).json({ error: { message: "Alimento não encontrado." } });
+
+    const { action, edits } = req.body || {};
+    if (!["approve", "reject"].includes(action)) {
+      return res.status(400).json({ error: { message: "action deve ser approve ou reject." } });
+    }
+
+    if (edits && action === "approve") {
+      const values = {
+        calories: Number(edits.kcal ?? food.calories),
+        protein: Number(edits.protein_g ?? food.protein),
+        carbs: Number(edits.carbs_g ?? food.carbs),
+        fat: Number(edits.fat_g ?? food.fat),
+      };
+      const problem = checkMacros(values);
+      if (problem) return res.status(400).json({ error: { message: `Macros recusados: ${problem}` } });
+      Object.assign(food, values);
+      if (typeof edits.name === "string" && edits.name.trim().length >= 3) {
+        food.name = edits.name.trim().slice(0, 80);
+        Object.assign(food, buildSearchFields({ name: food.name, brand: food.brand }));
+      }
+    }
+
+    food.review = action === "approve" ? "approved" : "rejected";
+    await food.save();
+    return res.json({ food: foodView(food.toObject()) });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Buscas do MCP sem resultado: o que as pessoas procuram e a base não tem.
+router.get("/missing-foods", async (req, res, next) => {
+  try {
+    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 365);
+    const since = new Date(Date.now() - days * DAY_MS);
+    const rows = await Event.aggregate([
+      { $match: { name: "food_search_miss", createdAt: { $gte: since }, "props.query": { $type: "string" } } },
+      { $group: { _id: "$props.query", searches: { $sum: 1 }, users: { $addToSet: "$userId" }, last: { $max: "$createdAt" } } },
+      { $project: { query: "$_id", _id: 0, searches: 1, users: { $size: "$users" }, last: 1 } },
+      { $sort: { searches: -1, last: -1 } },
+      { $limit: 50 },
+    ]);
+    return res.json({ days, queries: rows });
   } catch (error) {
     return next(error);
   }

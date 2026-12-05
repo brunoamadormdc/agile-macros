@@ -8,6 +8,9 @@ const FoodItem = require("../models/FoodItem");
 const { GENERIC_SOURCES, buildSearchPipeline, normalizeText } = require("../utils/foodSearch");
 const { buildWeekSummary } = require("../utils/weekSummary");
 const { calcTotals } = require("../utils/totals");
+const Event = require("../models/Event");
+const { checkMacros } = require("../utils/macroChecks");
+const { cleanName, cleanBrand } = require("../utils/openFoodFacts");
 const { ToolError, MEALS, createDraft, confirmDraft, discardDraft } = require("./drafts");
 const { loadWeek, weekStats, weekProjection, weekPlans, macroTotals } = require("./weekPlan");
 
@@ -20,6 +23,8 @@ function foodView(food) {
     name: food.name,
     brand: food.brand || null,
     source: food.source,
+    // Proposto por IA e ainda sem revisão: números aproximados.
+    estimated_by_ai: food.source === "ai_mcp" && food.review !== "approved",
     unit: food.unit || "g",
     per_100: {
       kcal: round1(food.calories),
@@ -32,7 +37,7 @@ function foodView(food) {
   };
 }
 
-async function searchFood({ query, measure }) {
+async function searchFood(ctx, { query, measure }) {
   const wanted = measure ? normalizeText(measure) : null;
   // Com `measure`, busca mais e reordena (ver `rank`).
   const pipeline = buildSearchPipeline(String(query || ""), wanted ? 25 : 8);
@@ -42,18 +47,24 @@ async function searchFood({ query, measure }) {
     const has = (food) => (food.measures || []).some((m) => normalizeText(m.label) === wanted);
     // Genéricos (TACO) antes de produtos de marca; dentro de cada grupo, quem tem a medida vem primeiro.
     const generic = (food) => GENERIC_SOURCES.includes(food.source);
-    const rank = (food) => (generic(food) ? 0 : 2) + (has(food) ? 0 : 1);
+    // Estimativas da IA ainda sem revisão ficam sempre por último.
+    const unreviewed = (food) => food.source === "ai_mcp" && food.review !== "approved";
+    const rank = (food) => (unreviewed(food) ? 4 : 0) + (generic(food) ? 0 : 2) + (has(food) ? 0 : 1);
     foods = foods
       .map((food, index) => ({ food, index }))
       .sort((a, b) => rank(a.food) - rank(b.food) || a.index - b.index)
       .map(({ food }) => food)
       .slice(0, 8);
   }
+  // Busca sem resultado: guarda só o termo (sem usuário) para saber o que falta na base.
+  if (!foods.length && ctx?.channel === "mcp") {
+    void Event.create({ name: "food_search_miss", userId: ctx.userId, props: { query: normalizeText(query).slice(0, 60) } }).catch(() => {});
+  }
   return {
     results: foods.map(foodView),
     hint: foods.length
       ? undefined
-      : "Nada encontrado. Tente menos palavras, no singular e sem acento, ou estime por conta própria.",
+      : "Nada encontrado. Tente menos palavras, no singular e sem acento. Se o alimento existe mas não está na base, estime os valores por 100 g e use propose_food; depois use o food_id devolvido em create_draft.",
   };
 }
 
@@ -141,6 +152,83 @@ async function getWeekBalance(ctx, { date }) {
     day_macros: day ? { protein_g: round1(day.protein_g), carbs_g: round1(day.carbs_g), fat_g: round1(day.fat_g) } : null,
     days: week.days.map((d) => ({ date: d.date, logged: d.logged, kcal: round1(d.kcal) })),
     weight: week.weight,
+  };
+}
+
+const PROPOSALS_PER_DAY = 100;
+// Nome sem e-mail, link, telefone ou texto de pessoa: vira dado público da base.
+const PERSONAL = /@|https?:|www\.|\.com\b|\d{7,}|\d{3}[\s.-]\d{3}/i;
+
+async function proposeFood(ctx, args) {
+  const name = cleanName(args.name);
+  const brand = args.brand ? cleanBrand(args.brand) : undefined;
+  if (name.length < 3 || name.length > 80 || (brand && brand.length > 60) || PERSONAL.test(`${name} ${brand || ""}`)) {
+    throw new ToolError("Nome inválido: use o nome do alimento (3 a 80 caracteres), sem e-mail, link ou telefone.");
+  }
+
+  const { kcal, protein_g, carbs_g, fat_g } = args.per_100;
+  const problem = checkMacros({ calories: kcal, protein: protein_g, carbs: carbs_g, fat: fat_g });
+  if (problem) {
+    const reasons = {
+      macros_incompletos: "faltam macros",
+      macros_negativos: "há valor negativo",
+      valor_impossivel: "há valor impossível para 100 g (ex.: mais de 100 g de um macro, ou mais de 900 kcal)",
+      macros_acima_de_100g: "proteína + carboidrato + gordura passam de 100 g por 100 g",
+      calorias_incoerentes: "as calorias não batem com 4/4/9 kcal por grama dos macros",
+    };
+    throw new ToolError(`Valores por 100 ${args.unit} recusados: ${reasons[problem] || problem}. Corrija e tente de novo.`);
+  }
+
+  const measures = [];
+  for (const measure of args.measures) {
+    const label = measure.unit.trim().toLowerCase().slice(0, 40);
+    if (!label || PERSONAL.test(label) || label === "g" || label === "ml" || measures.some((m) => m.label === label)) continue;
+    measures.push({ label, amount: Math.round(measure.grams * 10) / 10 });
+  }
+  if (!measures.length) throw new ToolError("Informe ao menos uma medida caseira válida (ex.: { unit: 'fatia', grams: 25 }).");
+
+  // Já existe? Devolve o existente em vez de duplicar.
+  const key = normalizeText(`${name} ${brand || ""}`);
+  const candidates = await FoodItem.aggregate(buildSearchPipeline(`${name} ${brand || ""}`, 10));
+  const same = candidates.find((food) => normalizeText(`${food.name} ${food.brand || ""}`) === key);
+  if (same) {
+    return { already_exists: true, food: foodView(same), message: "Este alimento já está na base. Use este food_id em create_draft." };
+  }
+
+  const rejected = await FoodItem.exists({ searchKey: normalizeText(name), review: "rejected", ...(brand ? { brand } : {}) });
+  if (rejected) {
+    throw new ToolError("Este alimento já foi proposto e rejeitado na revisão. Use um item estimado em create_draft.");
+  }
+
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const today = await FoodItem.countDocuments({ proposedBy: ctx.userId, createdAt: { $gte: since } });
+  if (today >= PROPOSALS_PER_DAY) {
+    throw new ToolError(`Limite de ${PROPOSALS_PER_DAY} alimentos propostos por dia atingido. Use itens estimados em create_draft.`);
+  }
+
+  const round = (value) => Math.round(value * 10) / 10;
+  const food = await FoodItem.create({
+    name,
+    brand,
+    calories: round(kcal),
+    protein: round(protein_g),
+    carbs: round(carbs_g),
+    fat: round(fat_g),
+    portion: 100,
+    unit: args.unit,
+    source: "ai_mcp",
+    review: "pending",
+    proposedBy: ctx.userId,
+    basis: args.basis,
+    measures,
+  });
+  void Event.create({ name: "food_proposed", userId: ctx.userId, props: { basis: args.basis } }).catch(() => {});
+
+  return {
+    created: true,
+    food: foodView(food.toObject()),
+    message:
+      "Alimento criado como estimativa (aparece com selo de IA e passa por revisão). Use este food_id em create_draft com quantity e unit (g, ml ou uma das medidas).",
   };
 }
 
@@ -263,6 +351,41 @@ const definitions = [
     parameters: { type: "object", properties: { date: DATE_PROP }, required: ["date"] },
   },
   {
+    name: "propose_food",
+    description:
+      "Cadastra um alimento que NÃO foi encontrado em search_food (tente antes, com variações do nome). Informe os valores por 100 g/ml e as medidas caseiras com o peso em gramas; o servidor valida a coerência dos macros e devolve um food_id para usar em create_draft. O alimento entra na base com selo de estimativa da IA e é revisado depois, então seja fiel: prefira dados de rótulo ou de um alimento equivalente da TACO e informe a origem em basis. Não use para dados pessoais.",
+    parameters: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Nome do alimento, sem marca (ex.: 'Pão de queijo congelado')." },
+        brand: { type: "string", description: "Marca, se for produto de mercado." },
+        unit: { type: "string", enum: ["g", "ml"], description: "g para sólidos, ml para líquidos." },
+        per_100: {
+          type: "object",
+          description: "Valores por 100 g (ou 100 ml).",
+          properties: {
+            kcal: { type: "number" },
+            protein_g: { type: "number" },
+            carbs_g: { type: "number" },
+            fat_g: { type: "number" },
+          },
+          required: ["kcal", "protein_g", "carbs_g", "fat_g"],
+        },
+        measures: {
+          type: "array",
+          description: "Medidas caseiras com o peso de 1 unidade em gramas (ou ml). Ao menos uma.",
+          items: {
+            type: "object",
+            properties: { unit: { type: "string", description: "ex.: fatia, unidade, colher de sopa, copo" }, grams: { type: "number" } },
+            required: ["unit", "grams"],
+          },
+        },
+        basis: { type: "string", enum: ["rotulo", "taco_similar", "estimativa"], description: "De onde vêm os números." },
+      },
+      required: ["name", "unit", "per_100", "measures", "basis"],
+    },
+  },
+  {
     name: "get_week_stats",
     description:
       "Estatísticas da semana da data informada: média por dia registrado (kcal e macros), média por refeição, desvio em relação à base diária, dias sem registro e comparação com a semana anterior. Use para 'qual minha média na semana?' e 'como estou frente à semana passada?'.",
@@ -350,11 +473,34 @@ const definitions = [
 
 const handlers = {
   search_food: (ctx, args) =>
-    searchFood(parse(z.object({ query: z.string().min(1).max(100), measure: z.string().max(40).optional() }), args)),
+    searchFood(ctx, parse(z.object({ query: z.string().min(1).max(100), measure: z.string().max(40).optional() }), args)),
   suggest_foods: (ctx, args) =>
     suggestFoods(parse(z.object({ focus: z.string(), limit: z.number().optional() }), args)),
   get_day: (ctx, args) => getDay(ctx, parse(z.object({ date: dateSchema }), args)),
   get_week_balance: (ctx, args) => getWeekBalance(ctx, parse(z.object({ date: dateSchema }), args)),
+  propose_food: (ctx, args) =>
+    proposeFood(
+      ctx,
+      parse(
+        z.object({
+          name: z.string().min(1).max(120),
+          brand: z.string().max(80).optional(),
+          unit: z.enum(["g", "ml"]),
+          per_100: z.object({
+            kcal: z.number().min(0).max(1000),
+            protein_g: z.number().min(0).max(200),
+            carbs_g: z.number().min(0).max(200),
+            fat_g: z.number().min(0).max(200),
+          }),
+          measures: z
+            .array(z.object({ unit: z.string().min(1).max(40), grams: z.number().positive().max(3000) }))
+            .min(1)
+            .max(6),
+          basis: z.enum(["rotulo", "taco_similar", "estimativa"]),
+        }),
+        args,
+      ),
+    ),
   get_week_stats: (ctx, args) => getWeekStats(ctx, parse(z.object({ date: dateSchema }), args)),
   get_week_projection: (ctx, args) => getWeekProjection(ctx, parse(z.object({ date: dateSchema }), args)),
   plan_week_finish: (ctx, args) =>

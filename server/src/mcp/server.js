@@ -22,6 +22,7 @@ Use estas ferramentas para registrar o que a pessoa comeu e consultar o saldo.
 Como trabalhar:
 - Chame get_today para saber a data de hoje antes de lidar com datas.
 - Os números vêm do banco de alimentos: use search_food para cada alimento e envie food_id + quantity + unit ao create_draft (g, ml ou uma medida caseira listada). Só estime kcal/macros por conta própria (item sem food_id) quando a busca não achar nada razoável.
+- Alimento não encontrado: tente variações do nome em search_food (singular, menos palavras). Se continuar ausente, estime os valores por 100 g (de preferência a partir do rótulo ou de um alimento equivalente), chame propose_food com as medidas caseiras e use o food_id devolvido em create_draft. Resultados com estimated_by_ai são aproximados: avise o usuário.
 - Pergunte antes ao usuário o que muda muito o número (quantidade, preparo, tipo). Não peça peso em gramas: use medidas caseiras (copo, colher, fatia, unidade).
 - create_draft apenas propõe o registro e devolve os valores calculados. Mostre-os ao usuário e peça confirmação. Só chame confirm_draft depois que o usuário confirmar de forma explícita, e nunca no mesmo passo do create_draft.
 - Perguntas de acompanhamento: get_day (consumo do dia por refeição e quanto falta), get_week_stats (média por dia, por refeição, comparação com a semana anterior), get_week_projection (como a semana termina se continuar igual) e plan_week_finish (cenários de déficit, normocalórica e superávit com kcal e macros por dia). Apresente números e avisos de viabilidade sem inventar valores; o efeito no peso é só uma estimativa.
@@ -54,6 +55,7 @@ const HELP = {
   suggest_foods: { summary: "Lista alimentos com alta densidade de proteína, carboidrato ou gordura.", example: "Quais alimentos têm muita proteína e poucas calorias?" },
   get_day: { summary: "Mostra o que foi registrado em um dia, por refeição, com totais e quanto falta para a meta do dia.", example: "Quanto já consumi hoje e quanto ainda posso comer?" },
   get_week_balance: { summary: "Saldo da semana: meta semanal, consumido, meta do dia compensada, consumo por dia e peso.", example: "Como está meu saldo da semana?" },
+  propose_food: { summary: "Cadastra na base um alimento que não foi encontrado (macros por 100 g e medidas caseiras), com selo de estimativa da IA.", example: "Não achei 'pão de queijo congelado'; cadastra para mim e registra 3 unidades." },
   get_week_stats: { summary: "Média por dia registrado (kcal e macros), média por refeição e comparação com a semana anterior.", example: "Qual minha média nessa semana? Como estou em relação à semana passada?" },
   get_week_projection: { summary: "Projeta o fim da semana se você continuar na média e compara com a meta e com a manutenção (déficit, normo ou superávit).", example: "Como termino a semana se continuar comendo assim?" },
   plan_week_finish: { summary: "Planeja o resto da semana em cenários de déficit, normocalórica e superávit, com kcal e macros por dia, viabilidade e efeito no peso.", example: "O que como para terminar a semana em déficit?" },
@@ -71,6 +73,7 @@ const LIST_TOOLS_TOOL = {
 const ANNOTATIONS = {
   list_tools: { readOnlyHint: true },
   get_week_stats: { readOnlyHint: true },
+  propose_food: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   get_week_projection: { readOnlyHint: true },
   plan_week_finish: { readOnlyHint: true },
   get_today: { readOnlyHint: true },

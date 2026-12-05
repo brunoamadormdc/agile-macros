@@ -50,6 +50,8 @@ function buildSearchPipeline(query, limit = SEARCH_LIMIT) {
         $and: tokens.map((token) => ({
           searchTokens: { $regex: `^${escapeRegex(token)}` },
         })),
+        // Propostas da IA rejeitadas na revisão saem da busca.
+        review: { $ne: "rejected" },
       },
     },
     {
@@ -72,6 +74,8 @@ function buildSearchPipeline(query, limit = SEARCH_LIMIT) {
           },
         },
         _generic: { $in: ["$source", GENERIC_SOURCES] },
+        // Estimativa da IA ainda não revisada: sempre depois dos alimentos verificados.
+        _unreviewed: { $and: [{ $eq: ["$source", "ai_mcp"] }, { $ne: ["$review", "approved"] }] },
         _scans: { $ifNull: ["$popularity", 0] },
         _length: { $strLenCP: { $ifNull: ["$searchKey", ""] } },
       },
@@ -83,6 +87,7 @@ function buildSearchPipeline(query, limit = SEARCH_LIMIT) {
         _tier: {
           $switch: {
             branches: [
+              { case: "$_unreviewed", then: 4 },
               {
                 case: {
                   $and: [
@@ -115,6 +120,7 @@ function buildSearchPipeline(query, limit = SEARCH_LIMIT) {
         portion: 1,
         measures: 1,
         source: 1,
+        review: 1,
       },
     },
   ];

@@ -316,6 +316,12 @@ async function confirmDraft(userId, draftId) {
     track(null, "weight_logged", { userId });
   }
 
+  // Alimentos propostos por IA usados no rascunho: contagem para priorizar a revisão no /admin.
+  const aiFoodIds = draft.items.map((item) => item.foodId).filter(Boolean);
+  if (aiFoodIds.length) {
+    void FoodItem.updateMany({ _id: { $in: aiFoodIds }, source: "ai_mcp" }, { $inc: { uses: 1 } }).catch(() => {});
+  }
+
   track(null, "assistant_draft_confirmed", {
     userId,
     props: {

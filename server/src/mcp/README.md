@@ -36,3 +36,9 @@ Configuração: `PUBLIC_API_URL` e `PUBLIC_APP_URL` (ver AGENTS.md). Conector a 
 
 Regras: médias só com dias fechados (hoje só entra após as 20h, fuso de São Paulo); dia passado sem
 registro entra pela média; ~7.700 kcal ≈ 1 kg (estimativa). Só no MCP: não estão em `AGENT_TOOLS`.
+
+### Alimento não encontrado
+
+`search_food` sem resultado → o modelo estima por 100 g e chama `propose_food` → recebe um `food_id`
+→ `create_draft` usa o id como qualquer alimento (a conta é do servidor). Detalhes e regras de
+moderação em AGENTS.md (item 9). Só no MCP: não está em `AGENT_TOOLS`.

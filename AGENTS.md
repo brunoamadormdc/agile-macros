@@ -76,6 +76,13 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
    `/connections`. O consentimento acontece na SPA (`/connect`). Metadados em
    `/.well-known/*`; `mcp/` e `/oauth` ficam montados antes do CORS restrito e
    do `xss-clean` em `app.js`. Se adicionar ferramenta, ela vale também para o MCP.
+   Alimento ausente da base: o modelo do cliente chama `propose_food` (macros por
+   100 g + medidas caseiras + origem); o servidor valida (`checkMacros`, nome sem
+   dado pessoal, sem duplicata, 100/dia por usuário) e cria um `FoodItem`
+   `source: "ai_mcp"`, `review: "pending"`, visível a todos com o selo "estimado
+   pela IA" e sempre depois dos verificados na busca. O `/admin` aprova (selo
+   some), rejeita (sai da busca; não pode ser reproposto) e lista as buscas sem
+   resultado do MCP (`food_search_miss`).
 
 ## Analytics e painel admin
 

@@ -22,6 +22,13 @@ const FoodItemSchema = new mongoose.Schema(
       type: [new mongoose.Schema({ label: String, amount: Number }, { _id: false })],
       default: undefined,
     },
+    // Alimentos propostos pela IA do cliente (MCP): source "ai_mcp". Entram na base logo,
+    // com selo, abaixo dos verificados; o /admin aprova ou rejeita depois.
+    review: { type: String, enum: ["pending", "approved", "rejected"] },
+    proposedBy: { type: String },
+    basis: { type: String, enum: ["rotulo", "taco_similar", "estimativa"] },
+    // Quantas vezes um rascunho confirmado usou o alimento (ajuda a priorizar a revisão).
+    uses: { type: Number, default: 0 },
     // Quanto o alimento é usado (OFF: escaneamentos); desempata a busca.
     popularity: { type: Number, default: 0 },
     // Derivados de name/brand (ver utils/foodSearch.js); usados só pela busca.
@@ -31,6 +38,8 @@ const FoodItemSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+FoodItemSchema.index({ source: 1, review: 1, createdAt: -1 });
+FoodItemSchema.index({ proposedBy: 1, createdAt: -1 }, { partialFilterExpression: { proposedBy: { $type: "string" } } });
 FoodItemSchema.index(
   { barcode: 1 },
   { unique: true, partialFilterExpression: { barcode: { $type: "string" } } },
