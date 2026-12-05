@@ -63,6 +63,11 @@
         </svg>
         <span class="nav-label">Semana</span>
       </RouterLink>
+      <RouterLink to="/assistant" class="nav-item">
+        <Sparkles class="nav-svg" :size="24" aria-hidden="true" />
+        <span v-if="assistant.running || assistant.unread" class="nav-dot" aria-hidden="true"></span>
+        <span class="nav-label">Assistente</span>
+      </RouterLink>
       <RouterLink to="/calculator" class="nav-item">
         <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="6" y="4" width="12" height="16" rx="2" />
@@ -76,22 +81,34 @@
       </RouterLink>
     </nav>
 
+    <AssistantStatus v-if="authStore.isAuthenticated" />
     <InstallPrompt v-if="authStore.isAuthenticated" />
   </div>
 </template>
 
 <script setup>
-import { Sun, Moon } from '@lucide/vue';
+import { watch } from 'vue';
+import { Sun, Moon, Sparkles } from '@lucide/vue';
 import { RouterLink, RouterView, useRouter } from 'vue-router';
 import { useAuthStore } from './stores/auth';
 import { useTheme } from './composables/useTheme';
 import InstallPrompt from './components/InstallPrompt.vue';
+import AssistantStatus from './components/AssistantStatus.vue';
+import { useAssistantStore } from './stores/assistant';
 import logoHor from '@/assets/logo_hor.png';
 import logoHorWhite from '@/assets/logo_hor_white.png';
 
 const router = useRouter();
 const authStore = useAuthStore();
 const { isDark, toggleTheme } = useTheme();
+const assistant = useAssistantStore();
+
+// Retoma o assistente ao entrar e o esquece ao sair da conta.
+watch(
+  () => authStore.isAuthenticated,
+  (authenticated) => (authenticated ? assistant.restore() : assistant.reset()),
+  { immediate: true },
+);
 //...
 
 function logout() {
@@ -177,6 +194,17 @@ function logout() {
   stroke-width: 1.6;
   opacity: 0.7;
   transition: all 0.2s ease;
+}
+
+.nav-dot {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 8px);
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--color-bg-card);
+  border-radius: 50%;
+  background: var(--color-primary);
 }
 
 .nav-label {

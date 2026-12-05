@@ -22,6 +22,11 @@ const routes = [
   },
   { path: "/week", component: WeekPage, meta: { requiresAuth: true } },
   {
+    path: "/assistant",
+    component: () => import("../pages/AssistantPage.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
     path: "/calculator",
     component: CalculatorPage,
     meta: { requiresAuth: true },

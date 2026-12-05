@@ -137,3 +137,38 @@ export function resetPassword(token, password) {
 }
 
 export default api;
+
+// Assistente de registro: a mensagem vira uma tarefa em segundo plano.
+export function sendAssistantMessage(message, conversationId, today) {
+  return api
+    .post("/api/assistant/chat", { message, conversationId, today })
+    .then((res) => res.data.job);
+}
+
+export function getAssistantJob(id) {
+  return api.get(`/api/assistant/jobs/${id}`).then((res) => res.data.job);
+}
+
+export function getCurrentAssistantJob() {
+  return api.get("/api/assistant/jobs/current").then((res) => res.data.job);
+}
+
+export function markAssistantJobSeen(id) {
+  return api.post(`/api/assistant/jobs/${id}/seen`);
+}
+
+export function getAssistantConversation(id) {
+  return api.get(`/api/assistant/conversations/${id}`).then((res) => res.data);
+}
+
+export function getAssistantDraft(id) {
+  return api.get(`/api/assistant/drafts/${id}`).then((res) => res.data);
+}
+
+export function confirmAssistantDraft(id) {
+  return api.post(`/api/assistant/drafts/${id}/confirm`).then((res) => res.data);
+}
+
+export function discardAssistantDraft(id) {
+  return api.delete(`/api/assistant/drafts/${id}`).then((res) => res.data);
+}
