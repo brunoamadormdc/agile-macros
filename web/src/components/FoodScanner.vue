@@ -20,7 +20,22 @@
         <button type="submit" class="primary-btn" :disabled="!/^\d{8,14}$/.test(typedCode)">Buscar produto</button>
       </form>
 
-      <button type="button" class="text-link" @click="pickPhoto">Sem código? Fotografar o rótulo</button>
+      <button type="button" class="text-link" @click="openCapture">Sem código? Fotografar o rótulo</button>
+    </template>
+
+    <!-- Foto do rótulo com a câmera do aparelho -->
+    <template v-else-if="phase === 'capture'">
+      <div v-if="cameraOn" class="viewfinder">
+        <video ref="video" playsinline muted autoplay @playing="videoReady = true"></video>
+        <span class="frame label" aria-hidden="true"></span>
+      </div>
+      <p v-else class="hint">{{ cameraError || 'Abrindo a câmera…' }}</p>
+      <p class="hint">Enquadre a tabela nutricional, bem focada e com boa luz.</p>
+      <button type="button" class="primary-btn" :disabled="!videoReady" @click="capturePhoto">
+        <Camera :size="18" aria-hidden="true" /> Tirar foto
+      </button>
+      <button type="button" class="secondary-btn" @click="chooseFile">Escolher da galeria</button>
+      <button type="button" class="text-link" @click="restart">Cancelar</button>
     </template>
 
     <p v-else-if="phase === 'looking'" class="hint busy" role="status">Buscando produto…</p>
@@ -31,7 +46,7 @@
         <p class="notice-title">{{ message }}</p>
         <p class="hint">Fotografe a tabela nutricional da embalagem e a IA preenche os valores para você conferir.</p>
       </div>
-      <button type="button" class="primary-btn" @click="pickPhoto">
+      <button type="button" class="primary-btn" @click="openCapture">
         <Camera :size="18" aria-hidden="true" /> Fotografar rótulo
       </button>
       <button type="button" class="secondary-btn" @click="$emit('manual')">Criar alimento manualmente</button>
@@ -79,8 +94,7 @@
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-    <input ref="photoInput" class="file-input" type="file" accept="image/*" capture="environment"
-      @change="onPhoto" />
+    <input ref="photoInput" class="file-input" type="file" accept="image/*" @change="onPhoto" />
   </div>
 </template>
 
@@ -91,11 +105,12 @@ import { createFoodItem, lookupBarcode, readFoodLabel } from '../services/api';
 
 const emit = defineEmits(['found', 'manual']);
 
-const phase = ref('scan'); // scan | looking | missing | reading | review
+const phase = ref('scan'); // scan | capture | looking | missing | reading | review
 const typedCode = ref('');
 const message = ref('');
 const error = ref('');
 const cameraOn = ref(false);
+const videoReady = ref(false); // já há quadros para fotografar
 const cameraError = ref('');
 const saving = ref(false);
 const draft = ref({ name: '', brand: '', unit: 'g', calories: null, protein: null, carbs: null, fat: null });
@@ -139,23 +154,28 @@ async function createDetector() {
   return new BarcodeDetector({ formats });
 }
 
-async function startCamera() {
+// mode 'scan': lê códigos de barras em loop; 'capture': só mostra a imagem para a foto.
+async function startCamera(mode = 'scan') {
+  const fallback = mode === 'scan' ? 'Digite o código abaixo.' : 'Escolha uma foto da galeria.';
+  cameraError.value = '';
   if (!navigator.mediaDevices?.getUserMedia) {
-    cameraError.value = 'Este navegador não permite usar a câmera. Digite o código abaixo.';
+    cameraError.value = `Este navegador não permite usar a câmera. ${fallback}`;
     return;
   }
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } },
+      // A tabela nutricional tem letra miúda: no modo foto pede resolução alta.
+      video: { facingMode: { ideal: 'environment' }, ...(mode === 'capture' && { width: { ideal: 1920 } }) },
       audio: false,
     });
   } catch {
-    cameraError.value = 'Não foi possível acessar a câmera. Digite o código abaixo.';
+    cameraError.value = `Não foi possível acessar a câmera. ${fallback}`;
     return;
   }
   cameraOn.value = true;
   await nextTick();
   video.value.srcObject = stream;
+  if (mode === 'capture') return;
   try {
     detector = await createDetector();
   } catch {
@@ -189,6 +209,7 @@ function stopCamera() {
   stream?.getTracks().forEach((track) => track.stop());
   stream = null;
   cameraOn.value = false;
+  videoReady.value = false;
 }
 
 async function searchCode(code) {
@@ -212,27 +233,47 @@ async function searchCode(code) {
 }
 
 function restart() {
+  stopCamera();
   phase.value = 'scan';
   typedCode.value = '';
   startCamera();
 }
 
-function pickPhoto() {
+function enterCapture() {
+  stopCamera();
+  phase.value = 'capture';
+  startCamera('capture');
+}
+
+function openCapture() {
+  error.value = '';
+  enterCapture();
+}
+
+function chooseFile() {
   photoInput.value.click();
 }
 
-// Reduz a foto antes do envio: menos dados e menos custo na leitura.
-async function toJpegDataUrl(file, maxSide = 1600) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+// Reduz a imagem antes do envio: menos dados e menos custo na leitura.
+function toJpegDataUrl(source, width, height, maxSide = 1600) {
+  const scale = Math.min(1, maxSide / Math.max(width, height));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close?.();
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
+// Quadro atual da câmera.
+function capturePhoto() {
+  const el = video.value;
+  if (!el || !el.videoWidth) return;
+  const image = toJpegDataUrl(el, el.videoWidth, el.videoHeight);
+  stopCamera();
+  readImage(image);
+}
+
+// Foto escolhida na galeria (ou tirada pelo app de câmera do sistema).
 async function onPhoto(event) {
   const file = event.target.files?.[0];
   event.target.value = '';
@@ -241,7 +282,21 @@ async function onPhoto(event) {
   error.value = '';
   phase.value = 'reading';
   try {
-    const { label } = await readFoodLabel(await toJpegDataUrl(file));
+    const bitmap = await createImageBitmap(file);
+    const image = toJpegDataUrl(bitmap, bitmap.width, bitmap.height);
+    bitmap.close?.();
+    await readImage(image);
+  } catch {
+    error.value = 'Não foi possível abrir essa imagem. Tente outra foto.';
+    enterCapture();
+  }
+}
+
+async function readImage(image) {
+  error.value = '';
+  phase.value = 'reading';
+  try {
+    const { label } = await readFoodLabel(image);
     draft.value = {
       name: label.name || '',
       brand: label.brand || '',
@@ -258,8 +313,7 @@ async function onPhoto(event) {
     }
   } catch (err) {
     error.value = apiMessage(err, 'Não foi possível ler o rótulo. Tente novamente.');
-    phase.value = currentCode.value ? 'missing' : 'scan';
-    if (phase.value === 'scan') startCamera();
+    enterCapture();
   }
 }
 
@@ -317,6 +371,10 @@ onBeforeUnmount(stopCamera);
   border: 2px solid var(--color-primary);
   border-radius: 12px;
   box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35);
+}
+
+.frame.label {
+  inset: 8% 6%;
 }
 
 .hint {
