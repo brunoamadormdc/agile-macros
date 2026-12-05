@@ -55,6 +55,13 @@ function listWeekDates(weekStartISO) {
   return dates;
 }
 
+function shiftISODate(dateISO, days) {
+  ensureISODate(dateISO);
+  const date = parseISODateLocal(dateISO);
+  date.setDate(date.getDate() + days);
+  return formatISODateLocal(date);
+}
+
 function listDateRange(startISO, endISO) {
   ensureISODate(startISO);
   ensureISODate(endISO);
@@ -74,4 +81,4 @@ function listDateRange(startISO, endISO) {
   return dates;
 }
 
-module.exports = { ensureISODate, getWeekStart, listWeekDates, listDateRange };
+module.exports = { ensureISODate, getWeekStart, listWeekDates, listDateRange, shiftISODate };

@@ -183,7 +183,7 @@ router.get("/overview", async (req, res, next) => {
         {
           $match: {
             ...windowMatch,
-            name: { $in: ["login", "item_added", "target_set"] },
+            name: { $in: ["login", "item_added", "target_set", "weight_logged"] },
             ...notAdmin,
           },
         },

@@ -26,6 +26,7 @@ const UserSchema = new mongoose.Schema(
     subscriptionStatus: { type: String, default: null }, // 'active', 'past_due', 'canceled', etc.
     subscriptionEndDate: { type: Date, default: null },
     // Primeiros passos: o fluxo guiado foi concluído/pulado e o checklist dispensado.
+    goalWeightKg: { type: Number, default: null },
     onboarding: {
       completedAt: { type: Date, default: null },
       skippedAt: { type: Date, default: null },

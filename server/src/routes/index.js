@@ -15,7 +15,10 @@ const {
   getWeekStart,
   listWeekDates,
   listDateRange,
+  shiftISODate,
 } = require("../utils/dates");
+const WeightEntry = require("../models/WeightEntry");
+const { weeklyWeightStats } = require("../utils/weight");
 const { calcTotals } = require("../utils/totals");
 const { calculateWeeklyCompensation } = require("../utils/weeklyCompensation");
 const { validateOrThrow } = require("../utils/validation");
@@ -513,6 +516,85 @@ router.use("/admin", requireAdmin, adminRoutes);
 // Route /foods/search deprecated and removed.
 router.get("/foods/search", (req, res) => {
   return res.json([]);
+});
+
+// Peso corporal: um registro por dia; a meta de peso é opcional.
+const weightSchema = z.object({ weightKg: z.number().min(30).max(300) });
+
+router.get("/weight", requireAuth, async (req, res, next) => {
+  try {
+    const days = Math.min(Math.max(Number(req.query.days) || 90, 1), 730);
+    const since = shiftISODate(new Date().toISOString().slice(0, 10), -days);
+    const [entries, user, settings] = await Promise.all([
+      WeightEntry.find({ userId: req.user.id, date: { $gte: since } })
+        .sort({ date: 1 })
+        .select("date weightKg -_id")
+        .lean(),
+      User.findById(req.user.id).select("goalWeightKg"),
+      UserSettings.findOne({ userId: req.user.id }).select("profile.weight"),
+    ]);
+    return res.json({
+      entries,
+      goalWeightKg: user?.goalWeightKg ?? null,
+      // Peso informado no cálculo da meta: ponto de partida quando ainda não há registros.
+      profileWeightKg: settings?.profile?.weight ?? null,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.put("/weight/:date", requireAuth, async (req, res, next) => {
+  try {
+    const date = validateOrThrow(dateParamSchema, req.params.date, "Invalid date");
+    ensureISODate(date);
+    // Datas futuras não fazem sentido; um dia de folga cobre fusos à frente do servidor.
+    if (date > shiftISODate(new Date().toISOString().slice(0, 10), 1)) {
+      const err = new Error("Não dá para registrar o peso de um dia futuro.");
+      err.status = 400;
+      throw err;
+    }
+    const { weightKg } = validateOrThrow(weightSchema, req.body, "Peso inválido (entre 30 e 300 kg)");
+
+    const entry = await WeightEntry.findOneAndUpdate(
+      { userId: req.user.id, date },
+      { $set: { weightKg: Math.round(weightKg * 10) / 10 } },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+    // Só o evento: o valor do peso nunca vai para o analytics.
+    track(req, "weight_logged", { userId: req.user.id });
+    return res.json({ date: entry.date, weightKg: entry.weightKg });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.delete("/weight/:date", requireAuth, async (req, res, next) => {
+  try {
+    const date = validateOrThrow(dateParamSchema, req.params.date, "Invalid date");
+    ensureISODate(date);
+    await WeightEntry.deleteOne({ userId: req.user.id, date });
+    return res.json({ ok: true });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.put("/weight-goal", requireAuth, async (req, res, next) => {
+  try {
+    const { goalWeightKg } = validateOrThrow(
+      z.object({ goalWeightKg: z.number().min(30).max(300).nullable() }),
+      req.body,
+      "Meta de peso inválida (entre 30 e 300 kg)",
+    );
+    await User.updateOne(
+      { _id: req.user.id },
+      { $set: { goalWeightKg: goalWeightKg === null ? null : Math.round(goalWeightKg * 10) / 10 } },
+    );
+    return res.json({ goalWeightKg });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 const FOOD_PUBLIC_FIELDS =
@@ -1306,6 +1388,16 @@ router.get("/week/summary", requireAuth, async (req, res, next) => {
     const balance = { kcal: round2(targetWeek.kcal - weekTotal.kcal) };
     const status = weekTotal.kcal > targetWeek.kcal ? "over" : "within";
 
+    const previousWeekStart = shiftISODate(weekStart, -7);
+    const previousWeekDates = listWeekDates(previousWeekStart);
+    const weightEntries = await WeightEntry.find({
+      userId: req.user.id,
+      date: { $gte: previousWeekStart, $lte: weekEnd },
+    })
+      .select("date weightKg -_id")
+      .lean();
+    const weight = weeklyWeightStats(weightEntries, weekDates, previousWeekDates);
+
     const dayIndex = weekDates.indexOf(date);
     const daysSoFar = dayIndex >= 0 ? dayIndex + 1 : 7;
 
@@ -1351,6 +1443,7 @@ router.get("/week/summary", requireAuth, async (req, res, next) => {
         carbs_g: targetWeek.carbs_g ? round2(targetWeek.carbs_g / 7) : 0,
         fat_g: targetWeek.fat_g ? round2(targetWeek.fat_g / 7) : 0,
       },
+      weight,
       projection: {
         remainingDays: 7 - daysSoFar,
         loggedDays: loggedDaysSoFar,
