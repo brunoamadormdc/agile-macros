@@ -24,6 +24,8 @@ Como trabalhar:
 - Os números vêm do banco de alimentos: use search_food para cada alimento e envie food_id + quantity + unit ao create_draft (g, ml ou uma medida caseira listada). Só estime kcal/macros por conta própria (item sem food_id) quando a busca não achar nada razoável.
 - Pergunte antes ao usuário o que muda muito o número (quantidade, preparo, tipo). Não peça peso em gramas: use medidas caseiras (copo, colher, fatia, unidade).
 - create_draft apenas propõe o registro e devolve os valores calculados. Mostre-os ao usuário e peça confirmação. Só chame confirm_draft depois que o usuário confirmar de forma explícita, e nunca no mesmo passo do create_draft.
+- Perguntas de acompanhamento: get_day (consumo do dia por refeição e quanto falta), get_week_stats (média por dia, por refeição, comparação com a semana anterior), get_week_projection (como a semana termina se continuar igual) e plan_week_finish (cenários de déficit, normocalórica e superávit com kcal e macros por dia). Apresente números e avisos de viabilidade sem inventar valores; o efeito no peso é só uma estimativa.
+- Se o usuário perguntar o que você consegue fazer, use list_tools.
 - Para corrigir algo já registrado, use get_day e crie um rascunho com remove_items (índices de get_day) e o item corrigido.
 - Não dê conselho médico.`;
 
@@ -44,7 +46,33 @@ const OVERRIDES = {
   },
 };
 
+// Ajuda de cada ferramenta para o usuário final: o que faz e que pergunta responde.
+const HELP = {
+  list_tools: { summary: "Lista todas as ferramentas do MacroWeek com o que cada uma faz.", example: "Quais ferramentas do MacroWeek você tem?" },
+  get_today: { summary: "Dá a data de hoje e o dia da semana (fuso de São Paulo).", example: "(usada internamente para saber a data)" },
+  search_food: { summary: "Busca alimentos no banco (TACO e produtos de mercado) com calorias, macros e medidas caseiras.", example: "Quantas calorias tem uma fatia de pão de forma?" },
+  suggest_foods: { summary: "Lista alimentos com alta densidade de proteína, carboidrato ou gordura.", example: "Quais alimentos têm muita proteína e poucas calorias?" },
+  get_day: { summary: "Mostra o que foi registrado em um dia, por refeição, com totais e quanto falta para a meta do dia.", example: "Quanto já consumi hoje e quanto ainda posso comer?" },
+  get_week_balance: { summary: "Saldo da semana: meta semanal, consumido, meta do dia compensada, consumo por dia e peso.", example: "Como está meu saldo da semana?" },
+  get_week_stats: { summary: "Média por dia registrado (kcal e macros), média por refeição e comparação com a semana anterior.", example: "Qual minha média nessa semana? Como estou em relação à semana passada?" },
+  get_week_projection: { summary: "Projeta o fim da semana se você continuar na média e compara com a meta e com a manutenção (déficit, normo ou superávit).", example: "Como termino a semana se continuar comendo assim?" },
+  plan_week_finish: { summary: "Planeja o resto da semana em cenários de déficit, normocalórica e superávit, com kcal e macros por dia, viabilidade e efeito no peso.", example: "O que como para terminar a semana em déficit?" },
+  create_draft: { summary: "Monta um rascunho de registro (refeições, correções e peso). Não grava no diário.", example: "Registra no café da manhã 2 pães franceses e 2 ovos cozidos." },
+  confirm_draft: { summary: "Aplica um rascunho ao diário, só depois da sua confirmação explícita.", example: "Pode confirmar." },
+  discard_draft: { summary: "Descarta um rascunho pendente.", example: "Descarta esse rascunho." },
+};
+
+const LIST_TOOLS_TOOL = {
+  name: "list_tools",
+  description: "Lista todas as ferramentas do MacroWeek com uma explicação do que cada uma faz e um exemplo de pergunta. Use quando o usuário perguntar o que você consegue fazer aqui.",
+  parameters: { type: "object", properties: {} },
+};
+
 const ANNOTATIONS = {
+  list_tools: { readOnlyHint: true },
+  get_week_stats: { readOnlyHint: true },
+  get_week_projection: { readOnlyHint: true },
+  plan_week_finish: { readOnlyHint: true },
   get_today: { readOnlyHint: true },
   search_food: { readOnlyHint: true },
   suggest_foods: { readOnlyHint: true },
@@ -55,13 +83,30 @@ const ANNOTATIONS = {
   discard_draft: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
 };
 
-const tools = [...definitions, TODAY_TOOL].map((tool) => ({
+const tools = [...definitions, TODAY_TOOL, LIST_TOOLS_TOOL].map((tool) => ({
   name: tool.name,
   description: OVERRIDES[tool.name]?.description || tool.description,
   inputSchema: tool.parameters,
   annotations: ANNOTATIONS[tool.name] || {},
 }));
 const toolNames = new Set(tools.map((tool) => tool.name));
+
+// Toda ferramenta precisa de ajuda escrita; esquecer uma quebra o carregamento.
+for (const tool of tools) {
+  if (!HELP[tool.name]) throw new Error(`Falta HELP para a ferramenta MCP "${tool.name}".`);
+}
+
+function listTools() {
+  return {
+    tools: tools.map((tool) => ({
+      name: tool.name,
+      what_it_does: HELP[tool.name].summary,
+      example_question: HELP[tool.name].example,
+      changes_diary: tool.annotations.readOnlyHint === false,
+    })),
+    note: "Registrar é sempre em dois passos: create_draft monta o rascunho e confirm_draft só roda depois da sua confirmação.",
+  };
+}
 
 function today() {
   const now = new Date();
@@ -78,7 +123,12 @@ async function runTool(name, args, grant) {
   let result;
   let ok = true;
   try {
-    result = name === "get_today" ? today() : await callTool(name, args, { userId: grant.userId, channel: "mcp" });
+    result =
+      name === "get_today"
+        ? today()
+        : name === "list_tools"
+          ? listTools()
+          : await callTool(name, args, { userId: grant.userId, channel: "mcp" });
     ok = !result?.error;
   } catch (error) {
     console.error("MCP tool failed:", name, error);

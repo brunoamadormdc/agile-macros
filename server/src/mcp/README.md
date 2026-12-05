@@ -21,3 +21,18 @@ Claude / ChatGPT ──OAuth 2.1 (PKCE)──► /oauth/* ──► tela /connec
 
 Configuração: `PUBLIC_API_URL` e `PUBLIC_APP_URL` (ver AGENTS.md). Conector a cadastrar:
 `<PUBLIC_API_URL>/mcp`.
+
+## Ferramentas
+
+`list_tools` devolve esta lista (com exemplos) para o usuário. Acompanhamento da semana
+(`assistant/weekPlan.js`; referência dos cenários: manutenção do perfil, `utils/maintenance.js`):
+
+| Ferramenta | Pergunta que responde |
+|---|---|
+| `get_day` | Quanto já consumi hoje, por refeição, e quanto falta? |
+| `get_week_stats` | Qual minha média na semana (por dia e por refeição) e como estou frente à semana passada? |
+| `get_week_projection` | Como termino a semana se continuar igual? (déficit/normo/superávit, ±3%) |
+| `plan_week_finish` | O que como para fechar a semana em déficit, normocalórica ou superávit? |
+
+Regras: médias só com dias fechados (hoje só entra após as 20h, fuso de São Paulo); dia passado sem
+registro entra pela média; ~7.700 kcal ≈ 1 kg (estimativa). Só no MCP: não estão em `AGENT_TOOLS`.
