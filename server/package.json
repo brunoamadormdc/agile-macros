@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "import-taco": "node src/scripts/importTaco.js",
     "import-off": "node src/scripts/importOpenFoodFacts.js",
+    "import-ibge-measures": "node src/scripts/importIbgeMeasures.js",
     "backfill-food-search": "node src/scripts/backfillFoodSearch.js"
   },
   "dependencies": {
