@@ -1,5 +1,6 @@
 const express = require("express");
 const { z } = require("zod");
+const rateLimit = require("express-rate-limit");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const DiaryEntry = require("../models/DiaryEntry");
@@ -26,7 +27,16 @@ const {
   JWT_SECRET,
 } = require("../middlewares/auth");
 const { track } = require("../utils/analytics");
-const { buildSearchPipeline } = require("../utils/foodSearch");
+const { buildSearchPipeline, buildSearchFields } = require("../utils/foodSearch");
+const { checkMacros } = require("../utils/macroChecks");
+const {
+  mapProduct,
+  cleanName,
+  cleanBrand,
+  fetchProductByBarcode,
+} = require("../utils/openFoodFacts");
+const { assertLabelRequest, readFoodLabel } = require("../utils/foodLabel");
+const Event = require("../models/Event");
 const { seedPresetsIfEmpty } = require("../utils/seed");
 const { sendEmail } = require("../utils/mailer");
 const crypto = require("crypto");
@@ -449,6 +459,162 @@ router.use("/admin", requireAdmin, adminRoutes);
 // Route /foods/search deprecated and removed.
 router.get("/foods/search", (req, res) => {
   return res.json([]);
+});
+
+const FOOD_PUBLIC_FIELDS =
+  "name brand barcode unit calories protein carbs fat portion source";
+
+const foodWriteLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Produto por código de barras: primeiro o catálogo; se não houver, o Open Food
+// Facts mundial. O que for achado (e passar nas checagens de macros) entra no
+// catálogo, então a próxima consulta já é local.
+router.get("/foods/barcode/:code", foodWriteLimiter, async (req, res, next) => {
+  try {
+    const barcode = validateOrThrow(
+      z.string().regex(/^\d{8,14}$/),
+      req.params.code,
+      "Código de barras inválido",
+    );
+
+    let food = await FoodItem.findOne({ barcode })
+      .select(FOOD_PUBLIC_FIELDS)
+      .lean();
+    let origin = "catalog";
+    let reason = null;
+
+    if (!food) {
+      const product = await fetchProductByBarcode(barcode).catch((error) => {
+        console.error("Barcode lookup failed", error.message);
+        const err = new Error("Não foi possível consultar o produto agora.");
+        err.status = 502;
+        throw err;
+      });
+      const mapped = product ? mapProduct({ ...product, code: barcode }) : null;
+      if (mapped && mapped.doc) {
+        food = await FoodItem.findOneAndUpdate(
+          { barcode },
+          { $set: mapped.doc },
+          { upsert: true, new: true, lean: true, projection: FOOD_PUBLIC_FIELDS },
+        );
+        origin = "off";
+      } else {
+        reason = product ? "sem_dados_nutricionais" : "nao_encontrado";
+      }
+    }
+
+    track(req, "barcode_scan", {
+      userId: req.user.id,
+      props: { found: Boolean(food), origin, reason },
+    });
+
+    if (!food) {
+      const err = new Error(
+        reason === "sem_dados_nutricionais"
+          ? "Encontramos o produto, mas sem informações nutricionais confiáveis."
+          : "Produto não encontrado.",
+      );
+      err.status = 404;
+      throw err;
+    }
+    return res.json({ item: food });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Leitura da tabela nutricional por foto (IA de visão). Só devolve uma
+// proposta; o alimento é criado depois, por POST /food-items, após o usuário
+// conferir. Cada tentativa conta na cota diária do usuário.
+router.post("/foods/label", foodWriteLimiter, async (req, res, next) => {
+  try {
+    const { image } = validateOrThrow(
+      z.object({ image: z.string() }),
+      req.body,
+      "Invalid payload",
+    );
+    assertLabelRequest(image);
+
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const used = await Event.countDocuments({
+      name: "label_scan",
+      userId: req.user.id,
+      createdAt: { $gte: since },
+    });
+    if (used >= env.labelScansPerDay) {
+      const err = new Error(
+        `Limite de ${env.labelScansPerDay} leituras de rótulo por dia atingido. Crie o alimento manualmente.`,
+      );
+      err.status = 429;
+      throw err;
+    }
+    await Event.create({ name: "label_scan", userId: req.user.id });
+
+    const label = await readFoodLabel(image);
+    return res.json({ label, remaining: env.labelScansPerDay - used - 1 });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+const foodItemSchema = z.object({
+  name: z.string().trim().min(2).max(150),
+  brand: z.string().trim().max(80).optional(),
+  barcode: z.string().regex(/^\d{8,14}$/).optional(),
+  unit: z.enum(["g", "ml"]),
+  calories: z.number(),
+  protein: z.number(),
+  carbs: z.number(),
+  fat: z.number(),
+});
+
+// Alimento confirmado pelo usuário (leitura de rótulo). Macros por 100 g/ml.
+// Com código de barras já existente, devolve o que está no catálogo.
+router.post("/food-items", foodWriteLimiter, async (req, res, next) => {
+  try {
+    const payload = validateOrThrow(foodItemSchema, req.body, "Invalid payload");
+    const problem = checkMacros(payload);
+    if (problem) {
+      const err = new Error(
+        "Os valores informados não fazem sentido para 100 g/ml. Confira calorias e macros.",
+      );
+      err.status = 400;
+      throw err;
+    }
+
+    const doc = {
+      name: cleanName(payload.name),
+      brand: cleanBrand(payload.brand),
+      barcode: payload.barcode,
+      unit: payload.unit,
+      calories: round2(payload.calories),
+      protein: round2(payload.protein),
+      carbs: round2(payload.carbs),
+      fat: round2(payload.fat),
+      portion: 100,
+      source: "label",
+    };
+    Object.assign(doc, buildSearchFields(doc));
+
+    let food;
+    if (doc.barcode) {
+      food = await FoodItem.findOneAndUpdate(
+        { barcode: doc.barcode },
+        { $setOnInsert: doc },
+        { upsert: true, new: true, lean: true, projection: FOOD_PUBLIC_FIELDS },
+      );
+    } else {
+      food = (await FoodItem.create(doc)).toObject();
+    }
+    return res.status(201).json({ item: food });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 // Alimentos que o usuário já registrou nos últimos 60 dias, agrupados pelo

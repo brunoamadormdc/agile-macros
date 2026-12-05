@@ -130,6 +130,9 @@ FREE_LAUNCH_MODE=true
 
 # opcionais
 OPENAI_MODEL=gpt-3.5-turbo
+# leitura de rótulo por foto (visão): modelo e cota diária por usuário
+OPENAI_LABEL_MODEL=gpt-4.1-mini
+LABEL_SCANS_PER_DAY=10
 WEEKLY_TARGET_KCAL=14000
 CLIENT_URL=http://localhost:5173
 SMTP_HOST=

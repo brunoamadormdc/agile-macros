@@ -12,6 +12,12 @@ const env = {
     ? Number(process.env.WEEKLY_TARGET_KCAL)
     : 14000,
   jwtSecret: process.env.JWT_SECRET,
+  // Leitura de rótulo por foto (visão). Sem chave, o recurso fica indisponível.
+  openaiApiKey: process.env.OPENAI_API_KEY,
+  labelModel: process.env.OPENAI_LABEL_MODEL || "gpt-4.1-mini",
+  labelScansPerDay: process.env.LABEL_SCANS_PER_DAY
+    ? Number(process.env.LABEL_SCANS_PER_DAY)
+    : 10,
   clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
   // E-mails (contas já cadastradas) com acesso ao painel /admin.
   adminEmails: (process.env.ADMIN_EMAILS || "")

@@ -3,6 +3,7 @@
 // descartado com um motivo quando não dá para confiar nele.
 
 const { buildSearchFields } = require("./foodSearch");
+const { checkMacros } = require("./macroChecks");
 
 const LOWERCASE_WORDS = new Set([
   "de", "da", "do", "das", "dos", "e", "com", "sem", "para", "em", "a", "o",
@@ -99,23 +100,8 @@ function mapProduct(product) {
   const nutrients = readNutrients(product);
   if (!nutrients) return { reason: "macros_incompletos" };
   const { calories, protein, carbs, fat } = nutrients.values;
-  if ([calories, protein, carbs, fat].some((value) => value === null)) {
-    return { reason: "macros_incompletos" };
-  }
-  if ([calories, protein, carbs, fat].some((value) => value < 0)) {
-    return { reason: "macros_negativos" };
-  }
-  if (calories > 900 || protein > 100 || carbs > 100 || fat > 100) {
-    return { reason: "valor_impossivel" };
-  }
-  if (protein + carbs + fat > 100.5) return { reason: "macros_acima_de_100g" };
-
-  // Calorias declaradas devem bater, com folga, com 4/4/9 kcal por grama
-  // (fibra, polióis e álcool explicam parte da diferença).
-  const estimated = 4 * protein + 4 * carbs + 9 * fat;
-  if (calories > estimated * 1.3 + 30 || calories < estimated * 0.6 - 30) {
-    return { reason: "calorias_incoerentes" };
-  }
+  const macroProblem = checkMacros({ calories, protein, carbs, fat });
+  if (macroProblem) return { reason: macroProblem };
 
   const brand = cleanBrand(product.brands);
   const doc = {
@@ -134,4 +120,20 @@ function mapProduct(product) {
   return { doc: { ...doc, ...buildSearchFields(doc) } };
 }
 
-module.exports = { mapProduct, cleanName };
+const USER_AGENT = "MacroWeek/1.0 (contato@macroweek.com.br)";
+const PRODUCT_FIELDS =
+  "code,product_name,product_name_pt,brands,nutriments,nutrition,quantity,product_quantity_unit,unique_scans_n";
+
+// Produto do OFF mundial por código de barras, ou null se não existir.
+async function fetchProductByBarcode(barcode) {
+  const response = await fetch(
+    `https://world.openfoodfacts.org/api/v2/product/${barcode}?fields=${PRODUCT_FIELDS}`,
+    { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(8000) },
+  );
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Open Food Facts respondeu ${response.status}`);
+  const data = await response.json();
+  return data.status === 1 && data.product ? data.product : null;
+}
+
+module.exports = { mapProduct, cleanName, cleanBrand, fetchProductByBarcode };
