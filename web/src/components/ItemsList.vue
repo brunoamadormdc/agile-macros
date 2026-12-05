@@ -53,7 +53,7 @@
               @click="$emit('edit', item, item.originalIndex)">
               <span class="item-title">{{ item.label }}</span>
               <span class="item-qty">
-                {{ formatQty(item.qty) }} {{ item.unit }}
+                {{ formatQty(item.qty) }} {{ formatUnit(item.unit, item.qty) }}
                 <span class="item-macros">· P {{ item.protein_g.toFixed(0) }} · C {{ item.carbs_g.toFixed(0) }} · G {{
                   item.fat_g.toFixed(0) }}</span>
               </span>
@@ -83,6 +83,7 @@
 </template>
 
 <script setup>
+import { formatUnit } from '../utils/units';
 import { Coffee, Utensils, Apple, Soup, Moon, CircleHelp, RotateCcw } from '@lucide/vue';
 import { computed } from 'vue';
 

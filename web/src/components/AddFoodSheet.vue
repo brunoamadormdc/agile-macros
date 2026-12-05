@@ -47,11 +47,11 @@
                   <li v-for="food in historyList" :key="food.key" class="food-row">
                     <button type="button" class="food-main" @click="pick(food)">
                       <span class="food-name">{{ food.name }}</span>
-                      <span class="food-sub">{{ formatNumber(food.baseQty) }} {{ food.unit }} · {{
+                      <span class="food-sub">{{ formatNumber(food.baseQty) }} {{ formatUnit(food.unit, food.baseQty) }} · {{
                         formatNumber(food.kcal) }} kcal</span>
                     </button>
                     <button type="button" class="quick-add" :disabled="submitting"
-                      :aria-label="`Adicionar ${food.name} (${formatNumber(food.baseQty)} ${food.unit})`"
+                      :aria-label="`Adicionar ${food.name} (${formatNumber(food.baseQty)} ${formatUnit(food.unit, food.baseQty)})`"
                       @click="quickAdd(food)">
                       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                         <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2"
@@ -107,7 +107,13 @@
                   </button>
                   <input ref="qtyInput" v-model.number="qty" type="number" inputmode="decimal" min="0"
                     :step="stepSize" aria-label="Quantidade" @keydown.enter.prevent="submitSelected" />
-                  <span class="stepper-unit">{{ selected.unit }}</span>
+                  <select v-if="unitOptions.length > 1" v-model.number="unitIndex" class="unit-select"
+                    aria-label="Unidade">
+                    <option v-for="option in unitOptions" :key="option.value" :value="option.value">
+                      {{ formatUnit(option.label, qty) }}
+                    </option>
+                  </select>
+                  <span v-else class="stepper-unit">{{ formatUnit(selected.unit, qty) }}</span>
                   <button type="button" class="step-btn" aria-label="Aumentar" @click="bump(1)">
                     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                       <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2"
@@ -118,8 +124,13 @@
 
                 <div class="chips">
                   <button v-for="chip in qtyChips" :key="chip" type="button" :class="{ active: qty === chip }"
-                    @click="qty = chip">{{ formatNumber(chip) }} {{ selected.unit }}</button>
+                    @click="qty = chip">{{ formatNumber(chip) }} {{ formatUnit(activeMeasure ? activeMeasure.label : selected.unit, chip) }}</button>
                 </div>
+
+                <p v-if="activeMeasure" class="conversion">
+                  {{ formatNumber(qty) }} {{ formatUnit(activeMeasure.label, qty) }} = {{ formatNumber(baseAmount) }}
+                  {{ selected.unit }}
+                </p>
 
                 <div class="preview">
                   <strong class="preview-kcal">{{ formatNumber(preview.kcal) }} <small>kcal</small></strong>
@@ -208,6 +219,7 @@ import { ArrowLeft, Check, ScanBarcode } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { getRecentFoods, searchFoods } from '../services/api';
 import FoodScanner from './FoodScanner.vue';
+import { formatUnit } from '../utils/units';
 
 const props = defineProps({
   open: Boolean,
@@ -238,6 +250,8 @@ const loadingHistory = ref(false);
 const listTab = ref('recent');
 const selected = ref(null);
 const qty = ref(100);
+// -1: unidade base do alimento (g/ml); >= 0: índice em selected.measures
+const unitIndex = ref(-1);
 const submitting = ref(false);
 const lastAdded = ref('');
 const addedCount = ref(0);
@@ -292,6 +306,7 @@ function fromCatalog(item) {
     key: `catalog:${item._id}`,
     name: hasBrand ? `${item.name} ${item.brand}` : item.name,
     source: item.source,
+    measures: item.measures,
     baseQty: 100,
     unit: item.unit || 'g',
     kcal: item.calories,
@@ -311,14 +326,36 @@ function scaled(food, quantity) {
   };
 }
 
+// Medidas caseiras só valem para alimentos medidos em g/ml (catálogo).
+const usableMeasures = computed(() => {
+  const food = selected.value;
+  const measurable = food && (food.unit === 'g' || food.unit === 'ml');
+  return measurable && food.measures?.length ? food.measures : [];
+});
+const unitOptions = computed(() =>
+  usableMeasures.value.length
+    ? [...usableMeasures.value.map((m, index) => ({ value: index, label: m.label })), { value: -1, label: selected.value.unit }]
+    : [],
+);
+const activeMeasure = computed(() => (unitIndex.value >= 0 ? usableMeasures.value[unitIndex.value] || null : null));
+// Quantidade na unidade base (g/ml), qualquer que seja a unidade escolhida.
+const baseAmount = computed(() => round((Number(qty.value) || 0) * (activeMeasure.value ? activeMeasure.value.amount : 1)));
+
+watch(unitIndex, (index) => {
+  if (!selected.value) return;
+  qty.value = index >= 0 ? 1 : selected.value.baseQty;
+});
+
 const stepSize = computed(() => {
   if (!selected.value) return 1;
+  if (activeMeasure.value) return 0.5;
   if (selected.value.unit === 'g' || selected.value.unit === 'ml') return 10;
   return selected.value.baseQty >= 10 ? 1 : 0.5;
 });
 
 const qtyChips = computed(() => {
   if (!selected.value) return [];
+  if (activeMeasure.value) return [0.5, 1, 2, 3];
   if (selected.value.unit === 'g' || selected.value.unit === 'ml') return [50, 100, 150, 200];
   const base = selected.value.baseQty;
   return [0.5, 1, 1.5, 2].map((multiple) => round(base * multiple, 1));
@@ -327,7 +364,7 @@ const qtyChips = computed(() => {
 const canSubmitSelected = computed(() => Number.isFinite(qty.value) && qty.value > 0);
 const preview = computed(() =>
   selected.value && canSubmitSelected.value
-    ? scaled(selected.value, qty.value)
+    ? scaled(selected.value, baseAmount.value)
     : { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
 );
 
@@ -372,7 +409,10 @@ function onSearchInput() {
 
 async function pick(food) {
   selected.value = food;
-  qty.value = food.baseQty;
+  // Com medida caseira cadastrada (ex.: "porção"), começa nela: 1 unidade.
+  const hasMeasures = usableMeasures.value.length > 0;
+  unitIndex.value = hasMeasures ? 0 : -1;
+  qty.value = hasMeasures ? 1 : food.baseQty;
   step.value = 'quantity';
   await nextTick();
   qtyInput.value?.focus();
@@ -453,8 +493,8 @@ function submitSelected() {
       type: 'manual',
       label: food.name,
       qty: round(qty.value),
-      unit: food.unit,
-      macros: scaled(food, qty.value),
+      unit: activeMeasure.value ? activeMeasure.value.label : food.unit,
+      macros: scaled(food, baseAmount.value),
       meal: props.meal,
     },
     food.name,
@@ -901,6 +941,31 @@ onBeforeUnmount(() => {
 .stepper input::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.unit-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 0;
+  max-width: 11rem;
+  min-height: 48px;
+  padding: 0.5rem 2rem 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  color: var(--color-text-main);
+  font: inherit;
+  font-weight: 600;
+}
+
+.conversion {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  text-align: center;
 }
 
 .stepper-unit {

@@ -104,7 +104,7 @@
                   <input type="checkbox" :value="index" v-model="selectedIndices">
                   <span class="item-info">
                     <strong>{{ item.label }}</strong>
-                    <small>{{ item.qty }} {{ item.unit }} • {{ Math.round(item.kcal) }} kcal</small>
+                    <small>{{ item.qty }} {{ formatUnit(item.unit, item.qty) }} • {{ Math.round(item.kcal) }} kcal</small>
                   </span>
                 </label>
               </div>
@@ -149,6 +149,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useToast } from 'vue-toastification';
 import { useRouter } from 'vue-router';
 import { useDiaryStore } from '../stores/diary';
+import { formatUnit } from '../utils/units';
 import { useWeekStore } from '../stores/week';
 import DatePickerSimple from '../components/DatePickerSimple.vue';
 import DatePickerInput from '../components/DatePickerInput.vue';
