@@ -30,6 +30,7 @@ const { track } = require("../utils/analytics");
 const { buildSearchPipeline, buildSearchFields } = require("../utils/foodSearch");
 const { checkMacros } = require("../utils/macroChecks");
 const { cleanName, cleanBrand } = require("../utils/openFoodFacts");
+const { newItemId } = require("../utils/itemIds");
 const { assertLabelRequest, readFoodLabel } = require("../utils/foodLabel");
 const Event = require("../models/Event");
 const { getOnboardingSummary, getOnboardingState } = require("../utils/onboarding");
@@ -902,7 +903,7 @@ router.post("/diary/:date/items", async (req, res, next) => {
       { new: true, upsert: true, setDefaultsOnInsert: true },
     );
 
-    entry.items.push(newItem);
+    entry.items.push({ ...newItem, iid: newItemId() });
     entry.totals = calcTotals(entry.items);
     await entry.save();
 

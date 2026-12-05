@@ -22,6 +22,14 @@
           </div>
           <strong class="kcal">−{{ formatNumber(removal.kcal) }} kcal</strong>
         </li>
+        <li v-for="(update, index) in draft.updates || []" :key="`u${index}`" class="removal">
+          <div class="main">
+            <span class="meal">Alterar</span>
+            <span class="name">{{ update.label }}</span>
+            <small>{{ formatNumber(update.quantity_before) }} → {{ formatNumber(update.quantity_after) }} {{ formatUnit(update.unit, update.quantity_after) }}</small>
+          </div>
+          <strong class="kcal">{{ formatNumber(update.kcal_before) }} → {{ formatNumber(update.kcal_after) }} kcal</strong>
+        </li>
         <li v-if="draft.weight_kg" class="weight">
           <div class="main">
             <span class="meal">Peso</span>
@@ -30,8 +38,8 @@
         </li>
       </ul>
 
-      <div v-if="draft.items.length" class="totals">
-        <span>
+      <div v-if="draft.items.length || draft.updates?.length" class="totals">
+        <span v-if="draft.items.length">
           <strong>{{ formatNumber(draft.totals.kcal) }} kcal</strong>
           · P {{ formatNumber(draft.totals.protein_g) }} g · C {{ formatNumber(draft.totals.carbs_g) }} g · G {{ formatNumber(draft.totals.fat_g) }} g
         </span>

@@ -11,7 +11,8 @@ const { calcTotals } = require("../utils/totals");
 const Event = require("../models/Event");
 const { checkMacros } = require("../utils/macroChecks");
 const { cleanName, cleanBrand } = require("../utils/openFoodFacts");
-const { ToolError, MEALS, createDraft, createMultiDayDraft, confirmDraft, discardDraft } = require("./drafts");
+const { ToolError, MEALS, createDraft, createMultiDayDraft, confirmDraft, undoDraft, discardDraft } = require("./drafts");
+const { loadEntriesWithIds } = require("../utils/itemIds");
 const { loadWeek, weekStats, weekProjection, weekPlans, macroTotals } = require("./weekPlan");
 const { planTreat, planEventMeal } = require("./treatPlan");
 const account = require("./account");
@@ -90,7 +91,7 @@ async function suggestFoods({ focus, limit }) {
 }
 
 async function getDay(ctx, { date }) {
-  const entry = await DiaryEntry.findOne({ userId: ctx.userId, date }).lean();
+  const entry = (await loadEntriesWithIds(ctx.userId, [date])).get(date);
   const items = entry?.items || [];
   const totals = calcTotals(items);
 
@@ -116,6 +117,7 @@ async function getDay(ctx, { date }) {
     date,
     items: items.map((item, index) => ({
       index,
+      item_id: item.iid,
       meal: item.meal,
       label: item.label,
       quantity: item.qty,
@@ -323,10 +325,27 @@ const itemSchema = z.object({
   fat_g: z.number().min(0).optional(),
 });
 
+// Referência a um item já registrado: item_id (de get_day) ou, por compatibilidade, o índice.
+const itemRefSchema = z
+  .object({ date: dateSchema, item_id: z.string().min(1).max(40).optional(), index: z.number().int().min(0).optional() })
+  .refine((ref) => ref.item_id != null || ref.index != null, "informe item_id (de get_day) ou index");
+
+const updateItemSchema = z
+  .object({
+    date: dateSchema,
+    item_id: z.string().min(1).max(40).optional(),
+    index: z.number().int().min(0).optional(),
+    quantity: z.number().positive().optional(),
+    meal: z.enum(MEALS).optional(),
+  })
+  .refine((ref) => ref.item_id != null || ref.index != null, "informe item_id (de get_day) ou index")
+  .refine((ref) => ref.quantity != null || ref.meal != null, "informe quantity e/ou meal");
+
 const draftArgsSchema = z.object({
   date: dateSchema,
   items: z.array(itemSchema).max(30).optional(),
-  remove_items: z.array(z.object({ date: dateSchema, index: z.number().int().min(0) })).max(30).optional(),
+  remove_items: z.array(itemRefSchema).max(60).optional(),
+  update_items: z.array(updateItemSchema).max(60).optional(),
   weight_kg: z.number().optional(),
   weight_date: dateSchema.optional(),
 });
@@ -348,6 +367,31 @@ const MEAL_PROP = {
 };
 
 // Definições no formato de function calling (JSON Schema); o MCP reaproveita.
+const REMOVE_ITEMS_SCHEMA = {
+  type: "array",
+  description: "Itens já registrados a remover: item_id de get_day (preferido) ou index.",
+  items: {
+    type: "object",
+    properties: { date: DATE_PROP, item_id: { type: "string" }, index: { type: "integer" } },
+    required: ["date"],
+  },
+};
+const UPDATE_ITEMS_SCHEMA = {
+  type: "array",
+  description:
+    "Itens já registrados a ALTERAR sem remover e lançar de novo: item_id de get_day + nova quantity (mesma unidade; calorias e macros escalam proporcionalmente, calculado no servidor) e/ou nova meal.",
+  items: {
+    type: "object",
+    properties: {
+      date: DATE_PROP,
+      item_id: { type: "string" },
+      index: { type: "integer" },
+      quantity: { type: "number", description: "Nova quantidade, na mesma unidade do item." },
+      meal: MEAL_PROP,
+    },
+    required: ["date"],
+  },
+};
 const definitions = [
   {
     name: "search_food",
@@ -454,7 +498,7 @@ const definitions = [
   {
     name: "create_draft",
     description:
-      "Cria um RASCUNHO de registro (não grava no diário; o usuário confirma depois). A data pode ser qualquer dia, passado ou futuro (um dia por rascunho; para vários dias use create_days_draft). Cada item vem do banco (food_id + quantity + unit, onde unit é g, ml ou uma medida de search_food) ou é uma estimativa (label + quantity + unit + kcal + macros totais do item) quando nada no banco serve. remove_items remove itens já registrados (índices de get_day), útil para corrigir; weight_kg registra o peso do dia. Devolve os valores calculados pelo servidor.",
+      "Cria um RASCUNHO de registro (não grava no diário; o usuário confirma depois). A data pode ser qualquer dia, passado ou futuro (um dia por rascunho de itens novos; para vários dias use create_days_draft). Cada item novo vem do banco (food_id + quantity + unit, onde unit é g, ml ou uma medida de search_food) ou é uma estimativa (label + quantity + unit + kcal + macros totais do item) quando nada no banco serve. No MESMO rascunho: remove_items remove itens já registrados e update_items ALTERA a quantidade ou a refeição de itens já registrados (use item_id de get_day; não precisa remover e relançar), em qualquer data; weight_kg registra o peso do dia. Devolve os valores calculados pelo servidor e o efeito em cada dia.",
     parameters: {
       type: "object",
       properties: {
@@ -477,14 +521,8 @@ const definitions = [
             required: ["meal", "quantity", "unit"],
           },
         },
-        remove_items: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: { date: DATE_PROP, index: { type: "integer" } },
-            required: ["date", "index"],
-          },
-        },
+        remove_items: REMOVE_ITEMS_SCHEMA,
+        update_items: UPDATE_ITEMS_SCHEMA,
         weight_kg: { type: "number" },
         weight_date: DATE_PROP,
       },
@@ -493,7 +531,8 @@ const definitions = [
   },
   {
     name: "confirm_draft",
-    description: "Aplica um rascunho ao diário. Chame só depois que o usuário confirmar explicitamente.",
+    description:
+      "Aplica um rascunho ao diário. Chame só depois que o usuário confirmar explicitamente. Seguro para repetir: confirmar o mesmo rascunho de novo devolve o resultado original (already_confirmed) sem duplicar. Se o diário mudou desde a proposta, devolve code=conflict com os dias afetados e nada é gravado: refaça o rascunho com get_day.",
     parameters: {
       type: "object",
       properties: { draft_id: { type: "string" } },
@@ -509,6 +548,15 @@ const definitions = [
       required: ["draft_id"],
     },
   },
+  {
+    name: "undo_draft",
+    description:
+      "Desfaz um rascunho JÁ CONFIRMADO, devolvendo os dias ao estado anterior (o histórico fica guardado). Sem draft_id desfaz o último confirmado. Só chame se o usuário pedir para desfazer. Recusa (code=conflict) se o diário mudou depois da confirmação, para não apagar registros novos.",
+    parameters: {
+      type: "object",
+      properties: { draft_id: { type: "string", description: "Opcional: o último confirmado se omitido." } },
+    },
+  },
 ];
 
 // Itens no mesmo formato do create_draft.
@@ -518,7 +566,7 @@ definitions.push(
   {
     name: "create_days_draft",
     description:
-      "Cria um RASCUNHO com itens em VÁRIAS datas de uma vez (ex.: registrar o que comeu nos últimos dias, ou lançar um plano). Cada dia traz seus itens no formato de create_draft (food_id + quantity + unit, ou estimativa). A data pode ser passada ou futura. Com only_empty_days=true, dias que já têm registro são ignorados (e conferidos de novo ao confirmar). Não grava: mostre o rascunho e peça confirmação antes de confirm_draft.",
+      "Cria um RASCUNHO com alterações em VÁRIAS datas de uma vez: itens novos por dia (days), remoção (remove_items) e alteração de quantidade/refeição (update_items) de itens já registrados, tudo num único rascunho com o efeito por dia, confirmado de uma vez (tudo ou nada). Cada dia de days traz seus itens no formato de create_draft (food_id + quantity + unit, ou estimativa). A data pode ser passada ou futura. Com only_empty_days=true, dias que já têm registro são ignorados (e conferidos de novo ao confirmar). Não grava: mostre o rascunho e peça confirmação antes de confirm_draft.",
     parameters: {
       type: "object",
       properties: {
@@ -532,8 +580,10 @@ definitions.push(
           },
         },
         only_empty_days: { type: "boolean", description: "Só preenche dias sem nenhum item. Padrão: false." },
+        remove_items: REMOVE_ITEMS_SCHEMA,
+        update_items: UPDATE_ITEMS_SCHEMA,
       },
-      required: ["days"],
+      required: [],
     },
   },
   {
@@ -602,14 +652,16 @@ const handlers = {
   get_day: (ctx, args) => getDay(ctx, parse(z.object({ date: dateSchema }), args)),
   get_week_balance: (ctx, args) => getWeekBalance(ctx, parse(z.object({ date: dateSchema }), args)),
   create_days_draft: (ctx, args) => {
-    const { days, only_empty_days: onlyEmptyDays } = parse(
+    const { days, only_empty_days: onlyEmptyDays, remove_items: removeItems, update_items: updateItems } = parse(
       z.object({
-        days: z.array(z.object({ date: dateSchema, items: z.array(itemSchema).min(1).max(30) })).min(1).max(14),
+        days: z.array(z.object({ date: dateSchema, items: z.array(itemSchema).min(1).max(30) })).max(14).optional(),
         only_empty_days: z.boolean().optional(),
+        remove_items: z.array(itemRefSchema).max(60).optional(),
+        update_items: z.array(updateItemSchema).max(60).optional(),
       }),
       args,
     );
-    return createMultiDayDraft(ctx, { days, onlyEmptyDays: Boolean(onlyEmptyDays) });
+    return createMultiDayDraft(ctx, { days, onlyEmptyDays: Boolean(onlyEmptyDays), removeItems, updateItems });
   },
   fill_empty_days: (ctx, args) =>
     fillEmptyDays(
@@ -699,6 +751,7 @@ const handlers = {
   create_draft: (ctx, args) => createDraft(ctx, parse(draftArgsSchema, args)),
   confirm_draft: (ctx, args) => confirmDraft(ctx.userId, parse(z.object({ draft_id: z.string() }), args).draft_id),
   discard_draft: (ctx, args) => discardDraft(ctx.userId, parse(z.object({ draft_id: z.string() }), args).draft_id),
+  undo_draft: (ctx, args) => undoDraft(ctx.userId, parse(z.object({ draft_id: z.string().optional() }), args).draft_id),
 };
 
 // Executa uma ferramenta. Erros do modelo viram `{ error }` para ele corrigir;
@@ -713,7 +766,7 @@ async function callTool(name, args, ctx) {
   try {
     return await handler(ctx, args || {});
   } catch (error) {
-    if (error instanceof ToolError || error.status) return { error: error.message };
+    if (error instanceof ToolError || error.status) return { error: error.message, ...(error.payload || {}) };
     throw error;
   }
 }

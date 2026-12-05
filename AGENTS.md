@@ -85,7 +85,7 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
    `get_body_fat_history`, `delete_body_fat`; a foto nunca vai ao servidor, só o percentual)
    e `get_guide` (orientação passo a passo,
    dinâmica pelo estado da conta). Repetição e produtos: `copy_days` (rascunho, usa
-   `createCopyDraft` em `drafts.js`), `recent_foods` e `lookup_barcode`. Ao criar
+   `createCopyDraft` em `drafts.js`), `recent_foods` e `lookup_barcode`. Rascunhos aceitam `update_items` e `remove_items` por `item_id` (id persistente `iid` dos itens do diário), `confirm_draft` é idempotente e reverte em falha, `undo_draft` desfaz o último confirmado; detalhes em `server/src/mcp/README.md`. Testes da confirmação: `npm --prefix server test` (mongod local). Ao criar
    ferramenta MCP, atualize os tópicos de `guide.js`. Cadastro/login, pagamento e conexões continuam só na SPA.
    Alimento ausente da base: o modelo do cliente chama `propose_food` (macros por
    100 g + medidas caseiras + origem); o servidor valida (`checkMacros`, nome sem

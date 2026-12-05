@@ -9,8 +9,11 @@ const { ensureISODate, shiftISODate } = require("../utils/dates");
 const { calcTotals } = require("../utils/totals");
 const { normalizeText } = require("../utils/foodSearch");
 const { track } = require("../utils/analytics");
+const { newItemId, dayRev, loadEntriesWithIds } = require("../utils/itemIds");
 
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+const AUDIT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // confirmado: fica para auditoria e desfazer
+const STALE_CONFIRM_MS = 60 * 1000; // "confirming" parado há mais que isso = processo morreu
 const MAX_ITEMS = 30;
 const MAX_AMOUNT = 3000; // g ou ml em um único item
 const MEALS = ["breakfast", "lunch", "snack", "dinner", "supper", "other"];
@@ -112,21 +115,96 @@ async function buildItems(inputs) {
   });
 }
 
-// Remoções propostas: confere se o item ainda existe naquele índice.
-async function buildRemovals(userId, removals) {
-  const out = [];
-  const entries = new Map();
-  for (const removal of removals) {
-    const date = parseDate(removal.date, "remove_items.date");
-    if (!entries.has(date)) entries.set(date, await DiaryEntry.findOne({ userId, date }).lean());
-    const item = entries.get(date)?.items?.[removal.index];
-    if (!item) throw new ToolError(`Não há item no índice ${removal.index} do dia ${date}. Use get_day.`);
-    out.push({ date, index: removal.index, label: item.label, kcal: item.kcal });
+// Erro de conflito estruturado: o agente lê `conflicts` e refaz o rascunho com dados atuais.
+function conflictError(conflicts, message) {
+  const err = new Error(
+    message || "O diário mudou depois que este rascunho foi criado. Nada foi gravado.",
+  );
+  err.status = 409;
+  err.payload = {
+    code: "conflict",
+    conflicts,
+    next: "Chame get_day nas datas indicadas e crie um rascunho novo com os dados atuais; este rascunho não pode mais ser confirmado.",
+  };
+  return err;
+}
+
+function httpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+// Remoções e alterações de itens já registrados. Cada item é resolvido para o id persistente
+// (item_id, ou o índice de get_day convertido em id), e a "versão" do dia é guardada para
+// detectar mudanças entre a proposta e a confirmação.
+async function buildOps(userId, removeItems = [], updateItems = []) {
+  const refs = [...removeItems, ...updateItems];
+  const dates = [...new Set(refs.map((ref) => parseDate(ref.date, "date")))];
+  const entries = dates.length ? await loadEntriesWithIds(userId, dates) : new Map();
+
+  const locate = (ref, field) => {
+    const date = parseDate(ref.date, `${field}.date`);
+    if (ref.item_id == null && ref.index == null) {
+      throw new ToolError(`${field}: informe item_id (de get_day) ou index.`);
+    }
+    const items = entries.get(date)?.items || [];
+    const index = ref.item_id != null ? items.findIndex((item) => item.iid === ref.item_id) : ref.index;
+    const item = items[index];
+    if (!item) {
+      throw new ToolError(
+        ref.item_id != null
+          ? `Não há item ${ref.item_id} no dia ${date}. Use get_day.`
+          : `Não há item no índice ${ref.index} do dia ${date}. Use get_day.`,
+      );
+    }
+    return { date, item, index };
+  };
+
+  const removals = removeItems.map((ref) => {
+    const { date, item, index } = locate(ref, "remove_items");
+    return { date, itemId: item.iid, index, label: item.label, kcal: item.kcal };
+  });
+  const updates = updateItems.map((ref) => {
+    const { date, item, index } = locate(ref, "update_items");
+    if (ref.quantity == null && !ref.meal) throw new ToolError("update_items: informe quantity e/ou meal.");
+    if (ref.meal && !MEALS.includes(ref.meal)) throw new ToolError(`update_items: meal inválida (${MEALS.join(", ")}).`);
+    let after = { qty: item.qty, kcal: item.kcal, protein_g: item.protein_g, carbs_g: item.carbs_g, fat_g: item.fat_g };
+    if (ref.quantity != null) {
+      if (!(ref.quantity > 0)) throw new ToolError("update_items: quantity precisa ser maior que zero.");
+      if (!(item.qty > 0)) throw new ToolError(`O item "${item.label}" não tem quantidade válida para recalcular; remova e adicione de novo.`);
+      if (["g", "ml"].includes(item.unit) && ref.quantity > MAX_AMOUNT) {
+        throw new ToolError(`Quantidade acima de ${MAX_AMOUNT} ${item.unit} em um único item.`);
+      }
+      // A unidade não muda: os valores escalam de forma proporcional (determinístico).
+      const factor = ref.quantity / item.qty;
+      after = {
+        qty: ref.quantity,
+        kcal: round2(item.kcal * factor),
+        protein_g: round2(item.protein_g * factor),
+        carbs_g: round2(item.carbs_g * factor),
+        fat_g: round2(item.fat_g * factor),
+      };
+    }
+    return {
+      date,
+      itemId: item.iid,
+      index,
+      label: item.label,
+      unit: item.unit,
+      meal: item.meal || "other",
+      newMeal: ref.meal || undefined,
+      before: { qty: item.qty, kcal: item.kcal, protein_g: item.protein_g, carbs_g: item.carbs_g, fat_g: item.fat_g },
+      after,
+    };
+  });
+
+  const ids = [...removals, ...updates].map((op) => `${op.date}:${op.itemId}`);
+  if (new Set(ids).size !== ids.length) {
+    throw new ToolError("remove_items/update_items repetem o mesmo item (ou removem e alteram o mesmo item).");
   }
-  if (new Set(out.map((r) => `${r.date}:${r.index}`)).size !== out.length) {
-    throw new ToolError("remove_items repete o mesmo item.");
-  }
-  return out;
+  const baseRevs = dates.map((date) => ({ date, rev: dayRev(entries.get(date)?.items || []) }));
+  return { removals, updates, baseRevs, dates };
 }
 
 // Item novo com o mesmo nome de um que o dia já tem, sem remoção correspondente:
@@ -148,13 +226,21 @@ function duplicateWarnings(draft, dayItems) {
   return warnings;
 }
 
+// Variação de kcal de um dia causada por remoções e alterações do rascunho.
+const opsDelta = (draft, date) =>
+  draft.updates.filter((u) => u.date === date).reduce((sum, u) => sum + (u.after.kcal - u.before.kcal), 0) -
+  draft.removals.filter((r) => r.date === date).reduce((sum, r) => sum + r.kcal, 0);
+
 function summarizeDraft(draft, dayBefore, dayItems = [], entriesByDate = null) {
   const added = calcTotals(draft.items);
-  const removed = draft.removals
-    .filter((r) => r.date === draft.date)
-    .reduce((sum, r) => sum + r.kcal, 0);
-  const dates = [...new Set(draft.items.map((item) => item.date || draft.date))].sort();
-  const multi = dates.length > 1 || draft.onlyEmptyDays || draft.removals.some((r) => r.date !== draft.date);
+  const dates = [
+    ...new Set([
+      ...draft.items.map((item) => item.date || draft.date),
+      ...draft.removals.map((r) => r.date),
+      ...draft.updates.map((u) => u.date),
+    ]),
+  ].sort();
+  const multi = dates.length > 1 || draft.onlyEmptyDays || dates.some((date) => date !== draft.date);
 
   // Vários dias: um bloco por data, com o que o dia já tinha.
   const days = multi
@@ -167,7 +253,7 @@ function summarizeDraft(draft, dayBefore, dayItems = [], entriesByDate = null) {
           items: list.length,
           totals: macros(totals),
           day_kcal_before: round1(before.kcal),
-          day_kcal_after: round1(before.kcal + totals.kcal - draft.removals.filter((r) => r.date === date).reduce((sum, r) => sum + r.kcal, 0)),
+          day_kcal_after: round1(before.kcal + totals.kcal + opsDelta(draft, date)),
         };
       })
     : undefined;
@@ -186,12 +272,26 @@ function summarizeDraft(draft, dayBefore, dayItems = [], entriesByDate = null) {
       ...macros(item),
       estimated: item.estimated,
     })),
-    removals: draft.removals.map(({ date, index, label, kcal }) => ({ date, index, label, kcal })),
+    removals: draft.removals.map(({ date, itemId, index, label, kcal }) => ({ date, item_id: itemId, index, label, kcal })),
+    updates: draft.updates.map((u) => ({
+      date: u.date,
+      item_id: u.itemId,
+      label: u.label,
+      unit: u.unit,
+      quantity_before: u.before.qty,
+      quantity_after: u.after.qty,
+      meal_after: u.newMeal || u.meal,
+      kcal_before: round1(u.before.kcal),
+      kcal_after: round1(u.after.kcal),
+      protein_g_after: round1(u.after.protein_g),
+      carbs_g_after: round1(u.after.carbs_g),
+      fat_g_after: round1(u.after.fat_g),
+    })),
     weight_kg: draft.weight?.kg ?? null,
     totals: macros(added),
     ...(multi
       ? {}
-      : { day_kcal_before: round1(dayBefore.kcal), day_kcal_after: round1(dayBefore.kcal + added.kcal - removed) }),
+      : { day_kcal_before: round1(dayBefore.kcal), day_kcal_after: round1(dayBefore.kcal + added.kcal + opsDelta(draft, draft.date)) }),
     status: draft.status,
     warnings: duplicateWarnings(draft, dayItems),
   };
@@ -203,7 +303,7 @@ async function createDraft(ctx, args) {
   if (inputs.length > MAX_ITEMS) throw new ToolError(`No máximo ${MAX_ITEMS} itens por rascunho.`);
 
   const items = await buildItems(inputs);
-  const removals = await buildRemovals(ctx.userId, args.remove_items || []);
+  const ops = await buildOps(ctx.userId, args.remove_items || [], args.update_items || []);
 
   let weight;
   if (args.weight_kg != null) {
@@ -214,8 +314,8 @@ async function createDraft(ctx, args) {
     if (args.weight_kg < 30 || args.weight_kg > 300) throw new ToolError("Peso fora do intervalo 30–300 kg.");
     weight = { date: weightDate, kg: round1(args.weight_kg) };
   }
-  if (!items.length && !removals.length && !weight) {
-    throw new ToolError("Rascunho vazio: informe items, remove_items ou weight_kg.");
+  if (!items.length && !ops.removals.length && !ops.updates.length && !weight) {
+    throw new ToolError("Rascunho vazio: informe items, remove_items, update_items ou weight_kg.");
   }
 
   // Um rascunho novo na mesma conversa substitui o anterior ainda pendente.
@@ -232,13 +332,16 @@ async function createDraft(ctx, args) {
     channel: ctx.channel || "app",
     date,
     items,
-    removals,
+    removals: ops.removals,
+    updates: ops.updates,
+    baseRevs: ops.baseRevs,
     weight,
     expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
   });
 
-  const entry = await DiaryEntry.findOne({ userId: ctx.userId, date }).lean();
-  return summarizeDraft(draft, calcTotals(entry?.items || []), entry?.items || []);
+  const entries = await loadEntriesWithIds(ctx.userId, [date, ...ops.dates]);
+  const entry = entries.get(date);
+  return summarizeDraft(draft, calcTotals(entry?.items || []), entry?.items || [], Object.fromEntries(entries));
 }
 
 const MAX_DAYS = 14;
@@ -246,8 +349,10 @@ const MAX_TOTAL_ITEMS = 250;
 
 // Rascunho com itens em várias datas. Com onlyEmptyDays, datas que já têm registro ficam
 // de fora (e são conferidas de novo ao confirmar). `days`: [{ date, items }] no formato de create_draft.
-async function createMultiDayDraft(ctx, { days, onlyEmptyDays = false }) {
-  if (!days.length) throw new ToolError("Informe ao menos um dia.");
+async function createMultiDayDraft(ctx, { days = [], onlyEmptyDays = false, removeItems = [], updateItems = [] }) {
+  const ops = await buildOps(ctx.userId, removeItems, updateItems);
+  const hasOps = ops.removals.length > 0 || ops.updates.length > 0;
+  if (!days.length && !hasOps) throw new ToolError("Informe ao menos um dia (days) ou itens para remover/alterar.");
   if (days.length > MAX_DAYS) throw new ToolError(`No máximo ${MAX_DAYS} dias por rascunho.`);
   const dates = days.map((day) => parseDate(day.date, "days.date"));
   if (new Set(dates).size !== dates.length) throw new ToolError("days repete a mesma data.");
@@ -258,8 +363,7 @@ async function createMultiDayDraft(ctx, { days, onlyEmptyDays = false }) {
     throw new ToolError(`No máximo ${MAX_TOTAL_ITEMS} itens no total.`);
   }
 
-  const entries = await DiaryEntry.find({ userId: ctx.userId, date: { $in: dates } }).lean();
-  const entriesByDate = Object.fromEntries(entries.map((entry) => [entry.date, entry]));
+  const entriesByDate = Object.fromEntries(await loadEntriesWithIds(ctx.userId, [...dates, ...ops.dates]));
 
   const skipped = [];
   const kept = [];
@@ -271,7 +375,7 @@ async function createMultiDayDraft(ctx, { days, onlyEmptyDays = false }) {
       kept.push({ date: dates[index], items: day.items });
     }
   });
-  if (!kept.length) {
+  if (!kept.length && !hasOps) {
     throw new ToolError("Todos esses dias já têm registro, então não há nada a preencher.");
   }
 
@@ -285,8 +389,11 @@ async function createMultiDayDraft(ctx, { days, onlyEmptyDays = false }) {
   const draft = await AssistantDraft.create({
     userId: ctx.userId,
     channel: ctx.channel || "mcp",
-    date: kept.map((day) => day.date).sort()[0],
+    date: [...kept.map((day) => day.date), ...ops.dates].sort()[0],
     items,
+    removals: ops.removals,
+    updates: ops.updates,
+    baseRevs: ops.baseRevs,
     onlyEmptyDays,
     expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
   });
@@ -314,8 +421,7 @@ async function createCopyDraft(ctx, { sourceDate, targetDates, meals, indices, r
   if (!picked.length) throw new ToolError("Nenhum item corresponde aos filtros informados.");
   if (picked.length * dates.length > MAX_TOTAL_ITEMS) throw new ToolError(`No máximo ${MAX_TOTAL_ITEMS} itens no total.`);
 
-  const entries = await DiaryEntry.find({ userId: ctx.userId, date: { $in: dates } }).lean();
-  const entriesByDate = Object.fromEntries(entries.map((entry) => [entry.date, entry]));
+  const entriesByDate = Object.fromEntries(await loadEntriesWithIds(ctx.userId, dates));
 
   const items = [];
   const removals = [];
@@ -338,10 +444,12 @@ async function createCopyDraft(ctx, { sourceDate, targetDates, meals, indices, r
     if (replace) {
       (entriesByDate[date]?.items || []).forEach((existing, index) => {
         if (meals?.length && !meals.includes(existing.meal || "other")) return;
-        removals.push({ date, index, label: existing.label, kcal: existing.kcal });
+        removals.push({ date, itemId: existing.iid, index, label: existing.label, kcal: existing.kcal });
       });
     }
   }
+
+  const removalDates = [...new Set(removals.map((removal) => removal.date))];
 
   const draft = await AssistantDraft.create({
     userId: ctx.userId,
@@ -349,6 +457,7 @@ async function createCopyDraft(ctx, { sourceDate, targetDates, meals, indices, r
     date: dates[0],
     items,
     removals,
+    baseRevs: removalDates.map((date) => ({ date, rev: dayRev(entriesByDate[date]?.items || []) })),
     expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
   });
   const summary =
@@ -373,109 +482,260 @@ async function loadPendingDraft(userId, draftId) {
   return draft;
 }
 
-// Aplica o rascunho ao diário. Totais sempre recalculados no servidor.
-async function confirmDraft(userId, draftId) {
-  const draft = await loadPendingDraft(userId, draftId);
-
-  // Valida as remoções antes de travar o rascunho: o diário pode ter mudado.
-  const removalsByDate = new Map();
-  for (const removal of draft.removals) {
-    const list = removalsByDate.get(removal.date) || [];
-    list.push(removal);
-    removalsByDate.set(removal.date, list);
-  }
-  for (const [date, list] of removalsByDate) {
-    const entry = await DiaryEntry.findOne({ userId, date }).lean();
-    for (const removal of list) {
-      if (entry?.items?.[removal.index]?.label !== removal.label) {
-        const err = new Error(`O item "${removal.label}" mudou de lugar em ${date}. Peça um novo rascunho.`);
-        err.status = 409;
-        throw err;
-      }
+// Estado anterior dos dias e do peso: restaura o que o rascunho gravou (rollback e desfazer).
+async function restoreDays(userId, snapshot, dates) {
+  for (const date of dates) {
+    const day = snapshot?.days?.find((entry) => entry.date === date);
+    if (!day) continue;
+    if (day.existed) {
+      await DiaryEntry.updateOne({ userId, date }, { $set: { items: day.items, totals: calcTotals(day.items) } });
+    } else {
+      await DiaryEntry.deleteOne({ userId, date });
     }
   }
+}
 
-  const claimed = await AssistantDraft.findOneAndUpdate(
-    { _id: draft._id, userId, status: "pending" },
-    { $set: { status: "confirmed" } },
+// Só mexe no peso se ele ainda for o que este rascunho gravou.
+async function restoreWeight(userId, snapshot, draftKg) {
+  const weight = snapshot?.weight;
+  if (!weight) return false;
+  const current = await WeightEntry.findOne({ userId, date: weight.date }).lean();
+  if (!current || current.weightKg !== draftKg) return false;
+  if (weight.existed) await WeightEntry.updateOne({ userId, date: weight.date }, { $set: { weightKg: weight.kg } });
+  else await WeightEntry.deleteOne({ userId, date: weight.date });
+  return true;
+}
+
+// Reverte o que uma confirmação interrompida/falha já gravou. `retryable`: volta a pendente.
+async function rollbackDraft(draftId, reason, retryable) {
+  const draft = await AssistantDraft.findById(draftId);
+  if (!draft) return;
+  await restoreDays(draft.userId, draft.snapshot, draft.appliedDates);
+  if (draft.weight) await restoreWeight(draft.userId, draft.snapshot, draft.weight.kg);
+  await AssistantDraft.updateOne(
+    { _id: draftId },
+    {
+      $set: { status: retryable ? "pending" : "failed", failReason: reason, appliedDates: [] },
+      $unset: { snapshot: 1, confirmingAt: 1 },
+    },
   );
-  if (!claimed) {
-    const err = new Error("Rascunho já foi resolvido.");
-    err.status = 409;
-    throw err;
+}
+
+const STATUS_TEXT = {
+  discarded: "descartado",
+  superseded: "substituído por um rascunho mais novo",
+  undone: "desfeito",
+  failed: "revertido por uma falha",
+};
+
+// Outra chamada está confirmando o mesmo rascunho: espera o resultado em vez de falhar.
+async function waitForConfirmation(draftId, userId) {
+  for (let attempt = 0; attempt < 15; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const current = await AssistantDraft.findOne({ _id: draftId, userId }).lean();
+    if (current?.status === "confirmed") return { ...current.result, already_confirmed: true };
+    if (current?.status !== "confirming") break;
+  }
+  throw httpError(409, "Este rascunho está sendo confirmado agora. Consulte get_day antes de tentar de novo.");
+}
+
+const isObjectId = (value) => /^[a-f\d]{24}$/i.test(String(value));
+
+// Aplica o rascunho ao diário, de forma idempotente e com rollback:
+// confirmar de novo devolve o mesmo resultado; se a gravação falhar no meio, o que já foi
+// gravado volta ao estado anterior. Totais sempre recalculados no servidor.
+async function confirmDraft(userId, draftId) {
+  if (!isObjectId(draftId)) throw httpError(404, "Rascunho não encontrado, expirado ou já resolvido.");
+  const draft = await AssistantDraft.findOne({ _id: draftId, userId });
+  if (!draft) throw httpError(404, "Rascunho não encontrado, expirado ou já resolvido.");
+
+  if (draft.status === "confirmed") return { ...draft.result, already_confirmed: true };
+  if (draft.status === "confirming") {
+    if (Date.now() - draft.confirmingAt.getTime() < STALE_CONFIRM_MS) return waitForConfirmation(draft._id, userId);
+    await rollbackDraft(draft._id, "Confirmação anterior interrompida.", false);
+    throw httpError(409, "A confirmação anterior foi interrompida e desfeita; nada ficou gravado. Peça um novo rascunho.");
+  }
+  if (draft.status !== "pending") {
+    throw httpError(409, `Este rascunho foi ${STATUS_TEXT[draft.status] || "encerrado"} e não pode ser confirmado.`);
+  }
+  if (draft.expiresAt <= new Date()) throw httpError(404, "Rascunho expirado. Peça um novo.");
+  if (draft.removals.some((r) => !r.itemId)) {
+    throw httpError(409, "Este rascunho é de uma versão anterior e não pode ser confirmado. Peça um novo.");
   }
 
-  for (const [date, list] of removalsByDate) {
-    const entry = await DiaryEntry.findOne({ userId, date });
-    [...list]
-      .sort((a, b) => b.index - a.index)
-      .forEach((removal) => entry.items.splice(removal.index, 1));
-    entry.totals = calcTotals(entry.items);
-    await entry.save();
-  }
-
-  let entry = null;
-  const appliedDays = [];
-  const skippedDays = [];
   const itemsByDate = new Map();
   for (const item of draft.items) {
     const date = item.date || draft.date;
     itemsByDate.set(date, [...(itemsByDate.get(date) || []), item]);
   }
-  for (const [date, list] of [...itemsByDate].sort(([a], [b]) => a.localeCompare(b))) {
-    // Rascunho de dias vazios: o dia pode ter sido preenchido depois de proposto.
-    const current = await DiaryEntry.findOne({ userId, date }).lean();
-    if (draft.onlyEmptyDays && current?.items?.length) {
-      skippedDays.push({ date, existing_kcal: round1(calcTotals(current.items).kcal) });
-      continue;
+  const opDates = new Set([...draft.removals.map((r) => r.date), ...draft.updates.map((u) => u.date)]);
+  const affected = [...new Set([...itemsByDate.keys(), ...opDates])].sort();
+  const current = await loadEntriesWithIds(userId, affected);
+
+  // Dias com remoção/alteração: se mudaram desde a proposta, nada é gravado.
+  const conflicts = [];
+  for (const date of opDates) {
+    const items = current.get(date)?.items || [];
+    const base = draft.baseRevs.find((entry) => entry.date === date);
+    if (base && base.rev === dayRev(items)) continue;
+    const refs = [...draft.removals, ...draft.updates].filter((op) => op.date === date);
+    conflicts.push({
+      date,
+      reason: "day_changed",
+      current_kcal: round1(calcTotals(items).kcal),
+      items: refs.map((op) => ({
+        item_id: op.itemId,
+        label: op.label,
+        status: items.some((item) => item.iid === op.itemId) ? "present" : "missing",
+      })),
+    });
+  }
+  if (conflicts.length) throw conflictError(conflicts);
+
+  const snapshot = {
+    days: affected.map((date) => ({
+      date,
+      existed: Boolean(current.get(date)),
+      items: current.get(date)?.items || [],
+    })),
+  };
+  if (draft.weight) {
+    const existing = await WeightEntry.findOne({ userId, date: draft.weight.date }).lean();
+    snapshot.weight = { date: draft.weight.date, existed: Boolean(existing), kg: existing?.weightKg ?? null };
+  }
+
+  // Reivindica o rascunho (e guarda o snapshot) numa só escrita: só uma chamada passa daqui.
+  const claimed = await AssistantDraft.findOneAndUpdate(
+    { _id: draft._id, userId, status: "pending", expiresAt: { $gt: new Date() } },
+    { $set: { status: "confirming", confirmingAt: new Date(), snapshot, appliedDates: [] } },
+  );
+  if (!claimed) return confirmDraft(userId, draftId);
+
+  const written = [];
+  const skippedDays = [];
+  try {
+    for (const date of affected) {
+      const entry = current.get(date);
+      let items = (entry?.items || []).map((item) => ({ ...item }));
+      const list = itemsByDate.get(date) || [];
+      // Rascunho de dias vazios: o dia pode ter sido preenchido depois de proposto.
+      if (draft.onlyEmptyDays && !opDates.has(date) && items.length) {
+        skippedDays.push({ date, existing_kcal: round1(calcTotals(items).kcal) });
+        continue;
+      }
+      const removedIds = new Set(draft.removals.filter((r) => r.date === date).map((r) => r.itemId));
+      items = items.filter((item) => !removedIds.has(item.iid));
+      for (const update of draft.updates.filter((u) => u.date === date)) {
+        const target = items.find((item) => item.iid === update.itemId);
+        if (update.after.qty !== update.before.qty) {
+          Object.assign(target, {
+            qty: update.after.qty,
+            kcal: update.after.kcal,
+            protein_g: update.after.protein_g,
+            carbs_g: update.after.carbs_g,
+            fat_g: update.after.fat_g,
+          });
+        }
+        if (update.newMeal) target.meal = update.newMeal;
+      }
+      for (const item of list) {
+        items.push({
+          iid: newItemId(),
+          label: item.label,
+          qty: item.qty,
+          unit: item.unit,
+          meal: item.meal,
+          kcal: round2(item.kcal),
+          protein_g: round2(item.protein_g),
+          carbs_g: round2(item.carbs_g),
+          fat_g: round2(item.fat_g),
+          source: item.source || "ai",
+          estimated: item.estimated || undefined,
+        });
+      }
+      const totals = calcTotals(items);
+
+      // Marca o dia como "tocado" antes de gravar: se o processo morrer, o rollback o cobre.
+      await AssistantDraft.updateOne({ _id: draft._id }, { $addToSet: { appliedDates: date } });
+      if (entry) {
+        const result = await DiaryEntry.updateOne({ _id: entry._id, updatedAt: entry.updatedAt }, { $set: { items, totals } });
+        if (!result.matchedCount) {
+          throw conflictError([{ date, reason: "day_changed_during_confirm" }], "O dia mudou durante a confirmação. Nada foi gravado.");
+        }
+      } else {
+        try {
+          await DiaryEntry.create({ userId, date, items, totals });
+        } catch (error) {
+          if (error.code === 11000) {
+            throw conflictError([{ date, reason: "day_changed_during_confirm" }], "O dia mudou durante a confirmação. Nada foi gravado.");
+          }
+          throw error;
+        }
+      }
+      written.push({ date, items, totals, added: list.length, wasEmpty: !entry?.items?.length });
     }
-    const target = await DiaryEntry.findOneAndUpdate(
-      { userId, date },
-      { $setOnInsert: { userId, date } },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
-    );
-    const wasEmpty = target.items.length === 0;
-    for (const item of list) {
-      target.items.push({
-        label: item.label,
-        qty: item.qty,
-        unit: item.unit,
-        meal: item.meal,
-        kcal: round2(item.kcal),
-        protein_g: round2(item.protein_g),
-        carbs_g: round2(item.carbs_g),
-        fat_g: round2(item.fat_g),
-        source: item.source || "ai",
-        estimated: item.estimated || undefined,
-      });
+
+    if (draft.weight) {
+      await WeightEntry.findOneAndUpdate(
+        { userId, date: draft.weight.date },
+        { $set: { weightKg: draft.weight.kg } },
+        { upsert: true, setDefaultsOnInsert: true },
+      );
+    }
+  } catch (error) {
+    const isConflict = error.payload?.code === "conflict";
+    await rollbackDraft(draft._id, error.message, !isConflict);
+    if (isConflict) throw error;
+    console.error("Confirmação de rascunho falhou e foi revertida:", error);
+    throw httpError(500, "A gravação falhou e foi desfeita; nada ficou salvo. Tente confirmar de novo.");
+  }
+
+  const applied = written.find((day) => day.date === draft.date);
+  const dayTotals =
+    applied?.totals || calcTotals(current.get(draft.date)?.items || []);
+  const result = {
+    draft_id: String(draft._id),
+    date: draft.date,
+    ...(draft.onlyEmptyDays || written.length + skippedDays.length > 1
+      ? { days: written.filter((day) => day.added > 0 || opDates.has(day.date)).map((day) => ({ date: day.date, added: day.added, day_kcal: round1(day.totals.kcal) })), skipped_days: skippedDays }
+      : {}),
+    added: written.reduce((sum, day) => sum + day.added, 0),
+    removed: draft.removals.length,
+    updated: draft.updates.length,
+    weight_kg: draft.weight?.kg ?? null,
+    day_totals: macros(dayTotals),
+  };
+  await AssistantDraft.updateOne(
+    { _id: draft._id, status: "confirming" },
+    {
+      $set: {
+        status: "confirmed",
+        confirmedAt: new Date(),
+        expiresAt: new Date(Date.now() + AUDIT_TTL_MS),
+        appliedRevs: written.map((day) => ({ date: day.date, rev: dayRev(day.items) })),
+        result,
+      },
+      $unset: { confirmingAt: 1 },
+    },
+  );
+
+  // Eventos só depois de gravar tudo: rollback não deixa métrica falsa.
+  for (const day of written) {
+    for (const item of itemsByDate.get(day.date) || []) {
       track(null, "item_added", { userId, props: { source: "ai", meal: item.meal } });
     }
-    target.totals = calcTotals(target.items);
-    await target.save();
-    appliedDays.push({ date, added: list.length, day_kcal: round1(target.totals.kcal) });
-    if (date === draft.date) entry = target;
-
-    if (wasEmpty) {
+    if (day.wasEmpty && day.added > 0) {
       const days = await DiaryEntry.countDocuments({ userId, "items.0": { $exists: true } });
       if (days === 1) track(null, "first_item_added", { userId });
     }
   }
-
-  if (draft.weight) {
-    await WeightEntry.findOneAndUpdate(
-      { userId, date: draft.weight.date },
-      { $set: { weightKg: draft.weight.kg } },
-      { upsert: true, setDefaultsOnInsert: true },
-    );
-    track(null, "weight_logged", { userId });
-  }
+  if (draft.weight) track(null, "weight_logged", { userId });
 
   // Alimentos propostos por IA usados no rascunho: contagem para priorizar a revisão no /admin.
   const aiFoodIds = draft.items.map((item) => item.foodId).filter(Boolean);
   if (aiFoodIds.length) {
     void FoodItem.updateMany({ _id: { $in: aiFoodIds }, source: "ai_mcp" }, { $inc: { uses: 1 } }).catch(() => {});
   }
-
   track(null, "assistant_draft_confirmed", {
     userId,
     props: {
@@ -483,17 +743,65 @@ async function confirmDraft(userId, draftId) {
       items: draft.items.length,
       estimated: draft.items.filter((i) => i.estimated).length,
       removed: draft.removals.length,
+      updated: draft.updates.length,
     },
   });
 
-  const day = entry || (await DiaryEntry.findOne({ userId, date: draft.date }).lean());
+  return result;
+}
+
+// Desfaz um rascunho confirmado (o último, se draft_id não for informado), preservando o
+// registro. Recusa se os dias mudaram depois da confirmação, para não apagar registros novos.
+async function undoDraft(userId, draftId) {
+  if (draftId && !isObjectId(draftId)) throw httpError(404, "Rascunho não encontrado.");
+  const draft = draftId
+    ? await AssistantDraft.findOne({ _id: draftId, userId })
+    : await AssistantDraft.findOne({ userId, status: "confirmed" }).sort({ confirmedAt: -1 });
+  if (!draft) throw httpError(404, "Não há alteração confirmada para desfazer (o histórico guarda 7 dias).");
+  if (draft.status === "undone") return { undone: true, already_undone: true, draft_id: String(draft._id) };
+  if (draft.status !== "confirmed") throw httpError(409, "Só dá para desfazer um rascunho já confirmado.");
+
+  const current = await DiaryEntry.find({ userId, date: { $in: draft.appliedDates } }).lean();
+  const byDate = new Map(current.map((entry) => [entry.date, entry]));
+  const conflicts = [];
+  for (const date of draft.appliedDates) {
+    const rev = draft.appliedRevs.find((entry) => entry.date === date)?.rev;
+    const items = byDate.get(date)?.items || [];
+    if (rev !== dayRev(items)) {
+      conflicts.push({ date, reason: "day_changed_after_confirm", current_kcal: round1(calcTotals(items).kcal) });
+    }
+  }
+  if (conflicts.length) {
+    throw conflictError(
+      conflicts,
+      "O diário mudou depois dessa confirmação; para não apagar o que foi registrado depois, nada foi desfeito.",
+    );
+  }
+
+  const claimed = await AssistantDraft.findOneAndUpdate(
+    { _id: draft._id, userId, status: "confirmed" },
+    { $set: { status: "undone", undoneAt: new Date() } },
+  );
+  if (!claimed) throw httpError(409, "Este rascunho já foi desfeito.");
+
+  try {
+    await restoreDays(userId, draft.snapshot, draft.appliedDates);
+    if (draft.weight) await restoreWeight(userId, draft.snapshot, draft.weight.kg);
+  } catch (error) {
+    // Restaurar é idempotente: volta a "confirmado" para tentar de novo.
+    await AssistantDraft.updateOne({ _id: draft._id }, { $set: { status: "confirmed" }, $unset: { undoneAt: 1 } });
+    console.error("Desfazer rascunho falhou:", error);
+    throw httpError(500, "Não foi possível desfazer agora. Tente de novo.");
+  }
+
+  track(null, "assistant_draft_undone", { userId, props: { channel: draft.channel } });
   return {
-    date: draft.date,
-    ...(draft.onlyEmptyDays || itemsByDate.size > 1 ? { days: appliedDays, skipped_days: skippedDays } : {}),
-    added: appliedDays.reduce((sum, day) => sum + day.added, 0),
-    removed: draft.removals.length,
-    weight_kg: draft.weight?.kg ?? null,
-    day_totals: macros(day?.totals || { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }),
+    undone: true,
+    draft_id: String(draft._id),
+    restored_days: draft.appliedDates.map((date) => {
+      const day = draft.snapshot?.days?.find((entry) => entry.date === date);
+      return { date, day_kcal: round1(calcTotals(day?.items || []).kcal), items: day?.items?.length || 0 };
+    }),
   };
 }
 
@@ -511,6 +819,7 @@ module.exports = {
   createMultiDayDraft,
   createCopyDraft,
   confirmDraft,
+  undoDraft,
   discardDraft,
   summarizeDraft,
 };

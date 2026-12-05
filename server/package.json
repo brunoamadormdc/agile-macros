@@ -11,7 +11,8 @@
     "import-ibge-measures": "node src/scripts/importIbgeMeasures.js",
     "backfill-food-search": "node src/scripts/backfillFoodSearch.js",
     "eval-assistant": "node src/assistant/evals/run.js",
-    "build-eval-cases": "node src/assistant/evals/buildCases.js"
+    "build-eval-cases": "node src/assistant/evals/buildCases.js",
+    "test": "node --test src/tests/"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

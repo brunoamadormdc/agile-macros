@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 
 const ItemSchema = new mongoose.Schema(
   {
+    // Identificador persistente (preenchido pelo assistente/MCP; itens antigos ganham na primeira leitura).
+    iid: { type: String },
     label: { type: String, required: true },
     qty: { type: Number, required: true },
     unit: { type: String, required: true },

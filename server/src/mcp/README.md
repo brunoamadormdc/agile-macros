@@ -17,7 +17,7 @@ Claude / ChatGPT ──OAuth 2.1 (PKCE)──► /oauth/* ──► tela /connec
   Clientes públicos, PKCE S256 obrigatório, redirect_uri exata (https ou localhost).
   Tokens opacos em hash; refresh rotativo; revogação vale na hora.
 - **Limite técnico:** 60 chamadas por minuto por usuário em `/mcp`.
-- **Telemetria:** evento `mcp_call` (ferramenta, cliente, sucesso, ms), sem conteúdo do diário.
+- **Telemetria:** evento `mcp_call` (ferramenta, cliente, sucesso, ms, `cid`, `code`, `duplicate`), sem conteúdo do diário. Cada chamada tem um correlation id (`X-Request-Id` enviado pelo cliente ou gerado; volta no cabeçalho e em `request_id` nos erros) e uma linha de log JSON (`evt: mcp_call`).
 
 Configuração: `PUBLIC_API_URL` e `PUBLIC_APP_URL` (ver AGENTS.md). Conector a cadastrar:
 `<PUBLIC_API_URL>/mcp`.
@@ -106,3 +106,19 @@ tema `body_fat_photo` do `get_guide`. `get_body_fat_history` e `delete_body_fat`
 Rótulo por foto: o modelo do cliente lê a imagem e envia só os números (`propose_food`, por 100 g/ml,
 `basis=rotulo`); o servidor não recebe a foto nem chama modelo de visão. Refeições salvas (presets) existem
 na API mas a SPA não as usa, por isso não há ferramenta MCP para elas.
+
+### Rascunhos: lote, concorrência e desfazer
+
+- `create_draft` e `create_days_draft` aceitam no mesmo rascunho itens novos (`items`/`days`), `remove_items` e `update_items`
+  (nova `quantity` na mesma unidade, com calorias/macros escalados no servidor, e/ou nova `meal`), em várias datas, com o efeito por dia.
+- Os itens do diário têm id persistente (`iid`, exposto como `item_id` em `get_day`; itens antigos ganham um na primeira leitura).
+  Remoções e alterações seguem o id, não a posição; `index` ainda é aceito e convertido.
+- Estados: `pending → confirming → confirmed → undone`; `failed` (revertido), `discarded`, `superseded`. Pendentes expiram em 24 h;
+  confirmados ficam 7 dias (auditoria e desfazer).
+- `confirm_draft` é idempotente (repetir devolve o resultado original com `already_confirmed`; chamadas simultâneas gravam uma vez),
+  guarda um snapshot e, se a gravação falhar no meio, reverte os dias já gravados (sem transações do Mongo: cada dia é uma escrita
+  atômica com guarda de `updatedAt`, e o conjunto é compensado). Um `confirming` parado há mais de 60 s é revertido na próxima chamada.
+- Conflito: se um dia com remoção/alteração mudou desde a proposta, nada é gravado e a resposta traz `code: "conflict"`,
+  `conflicts[{date, reason, items[{item_id, label, status}]}]` e `next`.
+- `undo_draft` (último confirmado ou `draft_id`) restaura os dias e o peso do snapshot; recusa com `code: "conflict"` se o dia mudou depois.
+- Testes: `npm --prefix server test` (precisa de um mongod local descartável em `127.0.0.1:27018`; recusa outros hosts).

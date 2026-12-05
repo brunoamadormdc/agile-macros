@@ -6,6 +6,7 @@
 // Autenticação: access token OAuth (ver oauth.js).
 
 const express = require("express");
+const crypto = require("crypto");
 const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const env = require("../config/env");
@@ -31,7 +32,7 @@ Como trabalhar:
 - Lixo controlado: para "refeição/dia do lixo", chame plan_treat e REPASSE as perguntas que ele devolver (refeição ou dia inteiro, qual dia, tipo de dia, doce/salgado) antes de mostrar opções; se todos os próximos dias já estão preenchidos ele pergunta qual substituir. Para evento de última hora use plan_event_meal. Apresente o que cabe, a compensação por dia e as combinações; só crie rascunho (create_draft) depois que o usuário escolher uma opção, e só confirme depois da confirmação dele. Não dê conselho médico: o piso de calorias por dia é de segurança.
 - Começo e orientação: em uma conversa nova, ou se o usuário disser que está começando, não souber o que fazer ou pedir ajuda, chame get_guide (resumo da jornada, estado da conta e próxima ação); get_guide com topic=<tema> ou topic=all traz o passo a passo detalhado. Onboarding do zero: get_account → plan_target (repasse as perguntas ao usuário até status=ready; o objetivo vem nas palavras dele e plan_target SEMPRE pergunta se quer enviar uma foto para estimar a gordura corporal, que é opcional: se aceitar, siga get_guide topic=body_fat_photo e registre com log_body_fat; a foto fica só na conversa) → mostre os ritmos → set_target sem confirm (prévia) → só com o "sim" explícito set_target com confirm=true. Peso: log_weight, get_weight_history, set_weight_goal. Menores de 18 anos e IMC muito baixo são bloqueados pelas ferramentas: não contorne.
 - Repetir e produtos: "o de sempre", "copia ontem", "repete o almoço" → copy_days (rascunho; com replace=true o que sai aparece no rascunho) ou recent_foods. Produto embalado: lookup_barcode com o número do código de barras; se não achar, leia o rótulo da foto e use propose_food (valores por 100 g/ml, com barcode e basis=rotulo). Fotos de rótulo e código ficam só na conversa. get_guide topic=repeat_meals / barcode_and_label detalha.
-- Para corrigir algo já registrado, use get_day e crie um rascunho com remove_items (índices de get_day) e o item corrigido.
+- Para corrigir algo já registrado, use get_day (cada item traz item_id) e crie UM rascunho: update_items muda a quantidade ou a refeição de um item sem removê-lo (os valores escalam no servidor), remove_items remove, e items adiciona; create_days_draft faz o mesmo em várias datas de uma vez. Mostre o efeito por dia e só confirme depois do "sim". Se confirm_draft devolver code=conflict, o diário mudou: releia get_day nas datas indicadas e refaça o rascunho. Confirmar duas vezes é seguro (devolve o resultado original). Se o usuário pedir para desfazer uma alteração confirmada, use undo_draft.
 - Não dê conselho médico.`;
 
 const TODAY_TOOL = {
@@ -43,7 +44,7 @@ const TODAY_TOOL = {
 const OVERRIDES = {
   create_draft: {
     description:
-      "Cria um RASCUNHO de registro: NÃO grava no diário. Cada item vem do banco (food_id + quantity + unit, onde unit é g, ml ou uma medida de search_food) ou é uma estimativa (label + quantity + unit + kcal + macros totais do item) quando nada no banco serve. remove_items remove itens já registrados (índices de get_day); weight_kg registra o peso do dia. Devolve os valores calculados pelo servidor, que você deve mostrar ao usuário antes de pedir confirmação.",
+      "Cria um RASCUNHO de registro: NÃO grava no diário. Cada item novo vem do banco (food_id + quantity + unit, onde unit é g, ml ou uma medida de search_food) ou é uma estimativa (label + quantity + unit + kcal + macros totais do item) quando nada no banco serve. No mesmo rascunho: remove_items remove e update_items altera quantidade/refeição de itens já registrados (item_id de get_day); weight_kg registra o peso do dia. Devolve os valores calculados pelo servidor, que você deve mostrar ao usuário antes de pedir confirmação.",
   },
   confirm_draft: {
     description:
@@ -84,6 +85,7 @@ const HELP = {
   create_draft: { summary: "Monta um rascunho de registro (refeições, correções e peso). Não grava no diário.", example: "Registra no café da manhã 2 pães franceses e 2 ovos cozidos." },
   confirm_draft: { summary: "Aplica um rascunho ao diário, só depois da sua confirmação explícita.", example: "Pode confirmar." },
   discard_draft: { summary: "Descarta um rascunho pendente.", example: "Descarta esse rascunho." },
+  undo_draft: { summary: "Desfaz a última alteração confirmada (o diário volta ao que era, se nada mudou depois).", example: "Desfaz o que acabei de registrar." },
 };
 
 const LIST_TOOLS_TOOL = {
@@ -124,6 +126,7 @@ const ANNOTATIONS = {
   create_draft: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   confirm_draft: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
   discard_draft: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  undo_draft: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
 };
 
 const tools = [...definitions, TODAY_TOOL, LIST_TOOLS_TOOL].map((tool) => ({
@@ -161,7 +164,7 @@ function today() {
 const rpcError = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 const rpcResult = (id, result) => ({ jsonrpc: "2.0", id, result });
 
-async function runTool(name, args, grant) {
+async function runTool(name, args, grant, cid) {
   const started = Date.now();
   let result;
   let ok = true;
@@ -174,20 +177,25 @@ async function runTool(name, args, grant) {
           : await callTool(name, args, { userId: grant.userId, channel: "mcp" });
     ok = !result?.error;
   } catch (error) {
-    console.error("MCP tool failed:", name, error);
+    console.error(JSON.stringify({ evt: "mcp_tool_error", cid, tool: name, message: error.message }));
     result = { error: "Falha interna ao executar a ferramenta. Tente de novo." };
     ok = false;
   }
-  // Sem conteúdo do diário: só qual ferramenta, quem chamou e quanto demorou.
+  const ms = Date.now() - started;
+  const duplicate = Boolean(result?.already_confirmed || result?.already_undone);
+  // Log estruturado sem conteúdo do diário nem dados pessoais: ferramenta, cliente, resultado e tempo.
+  console.log(JSON.stringify({ evt: "mcp_call", cid, tool: name, client: grant.clientId, ok, code: result?.code, ms, duplicate }));
   void Event.create({
     name: "mcp_call",
     userId: grant.userId,
-    props: { tool: name, clientId: grant.clientId, ok, ms: Date.now() - started },
+    props: { tool: name, clientId: grant.clientId, ok, ms, cid, ...(result?.code ? { code: result.code } : {}), ...(duplicate ? { duplicate } : {}) },
   }).catch(() => {});
+  // A LLM e quem investiga usam o mesmo request_id para achar a chamada no log.
+  if (!ok) result = { ...result, request_id: cid };
   return { content: [{ type: "text", text: JSON.stringify(result) }], isError: !ok };
 }
 
-async function handleMessage(message, grant) {
+async function handleMessage(message, grant, cid) {
   if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
     return rpcError(message?.id, -32600, "Requisição JSON-RPC inválida.");
   }
@@ -214,7 +222,7 @@ async function handleMessage(message, grant) {
       if (typeof name !== "string" || !toolNames.has(name)) {
         return rpcError(id, -32602, `Ferramenta desconhecida: ${name}`);
       }
-      return rpcResult(id, await runTool(name, params.arguments || {}, grant));
+      return rpcResult(id, await runTool(name, params.arguments || {}, grant, cid));
     }
     default:
       return rpcError(id, -32601, `Método não suportado: ${method}`);
@@ -265,12 +273,16 @@ router.delete("/mcp", mcpCors, (req, res) => res.status(405).set("Allow", "POST"
 router.post("/mcp", mcpCors, requireGrant, limiter, express.json({ limit: "200kb" }), async (req, res, next) => {
   try {
     const body = req.body;
+    // Correlation id: o do cliente (se vier e for sensato) ou um novo; volta no cabeçalho.
+    const sent = String(req.headers["x-request-id"] || "");
+    const cid = /^[\w.-]{6,64}$/.test(sent) ? sent : crypto.randomBytes(6).toString("hex");
+    res.set("X-Request-Id", cid);
     if (Array.isArray(body)) {
       if (!body.length || body.length > 20) return res.status(400).json(rpcError(null, -32600, "Lote inválido."));
-      const responses = (await Promise.all(body.map((message) => handleMessage(message, req.grant)))).filter(Boolean);
+      const responses = (await Promise.all(body.map((message) => handleMessage(message, req.grant, cid)))).filter(Boolean);
       return responses.length ? res.json(responses) : res.status(202).end();
     }
-    const response = await handleMessage(body, req.grant);
+    const response = await handleMessage(body, req.grant, cid);
     return response ? res.json(response) : res.status(202).end();
   } catch (error) {
     return next(error);
