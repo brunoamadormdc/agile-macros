@@ -155,6 +155,60 @@
       </div>
 
       <section class="card">
+        <h3>Alimentos propostos pela IA (MCP)</h3>
+        <p class="muted small">
+          Entram na base com selo assim que passam na checagem de macros. Aprove para remover o selo ou rejeite para tirar da busca.
+        </p>
+        <div class="cand-tabs">
+          <button v-for="tab in candidateTabs" :key="tab.id" type="button" class="btn ghost small" :class="{ active: candidateStatus === tab.id }" @click="candidateStatus = tab.id">
+            {{ tab.label }} ({{ candidates.counts[tab.id] || 0 }})
+          </button>
+        </div>
+        <p v-if="!candidates.foods.length" class="muted">Nada nesta lista.</p>
+        <div v-else class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Alimento</th><th class="num">kcal</th><th class="num">P</th><th class="num">C</th><th class="num">G</th><th>Medidas</th><th>Origem</th><th class="num">Usos</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="food in candidates.foods" :key="food.id">
+                <td>{{ food.name }}<span v-if="food.brand" class="muted"> · {{ food.brand }}</span> <small class="muted">/100 {{ food.unit }}</small></td>
+                <td class="num">{{ food.kcal }}</td>
+                <td class="num">{{ food.protein_g }}</td>
+                <td class="num">{{ food.carbs_g }}</td>
+                <td class="num">{{ food.fat_g }}</td>
+                <td>{{ food.measures.map((m) => `${m.label} ${m.amount} g`).join(", ") }}</td>
+                <td>{{ food.basis || "-" }}</td>
+                <td class="num">{{ food.uses }}</td>
+                <td class="actions">
+                  <button v-if="food.review !== 'approved'" type="button" class="btn small" @click="decide(food, 'approve')">Aprovar</button>
+                  <button v-if="food.review !== 'rejected'" type="button" class="btn ghost small" @click="decide(food, 'reject')">Rejeitar</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>Buscas sem resultado no MCP ({{ days }} dias)</h3>
+        <p v-if="!missing.length" class="muted">Nenhuma busca sem resultado no período.</p>
+        <div v-else class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Termo buscado</th><th class="num">Buscas</th><th class="num">Pessoas</th><th>Última</th></tr></thead>
+            <tbody>
+              <tr v-for="row in missing" :key="row.query">
+                <td>{{ row.query }}</td>
+                <td class="num">{{ row.searches }}</td>
+                <td class="num">{{ row.users }}</td>
+                <td>{{ formatDate(row.last) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
         <h3>Usuários (100 mais recentes)</h3>
         <div class="table-wrap">
           <table class="table">
@@ -205,6 +259,29 @@ const mealLabels = {
   other: "Outro",
 };
 
+const candidateTabs = [
+  { id: "pending", label: "Pendentes" },
+  { id: "approved", label: "Aprovados" },
+  { id: "rejected", label: "Rejeitados" },
+];
+const candidateStatus = ref("pending");
+const candidates = ref({ counts: {}, foods: [] });
+const missing = ref([]);
+
+async function loadCandidates() {
+  try {
+    const res = await api.get("/api/admin/food-candidates", { params: { status: candidateStatus.value } });
+    candidates.value = res.data;
+  } catch {
+    // seção opcional: o painel segue sem ela
+  }
+}
+
+async function decide(food, action) {
+  await api.post(`/api/admin/food-candidates/${food.id}`, { action });
+  await loadCandidates();
+}
+
 async function load() {
   loading.value = true;
   error.value = "";
@@ -213,6 +290,8 @@ async function load() {
       params: { days: days.value, excludeAdmins: !includeAdmins.value },
     });
     data.value = res.data;
+    api.get("/api/admin/missing-foods", { params: { days: days.value } }).then((r) => { missing.value = r.data.queries; }).catch(() => {});
+    loadCandidates();
   } catch (err) {
     error.value = err?.response?.data?.error?.message || "Erro ao carregar o painel";
   } finally {
@@ -222,6 +301,7 @@ async function load() {
 
 onMounted(load);
 watch([days, includeAdmins], load);
+watch(candidateStatus, loadCandidates);
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" });
 function formatDate(value) {
@@ -524,5 +604,28 @@ const trackingNotice = computed(() => {
   border-radius: var(--radius-full);
   background: var(--color-primary-light);
   font-size: 0.7rem;
+}
+
+.cand-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.cand-tabs .btn {
+  width: auto;
+  min-height: 0;
+}
+
+.cand-tabs .btn.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+td.actions {
+  display: flex;
+  gap: 0.375rem;
+  white-space: nowrap;
 }
 </style>

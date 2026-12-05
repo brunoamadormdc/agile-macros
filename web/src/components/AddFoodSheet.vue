@@ -73,7 +73,10 @@
                     <li v-for="food in results" :key="food.key" class="food-row">
                       <button type="button" class="food-main" @click="pick(food)">
                         <span class="food-name">{{ food.name }}</span>
-                        <span class="food-sub">{{ formatNumber(food.kcal) }} kcal / 100 {{ food.unit }}</span>
+                        <span class="food-sub">
+                          {{ formatNumber(food.kcal) }} kcal / 100 {{ food.unit }}
+                          <span v-if="isAiEstimate(food)" class="ai-badge" title="Valores propostos por IA, ainda em revisão">estimado pela IA</span>
+                        </span>
                       </button>
                     </li>
                   </ul>
@@ -300,12 +303,16 @@ function fromRecent(item) {
 
 // A marca entra no nome (ex.: "Iogurte Natural Itambé") quando ainda não consta,
 // para o item ficar identificável no diário.
+// Alimento proposto pela IA (MCP) ainda sem revisão: valores aproximados.
+const isAiEstimate = (food) => food.source === 'ai_mcp' && food.review !== 'approved';
+
 function fromCatalog(item) {
   const hasBrand = item.brand && !item.name.toLowerCase().includes(item.brand.toLowerCase());
   return {
     key: `catalog:${item._id}`,
     name: hasBrand ? `${item.name} ${item.brand}` : item.name,
     source: item.source,
+    review: item.review,
     measures: item.measures,
     baseQty: 100,
     unit: item.unit || 'g',
@@ -836,6 +843,16 @@ onBeforeUnmount(() => {
 .food-sub {
   color: var(--color-text-muted);
   font-size: 0.8rem;
+}
+
+.ai-badge {
+  margin-left: 0.375rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .quick-add {
