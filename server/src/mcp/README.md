@@ -70,3 +70,17 @@ Dia do lixo: dentro da média = até +15% da meta do dia; dia grande = 3 tamanho
 teto de 4.500 kcal. Refeição: níveis fixos de ≈700, ≈1.000 e ≈1.500 kcal. Sugestões saem de
 `assistant/treatCatalog.js` (comidas prazerosas resolvidas no banco, com sanidade de calorias).
 Só no MCP: não estão em `AGENT_TOOLS`.
+
+### Onboarding, meta, peso e guia
+
+| Ferramenta | Faz |
+|---|---|
+| `get_guide` | Orientação passo a passo conforme o estado da conta (sem meta, sem registros, sem peso...). Sem argumentos: jornada, regras de conversa, índice de temas, mapa de ferramentas e próxima ação. `topic=<tema>` ou `all`: passo a passo detalhado. |
+| `get_account` | Plano, onboarding, meta, perfil, peso, dias registrados na semana, o que falta e links. |
+| `plan_target` | Calculadora em etapas (needs_input até `ready`), 3 ritmos ou manutenção, kcal/dia, kcal/semana, macros e variação estimada. Bloqueia menores de 18 anos e perda de peso com IMC < 18,5. Não grava. |
+| `set_target` | Prévia sem `confirm`; grava com `confirm: true`. Por perfil (recalculado no servidor) ou manual (`weekly_kcal`/`daily_macros`). Piso de segurança 1.200/1.500 kcal/dia. Conclui o onboarding. |
+| `log_weight`, `get_weight_history`, `delete_weight`, `set_weight_goal` | Peso e peso-meta (a meta recusa IMC < 18,5). |
+
+A conta é criada no navegador (`/connect` leva ao cadastro e volta ao fluxo do conector);
+pagamento, recuperação de senha e revogação de conexões também ficam na SPA.
+O cálculo vive em `utils/targetPlan.js` (espelho de `web/src/utils/tdee.js`).

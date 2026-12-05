@@ -29,6 +29,7 @@ Como trabalhar:
 - Se o usuário perguntar o que você consegue fazer, use list_tools.
 - Registrar em outra data ou em vários dias: create_draft aceita qualquer data (um dia); create_days_draft lança itens em vários dias; fill_empty_days completa os dias vazios da semana com os mesmos alimentos (dias já registrados não mudam). Esclareça com o usuário quais dias (passados, hoje, futuros) antes de criar. Mostre o rascunho por dia e o efeito na semana, e só então peça confirmação.
 - Lixo controlado: para "refeição/dia do lixo", chame plan_treat e REPASSE as perguntas que ele devolver (refeição ou dia inteiro, qual dia, tipo de dia, doce/salgado) antes de mostrar opções; se todos os próximos dias já estão preenchidos ele pergunta qual substituir. Para evento de última hora use plan_event_meal. Apresente o que cabe, a compensação por dia e as combinações; só crie rascunho (create_draft) depois que o usuário escolher uma opção, e só confirme depois da confirmação dele. Não dê conselho médico: o piso de calorias por dia é de segurança.
+- Começo e orientação: em uma conversa nova, ou se o usuário disser que está começando, não souber o que fazer ou pedir ajuda, chame get_guide (resumo da jornada, estado da conta e próxima ação); get_guide com topic=<tema> ou topic=all traz o passo a passo detalhado. Onboarding do zero: get_account → plan_target (repasse as perguntas ao usuário até status=ready) → mostre os ritmos → set_target sem confirm (prévia) → só com o "sim" explícito set_target com confirm=true. Peso: log_weight, get_weight_history, set_weight_goal. Menores de 18 anos e IMC muito baixo são bloqueados pelas ferramentas: não contorne.
 - Para corrigir algo já registrado, use get_day e crie um rascunho com remove_items (índices de get_day) e o item corrigido.
 - Não dê conselho médico.`;
 
@@ -59,6 +60,14 @@ const HELP = {
   get_week_balance: { summary: "Saldo da semana: meta semanal, consumido, meta do dia compensada, consumo por dia e peso.", example: "Como está meu saldo da semana?" },
   create_days_draft: { summary: "Monta um rascunho com itens em vários dias de uma vez (passados ou futuros), opcionalmente só nos dias vazios.", example: "Registra para segunda, terça e quarta: café com 2 ovos e pão, almoço com arroz, feijão e frango." },
   fill_empty_days: { summary: "Completa os dias da semana que estão sem registro com os alimentos que você indicar (dias já preenchidos não mudam) e mostra o efeito na semana.", example: "Completa os dias vazios dessa semana com o meu café padrão e o almoço padrão." },
+  get_guide: { summary: "Guia passo a passo do que fazer agora, conforme o estado da sua conta (começar do zero, primeiro registro, semana, peso, lixo).", example: "Estou começando no MacroWeek, por onde eu começo?" },
+  get_account: { summary: "Mostra o estado da sua conta: plano, meta semanal, perfil, peso e o que falta configurar.", example: "Como está a minha conta no MacroWeek?" },
+  plan_target: { summary: "Calcula a meta de calorias e macros a partir do seu perfil (sexo, idade, peso, altura, atividade, objetivo) e mostra os ritmos possíveis. Não grava.", example: "Quero calcular minha meta para perder peso." },
+  set_target: { summary: "Salva a meta semanal (calculada ou manual), só depois da sua confirmação, e conclui o onboarding.", example: "Pode salvar essa meta." },
+  log_weight: { summary: "Registra o seu peso de um dia e mostra a variação e quanto falta para o peso-meta.", example: "Hoje pesei 68,4 kg." },
+  get_weight_history: { summary: "Histórico de peso, variação em 7 e 30 dias e peso-meta.", example: "Como está a evolução do meu peso?" },
+  delete_weight: { summary: "Remove o registro de peso de uma data.", example: "Apaga o peso de ontem, errei." },
+  set_weight_goal: { summary: "Define (ou remove) o seu peso-meta.", example: "Quero chegar a 62 kg." },
   plan_treat: { summary: "Planeja uma refeição ou um dia do lixo sem sair da meta da semana: pergunta o que você quer, mostra quanto cabe, a compensação nos outros dias e sugere comidas com porções.", example: "Quero uma refeição do lixo nessa semana sem estourar a meta." },
   plan_event_meal: { summary: "Para um evento de última hora: quanto dá para comer, o que sobra para o resto do dia e como compensar até voltar à média da semana.", example: "Surgiu um almoço de última hora hoje; como encaixo isso na semana?" },
   propose_food: { summary: "Cadastra na base um alimento que não foi encontrado (macros por 100 g e medidas caseiras), com selo de estimativa da IA.", example: "Não achei 'pão de queijo congelado'; cadastra para mim e registra 3 unidades." },
@@ -81,6 +90,14 @@ const ANNOTATIONS = {
   get_week_stats: { readOnlyHint: true },
   create_days_draft: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   fill_empty_days: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  get_guide: { readOnlyHint: true },
+  get_account: { readOnlyHint: true },
+  plan_target: { readOnlyHint: true },
+  set_target: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+  log_weight: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  get_weight_history: { readOnlyHint: true },
+  delete_weight: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+  set_weight_goal: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   plan_treat: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   plan_event_meal: { readOnlyHint: true },
   propose_food: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },

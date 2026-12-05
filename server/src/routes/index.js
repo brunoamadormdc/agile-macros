@@ -38,6 +38,7 @@ const {
 const { assertLabelRequest, readFoodLabel } = require("../utils/foodLabel");
 const Event = require("../models/Event");
 const { getOnboardingSummary, getOnboardingState } = require("../utils/onboarding");
+const { buildTargetFields } = require("../utils/targets");
 const { seedPresetsIfEmpty } = require("../utils/seed");
 const { sendEmail } = require("../utils/mailer");
 const crypto = require("crypto");
@@ -1221,37 +1222,7 @@ router.post("/targets/weekly", requireAuth, async (req, res, next) => {
       "Invalid payload",
     );
     const strategy = payload.strategy || "fixed_kcal";
-
-    let weeklyTargetKcal = 0;
-    let weeklyTargetProtein_g = 0;
-    let weeklyTargetCarbs_g = 0;
-    let weeklyTargetFat_g = 0;
-
-    if (strategy === "fixed_kcal") {
-      weeklyTargetKcal = round2(payload.kcal || 0);
-    } else {
-      // Calculate from daily macros
-      const p = payload.macros?.protein_g || 0;
-      const c = payload.macros?.carbs_g || 0;
-      const f = payload.macros?.fat_g || 0;
-
-      const dailyKcal = p * 4 + c * 4 + f * 9;
-      weeklyTargetKcal = round2(dailyKcal * 7);
-
-      // Store WEEKLY macros for consistency
-      weeklyTargetProtein_g = round2(p * 7);
-      weeklyTargetCarbs_g = round2(c * 7);
-      weeklyTargetFat_g = round2(f * 7);
-    }
-
-    const update = {
-      userId: req.user.id,
-      targetStrategy: strategy,
-      weeklyTargetKcal,
-      weeklyTargetProtein_g,
-      weeklyTargetCarbs_g,
-      weeklyTargetFat_g,
-    };
+    const update = { userId: req.user.id, ...buildTargetFields(payload) };
     // Sem perfil (meta ajustada à mão) o perfil anterior é mantido.
     if (payload.profile) update.profile = payload.profile;
 

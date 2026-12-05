@@ -76,6 +76,14 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
    `/connections`. O consentimento acontece na SPA (`/connect`). Metadados em
    `/.well-known/*`; `mcp/` e `/oauth` ficam montados antes do CORS restrito e
    do `xss-clean` em `app.js`. Se adicionar ferramenta, ela vale também para o MCP.
+   Onboarding pelo MCP (`assistant/account.js`, `assistant/guide.js`): `get_account`,
+   `plan_target` (cálculo da calculadora, espelho de `web/src/utils/tdee.js` em
+   `utils/targetPlan.js`; mantenha as duas em sincronia), `set_target` (só grava com
+   `confirm: true`; recusa meta abaixo do piso de segurança, menores de 18 anos e
+   perda de peso com IMC < 18,5), peso (`log_weight`, `get_weight_history`,
+   `delete_weight`, `set_weight_goal`) e `get_guide` (orientação passo a passo,
+   dinâmica pelo estado da conta). Ao criar ferramenta MCP, atualize os tópicos de
+   `guide.js`. Cadastro/login, pagamento e conexões continuam só na SPA.
    Alimento ausente da base: o modelo do cliente chama `propose_food` (macros por
    100 g + medidas caseiras + origem); o servidor valida (`checkMacros`, nome sem
    dado pessoal, sem duplicata, 100/dia por usuário) e cria um `FoodItem`

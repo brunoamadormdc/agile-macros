@@ -14,6 +14,8 @@ const { cleanName, cleanBrand } = require("../utils/openFoodFacts");
 const { ToolError, MEALS, createDraft, createMultiDayDraft, confirmDraft, discardDraft } = require("./drafts");
 const { loadWeek, weekStats, weekProjection, weekPlans, macroTotals } = require("./weekPlan");
 const { planTreat, planEventMeal } = require("./treatPlan");
+const account = require("./account");
+const guide = require("./guide");
 
 const round1 = (value) => Math.round(value * 10) / 10;
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -689,6 +691,10 @@ const handlers = {
 
 // Executa uma ferramenta. Erros do modelo viram `{ error }` para ele corrigir;
 // os demais (falha de banco etc.) sobem.
+// Conta, onboarding, meta, peso e guia: só no MCP (fora de AGENT_TOOLS).
+definitions.push(...account.definitions, ...guide.definitions);
+Object.assign(handlers, account.handlers, guide.handlers);
+
 async function callTool(name, args, ctx) {
   const handler = handlers[name];
   if (!handler) return { error: `Ferramenta desconhecida: ${name}` };
