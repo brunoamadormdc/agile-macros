@@ -1,0 +1,3163 @@
+{
+ "model": "mimo-v2.6-flash",
+ "summary": {
+  "cases": 112,
+  "drafted_pct": 97.3,
+  "unneeded_question_pct": 0,
+  "asked_when_vague_pct": 93.3,
+  "kcal_error_pct_mean": 3.9577981651376155,
+  "kcal_error_pct_median": 0,
+  "within_15pct": 92,
+  "protein_error_g_mean": 0.38041237113402054,
+  "estimated_items_pct": 0,
+  "turns_mean": 1.2410714285714286,
+  "tool_calls_mean": 3.7589285714285716,
+  "latency_ms_mean": 31081,
+  "prompt_tokens_mean": 19431,
+  "cost_usd_per_case": 0.00082,
+  "cost_usd_total": 0.0919
+ },
+ "results": [
+  {
+   "id": "ambiguous-061",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 158,
+   "kcalDrafted": 158,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 16197,
+   "completionTokens": 606,
+   "costUsd": 0.000558,
+   "toolCalls": 3,
+   "latencyMs": 18413,
+   "transcript": [
+    {
+     "user": "No café da manhã comi granola e mel.",
+     "assistant": "1) Quanto de granola (em gramas ou medida caseira, ex.: xícara)? 2) Quanto de mel (em colheres)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 3 colheres de sopa de granola e 1 colher de sopa de mel.",
+     "assistant": "Montei o rascunho do seu café de hoje:\n• Granola, 3 colheres de sopa (30 g) — 116 kcal\n• Mel, 1 colher de sopa (15 g) — 42 kcal\nTotal: 158 kcal | 2,9 g proteína | 33 g carboidratos | 1,9 g gordura\n\nConfirme ou corrija os itens para gravar no diário.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-062",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 70,
+   "kcalDrafted": 113,
+   "kcalErrorPct": 61.2,
+   "proteinErrorG": 2.5,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 25974,
+   "completionTokens": 1821,
+   "costUsd": 0.001161,
+   "toolCalls": 4,
+   "latencyMs": 55487,
+   "transcript": [
+    {
+     "user": "No almoço comi tomate e feijão.",
+     "assistant": "Para montar o rascunho do almoço, preciso das quantidades:\n1. Quantas unidades de tomate (ou fatias)?\n2. Quanto de feijão? (ex.: 1 prato raso, 2 conchas)",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 tomates e 1 colher de servir de feijão preto cozido.",
+     "assistant": "Anotei o rascunho do almoço de hoje:\n• 2 tomates (200 g) — 36 kcal\n• 1 colher de servir de feijão preto cozido (considerei 100 g) — 77 kcal\nTotal: 113 kcal | 6,2 g proteína | 21,8 g carboidratos | 0,9 g gordura\n\nConfirme ou corrija o que estiver errado.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-063",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 248,
+   "kcalDrafted": 248,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 26202,
+   "completionTokens": 796,
+   "costUsd": 0.000792,
+   "toolCalls": 4,
+   "latencyMs": 27692,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi mel, melancia e mamão.",
+     "assistant": "Faltam as quantidades dos três itens do lanche:\n\n1. **Mel:** quantas colheres (de sopa ou de servir)?\n2. **Melancia:** quantas fatias ou pedaços?\n3. **Mamão:** quantas fatias, pedaços ou unidades?",
+     "asked": true
+    },
+    {
+     "user": "Foram 1 colher de sopa de mel, 1 fatia de melancia e 2 fatias de mamão.",
+     "assistant": "Montei o rascunho do lanche da tarde de hoje:\n\n- Mel, 1 colher de sopa (15 g) — 42 kcal\n- Melancia, 1 fatia (200 g) — 60 kcal\n- Mamão, 2 fatias (340 g) — 146 kcal\n\n**Total: 248 kcal** (2,9 g de proteína, 62,7 g de carboidratos, 1,2 g de gordura)\n\nConfirme o rascunho ou corrija se algo estiver errado.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-064",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 191,
+   "kcalDrafted": 193,
+   "kcalErrorPct": 0.7,
+   "proteinErrorG": 0.2,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 27346,
+   "completionTokens": 2338,
+   "costUsd": 0.001419,
+   "toolCalls": 4,
+   "latencyMs": 61753,
+   "transcript": [
+    {
+     "user": "No jantar comi azeite e batata.",
+     "assistant": "Para montar o rascunho do jantar, preciso de três informações:\n\n1. Quantidade de azeite (ex.: 1 colher de sopa)?\n2. Quanta batata (ex.: 1 unidade, quantos pratos)?\n3. Como a batata foi preparada (cozida, assada ou frita)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 1 colher de sopa de azeite e 1 batata cozida.",
+     "assistant": "Montei o rascunho do jantar de hoje:\n\n• 1 colher de sopa de azeite — 71 kcal (8 g)\n• 1 batata cozida — 121,8 kcal (considerei 1 batata média de 140 g)\n\nTotal: 192,8 kcal | 2,6 g proteína | 28,2 g carboidrato | 8,2 g gordura\n\nConfirme ou corrija o que anotei.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-065",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 504,
+   "kcalDrafted": 504,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 29867,
+   "completionTokens": 1304,
+   "costUsd": 0.00114,
+   "toolCalls": 5,
+   "latencyMs": 42970,
+   "transcript": [
+    {
+     "user": "No café da manhã comi ovo, abacate e cuscuz.",
+     "assistant": "Para montar o café da manhã, me responde:\n\n1. Quantos ovos?\n2. Ovo cozido ou frito?\n3. Quanto abacate (fatias, pedaços ou unidade)?\n4. Quantas fatias/porções de cuscuz?",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 ovos fritos, 1 fatia de abacate e 1 fatia de cuscuz.",
+     "assistant": "Montei um rascunho do seu café da manhã (hoje, 14/01):\n\n• 2 ovos fritos (unidade de 50 g) — 223 kcal\n• 1 fatia de abacate (90 g) — 108 kcal\n• 1 fatia de cuscuz (135 g) — 173 kcal\n\n**Total: 504 kcal | 21,6 g proteína | 43,9 g carboidratos | 27 g gordura**\n\nConfira e confirme ou corrija os cartões.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-066",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 558,
+   "kcalDrafted": 519,
+   "kcalErrorPct": 7,
+   "proteinErrorG": 0.5,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 25401,
+   "completionTokens": 1339,
+   "costUsd": 0.000981,
+   "toolCalls": 4,
+   "latencyMs": 35311,
+   "transcript": [
+    {
+     "user": "No almoço comi lentilha e arroz.",
+     "assistant": "Anotei o almoço de hoje (lentilha + arroz). Só preciso das quantidades:\n1. Lentilha: quanto? (ex.: 1 concha, 1 prato raso)\n2. Arroz: quanto? (ex.: 1 concha, 200 g)",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 conchas de lentilha e 2 colheres de servir de arroz.",
+     "assistant": "Montei um rascunho do seu almoço de hoje:\n• Lentilha: 2 conchas (320 g) — 436 kcal\n• Arroz branco: 2 colheres de servir (64 g) — 83 kcal\nTotal: 519 kcal | 31 g proteína | 82 g carboidratos | 9 g gordura\n\nConsiderei a concha de 160 g e a colher de servir de 32 g. Confira e corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-067",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 242,
+   "kcalDrafted": 242,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 54989,
+   "completionTokens": 2522,
+   "costUsd": 0.001758,
+   "toolCalls": 6,
+   "latencyMs": 76792,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi café com leite e granola.",
+     "assistant": "Faltam as quantidades para montar o rascunho:\n\n1. **Café com leite:** quantos copos? (ex.: 1 copo americano de 150 ml, 1 copo de 240 ml)\n2. **Granola:** quantas colheres? (de sopa = 10 g, de servir = 20 g)",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 xícaras de café com leite e 3 colheres de sopa de granola.",
+     "assistant": "Montei um rascunho para o lanche de hoje (14/01):\n\n• Café com leite: 2 xícaras de chá (400 ml) — 126 kcal\n• Granola: 3 colheres de sopa (30 g) — 116 kcal\n• Total do lanche: 242 kcal | 9,7 g proteína | 32,4 g carboidratos | 8,6 g gordura\n\nConfirme ou corrija os itens no cartão do rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-068",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 381,
+   "kcalDrafted": 381,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 27228,
+   "completionTokens": 1296,
+   "costUsd": 0.000996,
+   "toolCalls": 4,
+   "latencyMs": 41054,
+   "transcript": [
+    {
+     "user": "No jantar comi lentilha, azeite e brócolis.",
+     "assistant": "Faltam as quantidades dos três itens do jantar:\n\n1. Quantas porções de **lentilha** (ex.: 1 prato raso, 1 concha, 2 colheres de servir)?\n2. Quanto de **azeite** (ex.: 1 colher de sopa, 1 colher de chá)?\n3. Quanto de **brócolis** (ex.: 1 unidade, 1 concha, 2 colheres de servir)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 1 concha de lentilha, 2 colheres de sopa de azeite e 3 colheres de servir de brócolis cozido.",
+     "assistant": "Montei o rascunho do jantar de hoje:\n\n- 1 concha de lentilha — 218 kcal (14,4 P / 32,2 C / 4,3 G)\n- 2 colheres de sopa de azeite de oliva — 142 kcal (16,1 G)\n- 3 colheres de servir de brócolis cozido — 21 kcal\n\nTotal: 381 kcal · 15,9 g proteína · 36,5 g carboidratos · 20,6 g gordura\n\nConfere ou corrige os itens para confirmar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-069",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 445,
+   "kcalDrafted": 445,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 26041,
+   "completionTokens": 1869,
+   "costUsd": 0.001131,
+   "toolCalls": 3,
+   "latencyMs": 54478,
+   "transcript": [
+    {
+     "user": "No café da manhã comi ovos, mel e ovo.",
+     "assistant": "Preciso de alguns detalhes para montar o rascunho do seu café da manhã:\n\n1. Quantos ovos você comeu e como foram preparados (cozidos, fritos…)?\n2. Quanta mel (por exemplo, 1 colher de sopa)?\n3. Você citou \"ovos, mel e ovo\" — o último \"ovo\" é outro item (pão, aveia, iogurte…) ou foi repetição?",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 ovos cozidos, 2 colheres de sopa de mel e 2 ovos fritos.",
+     "assistant": "Montei um rascunho do café de hoje (14/01):\n\n- 2 ovos cozidos — 140 kcal (considerei ovo de 45 g)\n- 2 colheres de sopa de mel — 83 kcal (15 g cada)\n- 2 ovos fritos — 223 kcal (considerei ovo de 50 g)\n\nTotal: 445 kcal | 25 g proteína | 24 g carbs | 27 g gordura\n\nConfirme ou corrija o que estiver errado.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-070",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 361,
+   "kcalDrafted": 499,
+   "kcalErrorPct": 38.2,
+   "proteinErrorG": 2.5,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 31076,
+   "completionTokens": 2145,
+   "costUsd": 0.001579,
+   "toolCalls": 6,
+   "latencyMs": 59346,
+   "transcript": [
+    {
+     "user": "No almoço comi arroz, brócolis e lentilha.",
+     "assistant": "Para montar o rascunho do almoço de hoje, preciso das quantidades:\n1. Arroz: quantas colheres de servir (ou pratos)?\n2. Brócolis: quantas colheres de servir?\n3. Lentilha: quantas colheres de sopa (ou concha)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 colheres de servir de arroz, 3 colheres de servir de brócolis cozido e 1 concha de lentilha.",
+     "assistant": "Montei o rascunho do almoço de hoje:\n- Arroz branco cozido, 200 g (2 colheres de servir): 260 kcal\n- Brócolis cozido, 3 colheres de servir (60 g): 21 kcal\n- Lentilha, 1 concha (160 g): 218 kcal\nTotal: 499 kcal | 20,6 g proteína | 94 g carbs | 4,9 g gordura\n\nConsiderei 1 colher de servir de arroz = 100 g (o banco não tem essa medida para arroz). Confirme ou corrija nos cartões.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-071",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 390,
+   "kcalDrafted": 362,
+   "kcalErrorPct": 7.3,
+   "proteinErrorG": 1.8,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 28041,
+   "completionTokens": 982,
+   "costUsd": 0.000917,
+   "toolCalls": 4,
+   "latencyMs": 46273,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi iogurte natural, banana e pipoca.",
+     "assistant": "Faltam as quantidades dos três itens. Pode me dizer:\n\n1. **Iogurte natural:** quanto? (ex.: 1 copo, 1 potinho, colheres)\n2. **Banana:** quantas?\n3. **Pipoca:** qual quantidade? (ex.: 1 porção, xícara, prato)",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 copos americanos de iogurte natural, 1 banana e 1 porção de pipoca.",
+     "assistant": "Montei o rascunho do lanche da tarde de hoje:\n\n- 2 copos americanos de iogurte natural — 155 kcal\n- 1 banana (unidade de 75 g) — 67 kcal\n- 1 porção de pipoca (30 g) — 140 kcal\n\n**Total: 362 kcal** | 15 g proteína | 41,6 g carbs | 16,4 g gordura\n\nConfira o cartão e confirme ou corrija o que precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-072",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 3,
+   "askedFirst": true,
+   "kcalExpected": 507,
+   "kcalDrafted": 555,
+   "kcalErrorPct": 9.5,
+   "proteinErrorG": 1.3,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 47111,
+   "completionTokens": 2837,
+   "costUsd": 0.001893,
+   "toolCalls": 6,
+   "latencyMs": 84177,
+   "transcript": [
+    {
+     "user": "No jantar comi salsicha e carne moída.",
+     "assistant": "Anotado para o jantar de hoje. Só preciso de três coisas:\n1. Quantas salsichas você comeu (ex.: 2 unidades)?\n2. A salsicha estava só cozida/grelhada ou com molho?\n3. Quanto de carne moída (ex.: 1 concha, 2 colheres de servir)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 3 salsichas e 2 colheres de servir de carne moída.",
+     "assistant": "E a salsicha estava só cozida/grelhada ou com molho?",
+     "asked": true
+    },
+    {
+     "user": "Pode assumir o mais comum, não sei dizer com mais precisão.",
+     "assistant": "Montei um rascunho do jantar de hoje para você conferir:\n- Salsicha: 3 unidades (93 g) — 299 kcal\n- Carne moída: 2 colheres de servir (120 g) — 257 kcal\nTotal: 555 kcal | 41 g proteína | 3,4 g carboidratos | 40,8 g gordura\n\nConsiderei a salsicha mais comum do mercado (sem molho) e a carne moída preparada de forma comum. Confirme ou corrija os cartões.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-073",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 425,
+   "kcalDrafted": 483,
+   "kcalErrorPct": 13.6,
+   "proteinErrorG": 1.4,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 33995,
+   "completionTokens": 1695,
+   "costUsd": 0.001177,
+   "toolCalls": 4,
+   "latencyMs": 52136,
+   "transcript": [
+    {
+     "user": "No café da manhã comi suco de laranja e ovos.",
+     "assistant": "Para montar o rascunho do café da manhã, preciso de três informações:\n1. Quantos ovos você comeu?\n2. Como eles foram preparados (cozido, mexido, frito)?\n3. Quanto de suco de laranja (ex.: 1 copo americano, 1 copo)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 copos de suco de laranja e 3 ovos cozidos.",
+     "assistant": "Montei o rascunho do café de hoje (14/01):\n\n- 2 copos de suco de laranja (480 ml): 216 kcal — 3,4 g de proteína, 49,9 g de carbs, 1 g de gordura\n- 3 ovos cozidos (135 g, considerei ovo de 45 g): 267 kcal — 15,6 g de proteína, 1,4 g de carbs, 21,5 g de gordura\n\nTotal: 483 kcal — 18,9 g de proteína, 51,4 g de carbs, 22,4 g de gordura\n\nConfira os cartões e confirme ou corrija o que for preciso.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-074",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 612,
+   "kcalDrafted": 671,
+   "kcalErrorPct": 9.6,
+   "proteinErrorG": 0.2,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 31953,
+   "completionTokens": 2897,
+   "costUsd": 0.001693,
+   "toolCalls": 4,
+   "latencyMs": 85424,
+   "transcript": [
+    {
+     "user": "No almoço comi carne moída, suco de laranja e ovos.",
+     "assistant": "Faltam algumas informações para montar o rascunho:\n\n1. Quantos ovos você comeu e como prepararam (cozidos, fritos ou mexidos)?\n2. Quanto de carne moída (ex.: 1 concha, 2 colheres de servir)?\n3. Quantos copos de suco de laranja?",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 colheres de servir de carne moída, 2 copos de suco de laranja e 2 ovos cozidos.",
+     "assistant": "Montei o rascunho do seu almoço de hoje:\n\n- Carne moída: 2 colheres de servir (120 g) — 257 kcal\n- Suco de laranja: 2 copos (480 ml) — 216 kcal\n- 2 ovos cozidos (100 g) — 198 kcal\n\n**Total: 671 kcal | 46,8 g proteína | 51 g carboidratos | 30,2 g gordura**\n\nConsiderei ovo de 50 g. Confirme o rascunho ou me diga o que corrigir.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-075",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 335,
+   "kcalDrafted": 335,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 26609,
+   "completionTokens": 1065,
+   "costUsd": 0.000897,
+   "toolCalls": 4,
+   "latencyMs": 34348,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi mel, melancia e aveia.",
+     "assistant": "Para montar o rascunho preciso das quantidades:\n1. Quantas colheres de mel (de sopa ou de servir)?\n2. Quanta melancia (fatias, pedaços ou gramas)?\n3. Quanta aveia e era crua em flocos ou cozida (mingau)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 1 colher de sopa de mel, 2 fatias de melancia e 3 colheres de sopa de aveia em flocos.",
+     "assistant": "Anotei o lanche da tarde de hoje para você conferir:\n• Mel – 1 colher de sopa: 42 kcal\n• Melancia – 2 fatias (400 g): 120 kcal\n• Aveia em flocos – 3 colheres de sopa (45 g): 173 kcal\nTotal: 334 kcal | 9,7 g proteína | 71,2 g carbs | 3,4 g gordura\n\nConfirme o rascunho ou me diga o que corrigir.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-076",
+   "kind": "ambiguous",
+   "drafted": false,
+   "error": "The operation was aborted due to timeout",
+   "turns": 0,
+   "askedFirst": false,
+   "toolCalls": 0,
+   "latencyMs": 0,
+   "promptTokens": 0,
+   "costUsd": 0,
+   "items": 0,
+   "estimatedItems": 0,
+   "kcalErrorPct": null,
+   "proteinErrorG": null
+  },
+  {
+   "id": "ambiguous-077",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 361,
+   "kcalDrafted": 361,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 29415,
+   "completionTokens": 1406,
+   "costUsd": 0.001158,
+   "toolCalls": 5,
+   "latencyMs": 44059,
+   "transcript": [
+    {
+     "user": "No café da manhã comi granola, ovo e pão de forma.",
+     "assistant": "Para montar o café da manhã, preciso de alguns detalhes:\n1. Quanta granola? (ex.: 1 colher de servir, 1 copo, 1 porção)\n2. Quantos ovos e como foram preparados (cozidos, mexidos, fritos)?\n3. Quantas fatias de pão de forma?",
+     "asked": true
+    },
+    {
+     "user": "Foram 3 colheres de sopa de granola, 1 ovo frito e 2 fatias de pão de forma.",
+     "assistant": "Montei um rascunho do seu café de hoje:\n• Granola — 3 colheres de sopa (30 g): 116 kcal\n• Ovo frito — 1 unidade (50 g): 111 kcal\n• Pão de forma — 2 fatias (25 g cada): 133 kcal\nTotal: 361 kcal | 13,5 g proteína | 48,1 g carboidratos | 12,4 g gordura\n\nConfirme ou corrija no cartão do rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-078",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 156,
+   "kcalDrafted": 156,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 18372,
+   "completionTokens": 957,
+   "costUsd": 0.000715,
+   "toolCalls": 3,
+   "latencyMs": 32514,
+   "transcript": [
+    {
+     "user": "No almoço comi brócolis e azeite.",
+     "assistant": "Para montar o rascunho do almoço de hoje, preciso de duas quantidades:\n1. Quanto de azeite? (ex.: 1 colher de sopa, 1 colher de chá)\n2. Quanto de brócolis? (ex.: 1 prato raso, 3 colheres de servir)",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 colheres de servir de brócolis cozido e 2 colheres de sopa de azeite.",
+     "assistant": "Montei um rascunho do almoço de hoje para você conferir:\n• Brócolis cozido, 2 colheres de servir (40 g): 14 kcal\n• Azeite de oliva, 2 colheres de sopa (16 g): 142 kcal\nTotal: 156 kcal, 16 g de gordura.\nConfirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-079",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 250,
+   "kcalDrafted": 250,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 19136,
+   "completionTokens": 1388,
+   "costUsd": 0.00089,
+   "toolCalls": 3,
+   "latencyMs": 38095,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi atum e iogurte natural.",
+     "assistant": "Para montar o rascunho do lanche, preciso das quantidades:\n\n1. Quanto de atum? (ex.: 1 lata, 2 colheres de sopa, 100 g)\n2. Quanto de iogurte natural? (ex.: 1 pote, 1 copo, 200 g)\n\nConsiderei atum em conserva (o mais comum para lanche), mas me diga se era fresco.",
+     "asked": true
+    },
+    {
+     "user": "Foram 80 g de atum em conserva e 1 copo americano de iogurte natural.",
+     "assistant": "Montei o rascunho do lanche de hoje:\n\n• Atum em conserva, 80 g — 158 kcal (P 23 g | C 0 g | G 7 g)\n• Iogurte natural, 1 copo americano (150 g) — 92 kcal (P 5 g | C 7 g | G 5 g)\n\nTotal do lanche: 250 kcal (P 28,5 g | C 7 g | G 11,4 g)\n\nConfirme ou corrija para eu registrar no diário.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-080",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 3,
+   "askedFirst": true,
+   "kcalExpected": 339,
+   "kcalDrafted": 388,
+   "kcalErrorPct": 14.3,
+   "proteinErrorG": 1.3,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 30900,
+   "completionTokens": 3572,
+   "costUsd": 0.001963,
+   "toolCalls": 4,
+   "latencyMs": 110650,
+   "transcript": [
+    {
+     "user": "No jantar comi azeite, salsicha e tomate.",
+     "assistant": "Para montar o rascunho do jantar, preciso só destas quantidades:\n\n1. Quantas colheres de sopa de azeite?\n2. Quantas salsichas e como preparadas (cozida ou frita)?\n3. Quanto tomate (unidade, fatia, prato...)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 1 colher de sopa de azeite, 3 salsichas e 1 tomate.",
+     "assistant": "Fecha a quantidade: 1 tomate e 3 salsichas. Só falta uma coisa: a salsicha foi cozida ou frita?",
+     "asked": true
+    },
+    {
+     "user": "Pode assumir o mais comum, não sei dizer com mais precisão.",
+     "assistant": "Montei um rascunho do jantar de hoje:\n\n- Azeite de oliva, 1 colher de sopa — 71 kcal\n- Salsicha, 3 unidades (31 g cada) — 299 kcal\n- Tomate, 1 unidade (100 g) — 18 kcal\n\n**Total: 388 kcal** (P 10 g · C 7 g · G 36 g)\n\nConsiderei salsicha comum do varejo e sem fritura extra. Confira e ajuste se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-081",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 405,
+   "kcalDrafted": 405,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 28653,
+   "completionTokens": 1754,
+   "costUsd": 0.001183,
+   "toolCalls": 4,
+   "latencyMs": 49844,
+   "transcript": [
+    {
+     "user": "No café da manhã comi ovos, queijo minas e banana.",
+     "assistant": "1. Quantos ovos você comeu e como foram preparados (cozidos, fritos...)?\n2. Quanto de queijo minas — quantas fatias?\n\n(Banana vou considerar 1 banana média de 75 g, se for outra quantidade me avise.)",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 ovos cozidos, 50 g de queijo minas frescal e 2 bananas.",
+     "assistant": "Montei o rascunho do café de hoje:\n• 2 ovos cozidos — 140 kcal (considerei ovo de 45 g)\n• 50 g de queijo minas frescal — 132 kcal\n• 2 bananas — 134 kcal (considerei 75 g cada)\nTotal: 405 kcal | 21,7 g proteína | 36,9 g carboidratos | 20,1 g gordura\n\nConfirme ou corrija no cartão do rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-082",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 864,
+   "kcalDrafted": 864,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 29350,
+   "completionTokens": 1218,
+   "costUsd": 0.001043,
+   "toolCalls": 4,
+   "latencyMs": 41804,
+   "transcript": [
+    {
+     "user": "No almoço comi macarrão, azeite e suco de laranja.",
+     "assistant": "Para montar o rascunho do almoço, preciso das quantidades:\n\n1. Quanto de macarrão? (ex.: 1 prato raso, 1 concha)\n2. Quanto de azeite? (ex.: 1 colher de sopa)\n3. Quantos copos de suco de laranja?",
+     "asked": true
+    },
+    {
+     "user": "Foram 1 prato raso de macarrão cozido, 2 colheres de sopa de azeite e 2 copos de suco de laranja.",
+     "assistant": "Anotei o rascunho do almoço de hoje (14/01):\n\n• 1 prato raso de macarrão cozido — 506 kcal\n• 2 colheres de sopa de azeite — 142 kcal\n• 2 copos de suco de laranja — 216 kcal\n\nTotal: 864 kcal | 22 g proteína | 149 g carboidratos | 20 g gordura\n\nConfirme ou corrija os itens nos cartões.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-083",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 354,
+   "kcalDrafted": 354,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 23998,
+   "completionTokens": 1141,
+   "costUsd": 0.000808,
+   "toolCalls": 3,
+   "latencyMs": 44469,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi atum e granola.",
+     "assistant": "1. Quanto de atum — quantas colheres de sopa ou gramas?\n2. Quanto de granola — quantas colheres de servir ou gramas?\n3. O atum era em conserva (lata) ou fresco?",
+     "asked": true
+    },
+    {
+     "user": "Foram 120 g de atum em conserva e 3 colheres de sopa de granola.",
+     "assistant": "Montei um rascunho do seu lanche da tarde (hoje):\n- Atum em conserva, 120 g — 238 kcal\n- Granola, 3 colheres de sopa (30 g) — 116 kcal\n\nTotal: 354 kcal | 37,8 g proteína | 22,1 g carbs | 11,7 g gordura\n\nConfirme ou corrija para eu ajustar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-084",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 57,
+   "kcalDrafted": 57,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 17885,
+   "completionTokens": 727,
+   "costUsd": 0.000609,
+   "toolCalls": 3,
+   "latencyMs": 23891,
+   "transcript": [
+    {
+     "user": "No jantar comi brócolis e tomate.",
+     "assistant": "Monto o rascunho do jantar assim que você confirmar as quantidades: 1) quanto de brócolis (ex.: 1 porção ou colheres de servir)? 2) quanto de tomate (ex.: 1 unidade)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 3 colheres de servir de brócolis cozido e 2 tomates.",
+     "assistant": "Montei um rascunho do jantar para você conferir:\n• Brócolis cozido — 3 colheres de servir (60 g): 21 kcal\n• Tomate — 2 unidades (200 g): 36 kcal\nTotal: 57 kcal (P 3,2 g | C 12,1 g | G 0,6 g)\n\nConfirme ou corrija os itens.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-085",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 219,
+   "kcalDrafted": 277,
+   "kcalErrorPct": 26.7,
+   "proteinErrorG": 0.2,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 24575,
+   "completionTokens": 1459,
+   "costUsd": 0.000943,
+   "toolCalls": 3,
+   "latencyMs": 52632,
+   "transcript": [
+    {
+     "user": "No café da manhã comi queijo minas e ovos.",
+     "assistant": "Para montar o rascunho do café da manhã, preciso de alguns detalhes:\n1. Quantos ovos você comeu?\n2. Como eles estavam preparados: cozidos, fritos ou mexidos?\n3. Quantas fatias de queijo minas (frescal ou meia cura)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 30 g de queijo minas frescal e 2 ovos cozidos.",
+     "assistant": "Montei um rascunho do café de hoje (14/01) para você conferir:\n• Queijo minas frescal, 30 g — 79 kcal\n• 2 ovos cozidos (considerei 100 g, 50 g cada) — 198 kcal\nTotal: 277 kcal | 16,7 g proteína | 2 g carboidratos | 22 g gordura\n\nConfirme o rascunho ou corrija o que estiver errado.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-086",
+   "kind": "ambiguous",
+   "drafted": false,
+   "error": "The operation was aborted due to timeout",
+   "turns": 0,
+   "askedFirst": false,
+   "toolCalls": 0,
+   "latencyMs": 0,
+   "promptTokens": 0,
+   "costUsd": 0,
+   "items": 0,
+   "estimatedItems": 0,
+   "kcalErrorPct": null,
+   "proteinErrorG": null
+  },
+  {
+   "id": "ambiguous-087",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 334,
+   "kcalDrafted": 334,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 17917,
+   "completionTokens": 636,
+   "costUsd": 0.000588,
+   "toolCalls": 3,
+   "latencyMs": 22129,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi granola e pão de queijo.",
+     "assistant": "Faltam as quantidades dos dois itens:\n\n1. Quanta granola? (ex.: 1 colher de servir, 1 porção de 40 g, 1 copo)\n2. Quantos pães de queijo?",
+     "asked": true
+    },
+    {
+     "user": "Foram 3 colheres de sopa de granola e 3 pães de queijo.",
+     "assistant": "Montei o rascunho do lanche da tarde de hoje:\n\n- Granola: 3 colheres de sopa (30 g) — 116 kcal\n- Pão de queijo: 3 unidades (60 g) — 218 kcal\n\nTotal: 334 kcal | 5,9 g de proteína | 42,7 g de carboidratos | 16,7 g de gordura\n\nConfira os cartões e confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-088",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 463,
+   "kcalDrafted": 463,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 20642,
+   "completionTokens": 750,
+   "costUsd": 0.000755,
+   "toolCalls": 4,
+   "latencyMs": 27488,
+   "transcript": [
+    {
+     "user": "No jantar comi ovo, grão de bico e azeite.",
+     "assistant": "Para montar o jantar, preciso de algumas quantidades:\n\n1. Quantos ovos?\n2. Ovo cozido ou frito?\n3. Quanto de grão de bico (ex.: 1 concha, xícara)?\n4. Quanto de azeite (ex.: 1 colher de sopa)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 ovos fritos, 2 colheres de servir de grão de bico e 1 colher de sopa de azeite.",
+     "assistant": "Montei um rascunho do jantar para você conferir:\n\n• 2 ovos fritos — 223 kcal\n• 2 colheres de servir de grão de bico (90 g) — 170 kcal\n• 1 colher de sopa de azeite — 71 kcal\n\nTotal: 463 kcal | 22 g proteína | 26 g carboidratos | 30,5 g gordura\n\nConfirme ou corrija o que precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-089",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 807,
+   "kcalDrafted": 807,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 34117,
+   "completionTokens": 1372,
+   "costUsd": 0.001069,
+   "toolCalls": 4,
+   "latencyMs": 50037,
+   "transcript": [
+    {
+     "user": "No café da manhã comi pão, iogurte natural e abacate.",
+     "assistant": "Faltam as quantidades dos três itens:\n1. Quantos pães (e qual tipo, se não for pão francês)?\n2. Quanto iogurte natural (ex.: 1 copo de 150 g)?\n3. Quanta abacate (ex.: 1 fatia, ½ unidade)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 3 pães franceses, 2 copos americanos de iogurte natural e 2 fatias de abacate.",
+     "assistant": "Montei o rascunho do café de hoje:\n\n- Pão francês (3 un): 408 kcal — considerei 50 g cada, total 150 g\n- Iogurte natural (2 copos americanos de 150 g): 183 kcal\n- Abacate (2 fatias de 90 g): 216 kcal\n- Total: 807 kcal | 30,5 g proteína | 105,9 g carboidratos | 31,5 g gordura\n\nConfira e confirme ou corrija.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "ambiguous-090",
+   "kind": "ambiguous",
+   "drafted": true,
+   "turns": 2,
+   "askedFirst": true,
+   "kcalExpected": 932,
+   "kcalDrafted": 959,
+   "kcalErrorPct": 2.9,
+   "proteinErrorG": 2.6,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 19641,
+   "completionTokens": 1395,
+   "costUsd": 0.001042,
+   "toolCalls": 4,
+   "latencyMs": 37583,
+   "transcript": [
+    {
+     "user": "No almoço comi grão de bico, carne moída e macarrão.",
+     "assistant": "Para montar o rascunho do almoço (hoje), preciso das quantidades:\n1. Grão-de-bico: quantas colheres de servir (ou gramas)?\n2. Carne moída: quantas colheres de servir (ou gramas)?\n3. Macarrão: quantas porções (ex.: 1 prato, 2 colheres de servir)?",
+     "asked": true
+    },
+    {
+     "user": "Foram 2 colheres de servir de grão de bico, 2 colheres de servir de carne moída e 1 prato raso de macarrão cozido.",
+     "assistant": "Montei o rascunho do almoço de hoje:\n• Grão-de-bico cozido 120 g — 197 kcal\n• Carne moída 2 colheres de servir (120 g) — 257 kcal\n• Macarrão cozido 1 prato raso (320 g) — 506 kcal\nTotal: 959 kcal | 61 g proteína | 132 g carbs | 19 g gordura\n\nSuposições: as colheres de servir de grão-de-bico valem 60 g cada (o banco não tinha essa medida); considerei carne moída comum (não frita/refogada). Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-001",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 497,
+   "kcalDrafted": 497,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 17823,
+   "completionTokens": 803,
+   "costUsd": 0.000621,
+   "toolCalls": 3,
+   "latencyMs": 28486,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 5 pães de queijo e 2 bananas.",
+     "assistant": "Montei um rascunho para o café de hoje:\n\n- 5 pães de queijo (100 g): 363 kcal\n- 2 bananas (150 g): 133 kcal\n\nTotal: 496 kcal — 6,7 g de proteína, 68,5 g de carboidratos e 25,1 g de gordura.\n\nConsiderei cada pão de queijo com 20 g e cada banana com 75 g. Confira o cartão e confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-002",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 711,
+   "kcalDrafted": 756,
+   "kcalErrorPct": 6.3,
+   "proteinErrorG": 1.6,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 27797,
+   "completionTokens": 2155,
+   "costUsd": 0.001545,
+   "toolCalls": 5,
+   "latencyMs": 58258,
+   "transcript": [
+    {
+     "user": "No almoço comi 1 pedaço de mandioca cozida, 3 colheres de servir de carne moída, 1 colher de servir de feijão preto cozido e 2 salsichas.",
+     "assistant": "Montei um rascunho do seu almoço (hoje):\n\n- Mandioca cozida (1 pedaço ≈ 100 g): 125 kcal\n- Carne moída (3 colheres de servir = 180 g): 385 kcal\n- Feijão preto cozido (1 colher de servir ≈ 60 g): 46 kcal\n- 2 salsichas (unidade de 31 g): 199 kcal\n\nTotal: 756 kcal — 57 g de proteína, 41 g de carboidratos e 39 g de gorduras.\n\nConsiderei o pedaço de mandioca com 100 g e a colher de servir de feijão com 60 g. Confirme ou corrija no cartão do rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-003",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 344,
+   "kcalDrafted": 344,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 14619,
+   "completionTokens": 536,
+   "costUsd": 0.000651,
+   "toolCalls": 4,
+   "latencyMs": 20897,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 1 copo de suco de laranja, 25 g de chocolate ao leite e 3 fatias de presunto.",
+     "assistant": "Montei o rascunho do seu lanche de hoje (14/01):\n\n- Suco de laranja, 1 copo (240 ml): 108 kcal\n- Chocolate ao leite, 25 g: 133,8 kcal\n- Presunto, 3 fatias (45 g, fatia de 15 g): 101,7 kcal\n\n**Total: 343,5 kcal | 12,8 g proteína | 40 g carboidratos | 14,7 g gordura**\n\nConfira os cartões e confirme ou corrija o que precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-004",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 672,
+   "kcalDrafted": 705,
+   "kcalErrorPct": 4.8,
+   "proteinErrorG": 0.9,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 18934,
+   "completionTokens": 684,
+   "costUsd": 0.000638,
+   "toolCalls": 3,
+   "latencyMs": 25549,
+   "transcript": [
+    {
+     "user": "No jantar comi 2 salsichas e 1 prato raso de macarrão cozido.",
+     "assistant": "Montei um rascunho do jantar de hoje:\n\n- 2 salsichas (unidade de 31 g) — 199 kcal\n- 1 prato raso de macarrão cozido (320 g) — 506 kcal\n\n**Total: 705 kcal** | 24,6 g proteína | 101 g carboidratos | 21,3 g gordura\n\nConsiderei a salsicha no varejo (padrão de 31 g cada) e o macarrão cozido sem molho. Confirme ou corrija no cartão.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-005",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 173,
+   "kcalDrafted": 173,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 11235,
+   "completionTokens": 474,
+   "costUsd": 0.00038,
+   "toolCalls": 2,
+   "latencyMs": 18103,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 1 fatia de cuscuz.",
+     "assistant": "Anotei o rascunho para você conferir:\n\n• Café da manhã: 1 fatia de cuscuz (135 g) — 173 kcal, 5,9 g de proteína, 35,7 g de carbs, 0,3 g de gordura\n\nTotal do dia: 173 kcal. Confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-006",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 783,
+   "kcalDrafted": 750,
+   "kcalErrorPct": 4.3,
+   "proteinErrorG": 0.5,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 16530,
+   "completionTokens": 1516,
+   "costUsd": 0.001123,
+   "toolCalls": 5,
+   "latencyMs": 36043,
+   "transcript": [
+    {
+     "user": "No almoço comi 3 ovos cozidos, 2 copos de suco de laranja, 1 batata cozida e 120 g de atum em conserva.",
+     "assistant": "Montei um rascunho do almoço de hoje:\n- 3 ovos cozidos (unidade de 45 g): 209 kcal\n- 2 copos de suco de laranja (240 ml cada): 216 kcal\n- 1 batata cozida (considerei 100 g): 87 kcal\n- 120 g de atum em conserva: 238 kcal\nTotal: 750 kcal | 57 g proteína | 72 g carboidratos | 25 g gordura\n\nConfirme o rascunho ou me diga o que corrigir.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-007",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 541,
+   "kcalDrafted": 541,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 13531,
+   "completionTokens": 518,
+   "costUsd": 0.000564,
+   "toolCalls": 4,
+   "latencyMs": 16592,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 2 porções de pipoca, 80 g de atum em conserva e 3 fatias de presunto.",
+     "assistant": "Montei o rascunho do lanche de hoje à tarde:\n• 2 porções de pipoca (30 g cada) — 281 kcal\n• 80 g de atum em conserva — 158 kcal\n• 3 fatias de presunto (15 g cada) — 102 kcal\nTotal: 541 kcal | 36,5 g de proteína | 37,7 g de carboidratos | 27,4 g de gordura\n\nConfirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-008",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 223,
+   "kcalDrafted": 223,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 12360,
+   "completionTokens": 381,
+   "costUsd": 0.000432,
+   "toolCalls": 3,
+   "latencyMs": 12203,
+   "transcript": [
+    {
+     "user": "No jantar comi 2 ovos fritos.",
+     "assistant": "Anotei para você conferir, no jantar de hoje:\n- 2 ovos fritos (unidade de 50 g): 223 kcal, 14 g de proteína, 1 g de carboidrato e 18 g de gordura\n\nTotal do jantar: 223 kcal. Confirme o rascunho ou me avise se precisar corrigir.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-009",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 328,
+   "kcalDrafted": 328,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 15154,
+   "completionTokens": 563,
+   "costUsd": 0.000699,
+   "toolCalls": 4,
+   "latencyMs": 15411,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 2 bananas, 30 g de queijo minas frescal e 2 colheres de sopa de aveia em flocos.",
+     "assistant": "Anotei o rascunho do seu café da manhã (hoje):\n• 2 bananas (unidade de 75 g) — 134 kcal\n• 30 g de queijo minas frescal — 79 kcal\n• 2 colheres de sopa de aveia em flocos (30 g) — 115 kcal\n\nTotal: 328 kcal | 11,7 g proteína | 55,3 g carboidratos | 8,4 g gordura.\n\nConfirme ou corrija os itens para gravar no diário.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-010",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 142,
+   "kcalDrafted": 142,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 10853,
+   "completionTokens": 379,
+   "costUsd": 0.000712,
+   "toolCalls": 2,
+   "latencyMs": 10527,
+   "transcript": [
+    {
+     "user": "No almoço comi 2 colheres de sopa de azeite.",
+     "assistant": "Montei um rascunho para hoje (14/01):\n• Almoço — 2 colheres de sopa de azeite: 142 kcal (16,1 g de gordura)\n\nTotal do dia: 142 kcal. Confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-011",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 447,
+   "kcalDrafted": 447,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 17581,
+   "completionTokens": 1217,
+   "costUsd": 0.001072,
+   "toolCalls": 5,
+   "latencyMs": 39249,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 2 xícaras de café com leite, 1 fatia de mamão, 1 porção de pipoca e 1 fatia de abacate.",
+     "assistant": "Montei o rascunho do lanche de hoje:\n\n- 2 xícaras de café com leite — 126 kcal\n- 1 fatia de mamão (170 g) — 73 kcal\n- 1 porção de pipoca (30 g) — 140 kcal\n- 1 fatia de abacate (90 g) — 108 kcal\n\n**Total: 447 kcal** · 12 g proteína · 54 g carboidratos · 23 g gorduras\n\nConsiderei xícara de chá de 200 ml e a pipoca como \"doce ou salgada\". Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-012",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 1299,
+   "kcalDrafted": 1348,
+   "kcalErrorPct": 3.7,
+   "proteinErrorG": 1.3,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 23690,
+   "completionTokens": 1122,
+   "costUsd": 0.001005,
+   "toolCalls": 5,
+   "latencyMs": 36173,
+   "transcript": [
+    {
+     "user": "No jantar comi 3 colheres de servir de carne moída, 1 prato raso de macarrão cozido, 80 g de atum em conserva e 3 salsichas.",
+     "assistant": "Rascunho do jantar pronto para conferir: carne moída (385 kcal), macarrão cozido (506 kcal), atum em conserva (158 kcal) e 3 salsichas (299 kcal) — total 1.348 kcal. Confirme ou corrija no cartão.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-013",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 116,
+   "kcalDrafted": 116,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 11054,
+   "completionTokens": 520,
+   "costUsd": 0.000376,
+   "toolCalls": 2,
+   "latencyMs": 21212,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 3 colheres de sopa de granola.",
+     "assistant": "Anotei para você conferir (assumi hoje):\n\n• 3 colheres de sopa de granola (≈30 g) — 116 kcal, 2,9 g de proteína, 22,1 g de carboidratos, 1,9 g de gordura\n\nTotal do dia: 116 kcal. Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-014",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 399,
+   "kcalDrafted": 399,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 18304,
+   "completionTokens": 607,
+   "costUsd": 0.000581,
+   "toolCalls": 3,
+   "latencyMs": 21415,
+   "transcript": [
+    {
+     "user": "No almoço comi 2 colheres de sopa de azeite e 2 colheres de servir de carne moída.",
+     "assistant": "Montei um rascunho para o almoço de hoje:\n\n- 2 colheres de sopa de azeite — 142 kcal\n- 2 colheres de servir de carne moída (120 g) — 257 kcal\n\nTotal: 399 kcal | 32 g proteína | 0 g carboidratos | 29 g gorduras\n\nConsiderei a carne moída no preparo mais comum (valor padrão). Confira o rascunho e confirme ou corrija.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-015",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 423,
+   "kcalDrafted": 423,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 12882,
+   "completionTokens": 554,
+   "costUsd": 0.000527,
+   "toolCalls": 3,
+   "latencyMs": 24667,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 4 pães de queijo e 50 g de queijo minas frescal.",
+     "assistant": "Montei um rascunho do lanche da tarde de hoje:\n- 4 pães de queijo (unidade de 20 g): 290 kcal\n- 50 g de queijo minas frescal: 132 kcal\nTotal: 423 kcal (13 g de proteína, 29 g de carboidratos, 30 g de gordura).\n\nConfira e confirme ou corrija.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-016",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 122,
+   "kcalDrafted": 117,
+   "kcalErrorPct": 4.2,
+   "proteinErrorG": 0.2,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 22842,
+   "completionTokens": 1824,
+   "costUsd": 0.001329,
+   "toolCalls": 5,
+   "latencyMs": 60495,
+   "transcript": [
+    {
+     "user": "No jantar comi 2 colheres de servir de arroz.",
+     "assistant": "Anotei para você conferir (hoje, jantar):\n- Arroz branco, 2 colheres de servir (90 g): 117 kcal — 2,4 g de proteína, 25,4 g de carboidratos, 0,3 g de gordura\n- Total: 117 kcal\n\nComo o banco não tem \"colher de servir\" no arroz branco, usei 45 g por colher (mesma medida de outros pratos de arroz do TACO). Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-017",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 462,
+   "kcalDrafted": 462,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 14689,
+   "completionTokens": 703,
+   "costUsd": 0.000708,
+   "toolCalls": 4,
+   "latencyMs": 26694,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 1 ovo cozido, 2 ovos fritos e 2 laranjas.",
+     "assistant": "Montei um rascunho do seu café de hoje:\n- 1 ovo cozido — 70 kcal\n- 2 ovos fritos — 223 kcal\n- 2 laranjas — 169 kcal\nTotal: 461 kcal (23 g proteína, 44 g carboidratos, 23 g gorduras).\n\nConsiderei ovo cozido de 45 g, ovo frito de 50 g e laranja média de 180 g. Confirme ou corrija os itens para salvar no diário.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-018",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 68,
+   "kcalDrafted": 154,
+   "kcalErrorPct": 126,
+   "proteinErrorG": 4.9,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 11079,
+   "completionTokens": 533,
+   "costUsd": 0.000392,
+   "toolCalls": 2,
+   "latencyMs": 16953,
+   "transcript": [
+    {
+     "user": "No almoço comi 2 colheres de servir de feijão preto cozido.",
+     "assistant": "Montei o rascunho para o almoço de hoje:\n• Feijão preto cozido, 2 colheres de servir — 154 kcal, 9 g proteína, 28 g carboidratos, 1,1 g gordura\n\nTotal: 154 kcal. Considerei 1 colher de servir = 100 g de feijão. Confirme ou corrija no cartão.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-019",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 392,
+   "kcalDrafted": 392,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 13945,
+   "completionTokens": 545,
+   "costUsd": 0.000586,
+   "toolCalls": 4,
+   "latencyMs": 13689,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 2 xícaras de café com leite, 1 fatia de abacate e 80 g de atum em conserva.",
+     "assistant": "Montei o rascunho do seu lanche da tarde:\n• 2 xícaras de chá de café com leite — 126 kcal\n• 1 fatia de abacate (90 g) — 108 kcal\n• 80 g de atum em conserva — 158 kcal\nTotal: 392 kcal | 32 g proteína | 17 g carboidratos | 22 g gorduras\n\nConfira os cartões e confirme ou corrija o que precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-020",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 724,
+   "kcalDrafted": 724,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 18201,
+   "completionTokens": 750,
+   "costUsd": 0.000624,
+   "toolCalls": 3,
+   "latencyMs": 29923,
+   "transcript": [
+    {
+     "user": "No jantar comi 1 prato raso de macarrão cozido e 1 concha de lentilha.",
+     "assistant": "Montei o rascunho do jantar de hoje:\n\n- Macarrão cozido – 1 prato raso (320 g): 505 kcal\n- Lentilha – 1 concha (160 g): 218 kcal\n\nTotal: 723 kcal (P 33 g · C 131 g · G 7,3 g)\n\nConfirme ou corrija o rascunho para anotar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-021",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 228,
+   "kcalDrafted": 228,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 12676,
+   "completionTokens": 403,
+   "costUsd": 0.000465,
+   "toolCalls": 3,
+   "latencyMs": 15894,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 1 ovo frito e 3 colheres de sopa de granola.",
+     "assistant": "Montei o rascunho do café de hoje:\n- 1 ovo frito (50 g): 111 kcal\n- 3 colheres de sopa de granola (30 g): 116 kcal\nTotal: 228 kcal | 9,7 g proteína | 22,7 g carboidratos | 10,7 g gordura\n\nConfirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-022",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 891,
+   "kcalDrafted": 891,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 15205,
+   "completionTokens": 678,
+   "costUsd": 0.000729,
+   "toolCalls": 4,
+   "latencyMs": 22599,
+   "transcript": [
+    {
+     "user": "No almoço comi 2 colheres de servir de grão de bico, 1 prato raso de macarrão cozido e 2 copos de suco de laranja.",
+     "assistant": "Montei o rascunho do seu almoço (hoje):\n- 2 colheres de servir de grão de bico — 170 kcal\n- 1 prato raso de macarrão cozido — 506 kcal\n- 2 copos de suco de laranja — 216 kcal\n\nTotal: 891 kcal | 30 g de proteína | 173 g de carboidratos | 9 g de gordura\n\nConfirme ou corrija os itens para gravar no diário.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-023",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 703,
+   "kcalDrafted": 703,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 17106,
+   "completionTokens": 757,
+   "costUsd": 0.000886,
+   "toolCalls": 5,
+   "latencyMs": 20474,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 30 g de queijo minas frescal, 2 fatias de melancia, 2 copos de leite integral e 2 copos de suco de laranja.",
+     "assistant": "Montei o rascunho do seu lanche da tarde de hoje:\n- Queijo minas frescal: 30 g → 79 kcal\n- Melancia: 2 fatias (400 g) → 120 kcal\n- Leite integral: 2 copos (480 ml) → 288 kcal\n- Suco de laranja: 2 copos (480 ml) → 216 kcal\n\nTotal: 703 kcal | 26,5 g proteína | 102,8 g carboidratos | 23,2 g gordura\n\nConfirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-024",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 208,
+   "kcalDrafted": 208,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 13594,
+   "completionTokens": 593,
+   "costUsd": 0.000594,
+   "toolCalls": 4,
+   "latencyMs": 15634,
+   "transcript": [
+    {
+     "user": "No jantar comi 1 colher de sopa de azeite, 1 tomate e 60 g de atum em conserva.",
+     "assistant": "Montei o rascunho do jantar de hoje:\n- Azeite de oliva, 1 colher de sopa (8 g): 71 kcal\n- Tomate, 1 unidade (100 g): 18 kcal\n- Atum em conserva, 60 g: 119 kcal\n\nTotal: 208 kcal | Proteínas 18,4 g | Carboidratos 3,9 g | Gorduras 13,2 g\n\nConsiderei o atum em conserva genérico (o mais comum). Confirme ou corrija os itens.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-025",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 499,
+   "kcalDrafted": 499,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 17439,
+   "completionTokens": 739,
+   "costUsd": 0.000919,
+   "toolCalls": 5,
+   "latencyMs": 18699,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 2 fatias de mamão, 2 bananas, 1 copo de suco de laranja e 1 ovo frito.",
+     "assistant": "Montei um rascunho do café de hoje (14/01) para você conferir:\n\n• 2 fatias de mamão — 146 kcal\n• 2 bananas — 134 kcal\n• 1 copo de suco de laranja (240 ml) — 108 kcal\n• 1 ovo frito (50 g) — 111 kcal\n\n**Total: 499 kcal | 11,8 g proteína | 96,6 g carboidratos | 10,7 g gordura**\n\nConsiderei a fatia de mamão de 170 g, banana média de 75 g e ovo de 50 g. Confirme o rascunho ou corrija o que precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-026",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 548,
+   "kcalDrafted": 548,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 15847,
+   "completionTokens": 861,
+   "costUsd": 0.000844,
+   "toolCalls": 5,
+   "latencyMs": 22009,
+   "transcript": [
+    {
+     "user": "No almoço comi 60 g de atum em conserva, 100 g de peito de frango cozido, 1 tomate e 3 colheres de servir de grão de bico.",
+     "assistant": "Montei um rascunho do seu almoço (hoje) para você conferir:\n• Atum em conserva, 60 g — 119 kcal\n• Peito de frango cozido, 100 g — 157 kcal\n• Tomate, 1 unidade (100 g) — 18 kcal\n• Grão de bico, 3 colheres de servir (135 g) — 254 kcal\n**Total: 548 kcal | 62,4 g de proteína | 40,9 g de carboidratos | 15,6 g de gordura**\n\nConfirme o rascunho ou me diga o que quer corrigir.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-027",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 337,
+   "kcalDrafted": 337,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 16532,
+   "completionTokens": 777,
+   "costUsd": 0.000855,
+   "toolCalls": 5,
+   "latencyMs": 19087,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 2 colheres de sopa de mel, 1 copo americano de iogurte natural, 1 laranja e 2 colheres de sopa de granola.",
+     "assistant": "Montei o rascunho do lanche de hoje:\n• Mel — 2 colheres de sopa: 83 kcal\n• Iogurte natural — 1 copo americano (150 g): 92 kcal\n• Laranja — 1 unidade (180 g): 85 kcal\n• Granola — 2 colheres de sopa (20 g): 78 kcal\n\nTotal: 337 kcal | 8,9 g proteína | 64,6 g carboidratos | 6,4 g gordura\n\nConfirme o rascunho ou me diga o que corrigir.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-028",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 806,
+   "kcalDrafted": 806,
+   "kcalErrorPct": 0.1,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 16859,
+   "completionTokens": 1070,
+   "costUsd": 0.000983,
+   "toolCalls": 5,
+   "latencyMs": 31429,
+   "transcript": [
+    {
+     "user": "No jantar comi 1 prato raso de macarrão cozido, 2 tomates, 2 pedaços de mandioca cozida e 2 colheres de servir de brócolis cozido.",
+     "assistant": "Montei um rascunho do jantar de hoje para você conferir:\n• 1 prato raso de macarrão cozido — 506 kcal\n• 2 tomates — 36 kcal\n• 2 pedaços de mandioca cozida — 251 kcal (considerei 200 g no total, 100 g por pedaço)\n• 2 colheres de servir de brócolis cozido — 14 kcal\n\n**Total: 806 kcal | 22 g de proteína | 170 g de carboidratos | 4 g de gordura**\n\nConfirme o rascunho ou me diga o que corrigir.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-029",
+   "kind": "complete",
+   "drafted": false,
+   "error": "The operation was aborted due to timeout",
+   "turns": 0,
+   "askedFirst": false,
+   "toolCalls": 0,
+   "latencyMs": 0,
+   "promptTokens": 0,
+   "costUsd": 0,
+   "items": 0,
+   "estimatedItems": 0,
+   "kcalErrorPct": null,
+   "proteinErrorG": null
+  },
+  {
+   "id": "complete-030",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 621,
+   "kcalDrafted": 621,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 13288,
+   "completionTokens": 574,
+   "costUsd": 0.000563,
+   "toolCalls": 3,
+   "latencyMs": 18445,
+   "transcript": [
+    {
+     "user": "No almoço comi 3 colheres de servir de carne moída e 150 g de peito de frango cozido.",
+     "assistant": "Anotei para você conferir o almoço de hoje:\n- 3 colheres de servir de carne moída — 385 kcal\n- 150 g de peito de frango cozido — 236 kcal\n\nTotal: 621 kcal, 96 g de proteína, 0 g de carboidrato e 25 g de gordura.\n\nMontei um rascunho; confirme ou corrija os itens.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-031",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 108,
+   "kcalDrafted": 108,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 10906,
+   "completionTokens": 299,
+   "costUsd": 0.000293,
+   "toolCalls": 2,
+   "latencyMs": 9142,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 1 fatia de abacate.",
+     "assistant": "Anotei para você conferir no lanche da tarde:\n- 1 fatia de abacate (90 g): 108 kcal, 2 g de proteína, 7 g de carboidratos e 9,1 g de gordura\n\nTotal do dia: 108 kcal. Confirme o rascunho ou me diga se quer corrigir algo.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-032",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 223,
+   "kcalDrafted": 223,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 29609,
+   "completionTokens": 2456,
+   "costUsd": 0.001294,
+   "toolCalls": 4,
+   "latencyMs": 60203,
+   "transcript": [
+    {
+     "user": "No jantar comi 2 ovos fritos.",
+     "assistant": "Montei um rascunho para o jantar de hoje:\n- 2 ovos fritos (considerei unidade de 50 g) — 223 kcal, 13,7 g de proteína, 1,2 g de carboidratos e 17,7 g de gordura\n\nTotal: 223 kcal. Confira o rascunho e confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-033",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 209,
+   "kcalDrafted": 209,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 10778,
+   "completionTokens": 284,
+   "costUsd": 0.00028,
+   "toolCalls": 2,
+   "latencyMs": 9765,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 3 ovos cozidos.",
+     "assistant": "Anotei para você conferir: 3 ovos cozidos no café da manhã — 209 kcal (P 17 g · C 1,5 g · G 14,3 g). Considerei ovo de 45 g. Confirme ou corrija no rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-034",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 70,
+   "kcalDrafted": 70,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 10827,
+   "completionTokens": 328,
+   "costUsd": 0.000299,
+   "toolCalls": 2,
+   "latencyMs": 9838,
+   "transcript": [
+    {
+     "user": "No almoço comi 1 ovo cozido.",
+     "assistant": "Anotei o rascunho para você conferir:\n- 1 ovo cozido (almoço): 69,8 kcal — 5,7 g proteína, 0,5 g carboidratos, 4,8 g gordura\n\nTotal do dia: 69,8 kcal. Considerei ovo de galinha de 45 g. Confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-035",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 214,
+   "kcalDrafted": 214,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 10633,
+   "completionTokens": 261,
+   "costUsd": 0.000262,
+   "toolCalls": 2,
+   "latencyMs": 9290,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 40 g de chocolate ao leite.",
+     "assistant": "Montei um rascunho para hoje (14/01), lanche da tarde:\n• 40 g de chocolate ao leite — 214 kcal (3,1 g proteína, 23,8 g carboidratos, 11,9 g gordura)\n\nTotal do dia: 214 kcal. Confirme ou corrija o cartão.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-036",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 187,
+   "kcalDrafted": 173,
+   "kcalErrorPct": 7.6,
+   "proteinErrorG": 1,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 34161,
+   "completionTokens": 1226,
+   "costUsd": 0.001236,
+   "toolCalls": 7,
+   "latencyMs": 40019,
+   "transcript": [
+    {
+     "user": "No jantar comi 2 colheres de servir de feijão preto cozido e 60 g de atum em conserva.",
+     "assistant": "Montei um rascunho do jantar de hoje:\n• Feijão preto cozido, 2 colheres de servir (70 g): 54 kcal\n• Atum em conserva, 60 g: 119 kcal\nTotal: 173 kcal | 20,6 g proteína | 9,8 g carbs | 5,3 g gordura\n\nConfirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-037",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 791,
+   "kcalDrafted": 791,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 26011,
+   "completionTokens": 1646,
+   "costUsd": 0.001293,
+   "toolCalls": 5,
+   "latencyMs": 43806,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 2 ovos fritos, 2 colheres de sopa de granola, 2 fatias de cuscuz e 1 copo de leite integral.",
+     "assistant": "Montei o rascunho do seu café de hoje (14/01):\n\n- 2 ovos fritos (2 un. de 50 g) — 223 kcal\n- 2 colheres de sopa de granola (20 g) — 78 kcal\n- 2 fatias de cuscuz (270 g) — 346 kcal\n- 1 copo de leite integral (240 ml) — 144 kcal\n\nTotal: 791 kcal | 35 g proteína | 98 g carboidratos | 27 g gordura\n\nConfirme ou corrija o que estiver errado.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-038",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 308,
+   "kcalDrafted": 307,
+   "kcalErrorPct": 0.4,
+   "proteinErrorG": 0.4,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 21198,
+   "completionTokens": 1030,
+   "costUsd": 0.000868,
+   "toolCalls": 4,
+   "latencyMs": 28828,
+   "transcript": [
+    {
+     "user": "No almoço comi 1 batata cozida, 3 colheres de servir de brócolis cozido e 2 salsichas.",
+     "assistant": "Montei o rascunho do almoço de hoje:\n\n- Batata cozida (considerei 100 g): 87 kcal\n- Brócolis cozido (3 colheres de servir): 21 kcal\n- Salsicha (2 unidades): 199 kcal\n\nTotal: 307 kcal | P 9,3 g | C 26,7 g | G 18,6 g\n\nConfirme o rascunho ou me diga o que corrigir.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-039",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 512,
+   "kcalDrafted": 512,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 16398,
+   "completionTokens": 647,
+   "costUsd": 0.000809,
+   "toolCalls": 5,
+   "latencyMs": 17358,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 40 g de chocolate ao leite, 1 fatia de melancia, 2 fatias de mamão e 1 copo americano de iogurte natural.",
+     "assistant": "Montei o rascunho do lanche de hoje:\n- Chocolate ao leite 40 g — 214 kcal\n- 1 fatia de melancia (200 g) — 60 kcal\n- 2 fatias de mamão (170 g cada) — 146 kcal\n- 1 copo americano de iogurte natural (150 g) — 92 kcal\n\nTotal: 512 kcal | 11 g proteína | 83 g carboidratos | 18 g gordura\n\nConfirme ou corrija o que estiver errado.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-040",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 515,
+   "kcalDrafted": 515,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 20882,
+   "completionTokens": 1140,
+   "costUsd": 0.000863,
+   "toolCalls": 4,
+   "latencyMs": 39951,
+   "transcript": [
+    {
+     "user": "No jantar comi 3 colheres de servir de brócolis cozido, 2 colheres de servir de carne moída e 120 g de atum em conserva.",
+     "assistant": "Montei o rascunho do jantar de hoje:\n\n- Brócolis cozido: 3 colheres de servir — 21 kcal\n- Carne moída: 2 colheres de servir — 257 kcal\n- Atum em conserva: 120 g — 238 kcal\n\nTotal: 515 kcal (68 g de proteína, 4 g de carboidratos, 23 g de gordura). Considerei carne moída genérica e atum em conserva padrão. Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-041",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 408,
+   "kcalDrafted": 408,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 14921,
+   "completionTokens": 499,
+   "costUsd": 0.00049,
+   "toolCalls": 2,
+   "latencyMs": 14557,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 3 pães franceses.",
+     "assistant": "Montei um rascunho para o café de hoje (14/01):\n\n• 3 pães franceses (150 g) — 408 kcal | P 16,1 g | C 77,8 g | G 3,6 g\n\nTotal: 408 kcal | P 16,1 g | C 77,8 g | G 3,6 g\n\nConsiderei o pão francês padrão de 50 g cada. Confira e ajuste se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-042",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 170,
+   "kcalDrafted": 170,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 11007,
+   "completionTokens": 422,
+   "costUsd": 0.000351,
+   "toolCalls": 2,
+   "latencyMs": 11795,
+   "transcript": [
+    {
+     "user": "No almoço comi 2 colheres de servir de grão de bico.",
+     "assistant": "Montei um rascunho para o almoço de hoje:\n• 2 colheres de servir de grão de bico — 170 kcal (8 g proteína, 25 g carbs, 5 g gordura)\n\nTotal do dia: 170 kcal. Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-043",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 521,
+   "kcalDrafted": 521,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 11959,
+   "completionTokens": 483,
+   "costUsd": 0.00044,
+   "toolCalls": 3,
+   "latencyMs": 19151,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 5 pães de queijo e 80 g de atum em conserva.",
+     "assistant": "Anotei o lanche da tarde para você conferir:\n• 5 pães de queijo (unidade de 20 g) — 363 kcal\n• 80 g de atum em conserva — 158 kcal\nTotal: 521 kcal | 28 g proteína | 34 g carboidratos | 31 g gordura\n\nConfirme ou corrija se algo estiver errado.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-044",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 571,
+   "kcalDrafted": 583,
+   "kcalErrorPct": 2,
+   "proteinErrorG": 1.2,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 13243,
+   "completionTokens": 581,
+   "costUsd": 0.000559,
+   "toolCalls": 3,
+   "latencyMs": 17024,
+   "transcript": [
+    {
+     "user": "No jantar comi 200 g de peito de frango cozido e 2 colheres de servir de carne moída.",
+     "assistant": "Montei o rascunho do jantar de hoje (14/01):\n\n- Peito de frango cozido, 200 g — 326 kcal, 63 g de proteína\n- Carne moída, 2 colheres de servir (120 g) — 257 kcal, 32 g de proteína\n\nTotal: 583 kcal · 95 g de proteína · 0 g de carboidrato · 20 g de gordura\n\nConsiderei carne moída genérica do TACO. Confirme ou corrija no cartão.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-045",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 108,
+   "kcalDrafted": 108,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 11352,
+   "completionTokens": 357,
+   "costUsd": 0.000346,
+   "toolCalls": 2,
+   "latencyMs": 11941,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 1 copo de suco de laranja.",
+     "assistant": "Montei um rascunho para hoje (café da manhã):\n• 1 copo de suco de laranja (240 ml) — 108 kcal, 1,7 g proteína, 25 g carboidratos, 0,5 g gordura\n\nTotal: 108 kcal. Confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-046",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 170,
+   "kcalDrafted": 137,
+   "kcalErrorPct": 19.6,
+   "proteinErrorG": 0.5,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 14704,
+   "completionTokens": 831,
+   "costUsd": 0.000755,
+   "toolCalls": 4,
+   "latencyMs": 24514,
+   "transcript": [
+    {
+     "user": "No almoço comi 2 tomates, 2 colheres de servir de brócolis cozido e 1 batata cozida.",
+     "assistant": "Montei um rascunho para o almoço de hoje:\n- 2 tomates (200 g) — 36 kcal\n- 2 colheres de servir de brócolis cozido (40 g) — 14 kcal\n- 1 batata cozida (100 g) — 87 kcal\n\nTotal: 137 kcal | 4,6 g de proteína | 30,8 g de carboidratos | 0,7 g de gordura\n\nConsiderei a batata com 100 g, por não ter dado o tamanho. Confirme ou corrija os itens.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-047",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 432,
+   "kcalDrafted": 432,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 17042,
+   "completionTokens": 558,
+   "costUsd": 0.000812,
+   "toolCalls": 5,
+   "latencyMs": 14894,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 1 copo de leite integral, 3 colheres de sopa de granola, 2 bananas e 10 morangos.",
+     "assistant": "Montei um rascunho do lanche de hoje (14/01):\n• 1 copo de leite integral — 144 kcal\n• 3 colheres de sopa de granola — 116 kcal\n• 2 bananas (unidade de 75 g) — 134 kcal\n• 10 morangos (unidade de 12 g) — 38 kcal\nTotal: 432 kcal | 13 g proteína | 76,5 g carboidratos | 10,5 g gordura\n\nConfirme ou corrija os itens para registrar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-048",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 857,
+   "kcalDrafted": 894,
+   "kcalErrorPct": 4.2,
+   "proteinErrorG": 2,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 16987,
+   "completionTokens": 1158,
+   "costUsd": 0.001025,
+   "toolCalls": 5,
+   "latencyMs": 36118,
+   "transcript": [
+    {
+     "user": "No jantar comi 3 colheres de servir de feijão preto cozido, 2 colheres de servir de brócolis cozido, 150 g de peito de frango cozido e 1 prato raso de macarrão cozido.",
+     "assistant": "Montei um rascunho do jantar de hoje:\n- Feijão preto cozido, 3 colheres de servir (180 g) — 139 kcal\n- Brócolis cozido, 2 colheres de servir (40 g) — 14 kcal\n- Peito de frango cozido, 150 g — 236 kcal\n- Macarrão cozido, 1 prato raso (320 g) — 506 kcal\n\nTotal: 894 kcal | 76 g de proteína | 127 g de carboidratos | 9 g de gordura\n\nSuposições: feijão preto sem medida caseira no banco, considerei 60 g por colher de servir. Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-049",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 393,
+   "kcalDrafted": 352,
+   "kcalErrorPct": 10.3,
+   "proteinErrorG": 0.7,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 14895,
+   "completionTokens": 560,
+   "costUsd": 0.000662,
+   "toolCalls": 4,
+   "latencyMs": 19221,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 2 copos americanos de iogurte natural, 1 copo de suco de laranja e 3 fatias de presunto.",
+     "assistant": "Montei o rascunho do seu café de hoje (14/01):\n• 2 copos americanos de iogurte natural — 183 kcal\n• 1 copo americano de suco de laranja — 67,5 kcal\n• 3 fatias de presunto (15 g cada) — 101,7 kcal\n\nTotal: 352 kcal | 20,7 g proteína | 29,8 g carboidratos | 16,9 g gordura\n\nConfira o rascunho e confirme ou corrija o que precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-050",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 354,
+   "kcalDrafted": 354,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 12003,
+   "completionTokens": 484,
+   "costUsd": 0.000446,
+   "toolCalls": 3,
+   "latencyMs": 20274,
+   "transcript": [
+    {
+     "user": "No almoço comi 60 g de atum em conserva e 150 g de peito de frango cozido.",
+     "assistant": "Montei o rascunho do almoço de hoje:\n- Atum em conserva, 60 g — 119 kcal\n- Peito de frango cozido, 150 g — 236 kcal\n\nTotal: 354 kcal | 65,6 g de proteína | 0 g de carboidratos | 9,8 g de gordura. Confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-051",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 361,
+   "kcalDrafted": 361,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 13172,
+   "completionTokens": 467,
+   "costUsd": 0.000517,
+   "toolCalls": 3,
+   "latencyMs": 14188,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 2 copos de leite integral e 1 fatia de mamão.",
+     "assistant": "Montei o rascunho do seu lanche de hoje (14/01):\n\n- 2 copos de leite integral (480 ml) — 288 kcal\n- 1 fatia de mamão (170 g) — 73 kcal\n\nTotal do lanche: 361 kcal | 16 g de proteína | 40 g de carboidratos | 16 g de gordura\n\nConfirme ou corrija o rascunho para eu gravar no diário.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-052",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 366,
+   "kcalDrafted": 299,
+   "kcalErrorPct": 18.2,
+   "proteinErrorG": 1.1,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 18988,
+   "completionTokens": 1167,
+   "costUsd": 0.000799,
+   "toolCalls": 3,
+   "latencyMs": 39578,
+   "transcript": [
+    {
+     "user": "No jantar comi 1 pedaço de mandioca cozida e 2 batatas cozidas.",
+     "assistant": "Montei um rascunho do jantar de hoje:\n\n- 1 pedaço de mandioca cozida (considerei 100 g) — 125 kcal\n- 2 batatas cozidas (considerei 100 g cada) — 174 kcal\n\nTotal: 299 kcal | 4,3 g proteína | 70,4 g carboidratos | 0,5 g gordura\n\nConfira o rascunho e confirme ou corrija as quantidades.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-053",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 311,
+   "kcalDrafted": 311,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 14704,
+   "completionTokens": 561,
+   "costUsd": 0.000653,
+   "toolCalls": 4,
+   "latencyMs": 21548,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 50 g de queijo minas frescal, 1 xícara de café com leite e 3 colheres de sopa de granola.",
+     "assistant": "Montei o rascunho do seu café de hoje:\n• Queijo minas frescal 50 g — 132 kcal\n• Café com leite 1 xícara (200 ml) — 63 kcal\n• Granola 3 colheres de sopa (30 g) — 116 kcal\nTotal: 311 kcal | 15 g proteína | 29 g carbs | 15 g gordura\n\nConfirme ou corrija os itens no cartão.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-054",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 532,
+   "kcalDrafted": 532,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 18439,
+   "completionTokens": 758,
+   "costUsd": 0.000634,
+   "toolCalls": 3,
+   "latencyMs": 29803,
+   "transcript": [
+    {
+     "user": "No almoço comi 1 concha de lentilha e 200 g de peito de frango cozido.",
+     "assistant": "Montei um rascunho do almoço de hoje:\n\n- 1 concha de lentilha (160 g): 218 kcal\n- 200 g de peito de frango cozido: 314 kcal\n\nTotal: 532 kcal · 78,6 g de proteína · 32,2 g de carboidratos · 10,8 g de gordura\n\nConfirme ou corrija no cartão do rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-055",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 68,
+   "kcalDrafted": 68,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 1,
+   "promptTokens": 10612,
+   "completionTokens": 303,
+   "costUsd": 0.00028,
+   "toolCalls": 2,
+   "latencyMs": 16255,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 2 fatias de presunto.",
+     "assistant": "Montei um rascunho para o lanche de hoje:\n• 2 fatias de presunto (30 g) — 68 kcal, 6,2 g de proteína, 0,1 g de carboidrato, 4,6 g de gordura\n\nTotal: 68 kcal. Confirme ou corrija para salvar no diário.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-056",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 396,
+   "kcalDrafted": 429,
+   "kcalErrorPct": 8.2,
+   "proteinErrorG": 0.9,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 22513,
+   "completionTokens": 2314,
+   "costUsd": 0.001341,
+   "toolCalls": 4,
+   "latencyMs": 73589,
+   "transcript": [
+    {
+     "user": "No jantar comi 2 salsichas, 80 g de atum em conserva e 1 colher de sopa de azeite.",
+     "assistant": "Montei o rascunho do jantar de hoje (14/01):\n\n- 2 salsichas (no varejo, 31 g cada) — 199 kcal\n- 80 g de atum em conserva — 158 kcal\n- 1 colher de sopa de azeite — 71 kcal\n\nTotal: 428 kcal | 29 g de proteína | 2 g de carboidrato | 33 g de gordura\n\nConsiderei a salsicha comum do varejo em unidade de 31 g e o atum em conserva padrão (não light). Confirme ou corrija no cartão.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-057",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 164,
+   "kcalDrafted": 164,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 12581,
+   "completionTokens": 429,
+   "costUsd": 0.000459,
+   "toolCalls": 3,
+   "latencyMs": 13828,
+   "transcript": [
+    {
+     "user": "No café da manhã comi 30 g de queijo minas frescal e 1 laranja.",
+     "assistant": "Montei um rascunho do café de hoje (14/01):\n\n- Queijo minas frescal, 30 g — 79 kcal\n- 1 laranja (considerei unidade padrão de 180 g) — 85 kcal\n\n**Total: 164 kcal | 6,9 g de proteína | 22,1 g de carboidratos | 6,3 g de gordura**\n\nConfira e ajuste se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-058",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 468,
+   "kcalDrafted": 476,
+   "kcalErrorPct": 1.7,
+   "proteinErrorG": 0.2,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 22823,
+   "completionTokens": 1254,
+   "costUsd": 0.001096,
+   "toolCalls": 5,
+   "latencyMs": 40524,
+   "transcript": [
+    {
+     "user": "No almoço comi 1 copo de suco de laranja, 120 g de atum em conserva e 2 colheres de servir de arroz.",
+     "assistant": "Montei um rascunho do seu almoço de hoje (14/01):\n• 1 copo de suco de laranja (240 ml) — 108 kcal\n• 120 g de atum em conserva — 238 kcal\n• 2 colheres de servir de arroz (considerei 100 g no total) — 130 kcal\nTotal: 476 kcal | 39 g de proteína | 54 g de carboidratos | 11 g de gordura\n\nConfira os cartões e confirme ou corrija o que precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-059",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 250,
+   "kcalDrafted": 250,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 2,
+   "expectedItems": 2,
+   "promptTokens": 13306,
+   "completionTokens": 494,
+   "costUsd": 0.000544,
+   "toolCalls": 3,
+   "latencyMs": 21322,
+   "transcript": [
+    {
+     "user": "No lanche da tarde comi 1 banana e 2 copos americanos de iogurte natural.",
+     "assistant": "Montei o rascunho do lanche da tarde de hoje:\n- 1 banana (unidade de 75 g): 67 kcal\n- 2 copos americanos de iogurte natural (300 g): 183 kcal\nTotal: 250 kcal | 11 g de proteína | 31 g de carboidratos | 10 g de gordura.\n\nConfira o rascunho e confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "complete-060",
+   "kind": "complete",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 302,
+   "kcalDrafted": 302,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 14694,
+   "completionTokens": 572,
+   "costUsd": 0.000663,
+   "toolCalls": 4,
+   "latencyMs": 24827,
+   "transcript": [
+    {
+     "user": "No jantar comi 3 colheres de servir de brócolis cozido, 1 ovo frito e 2 colheres de servir de grão de bico.",
+     "assistant": "Montei o rascunho do jantar de hoje:\n- 3 colheres de servir de brócolis cozido — 21 kcal\n- 1 ovo frito (50 g) — 111 kcal\n- 2 colheres de servir de grão de bico — 170 kcal\n\nTotal: 302 kcal | 16 g de proteína | 30 g de carboidratos | 14 g de gordura.\n\nConfirme ou corrija os itens.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-101",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 267,
+   "kcalDrafted": 267,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 3,
+   "promptTokens": 14829,
+   "completionTokens": 426,
+   "costUsd": 0.000395,
+   "toolCalls": 3,
+   "latencyMs": 13378,
+   "transcript": [
+    {
+     "user": "Na verdade foram 31 g de queijo minas frescal, não 30.",
+     "assistant": "Corrigido no rascunho de hoje: troquei o queijo minas frescal de 30 g por 31 g (81,9 kcal) no café da manhã. O dia passa a somar 266,9 kcal. Confirme ou corrija.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-102",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 824,
+   "kcalDrafted": 824,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 2,
+   "promptTokens": 19522,
+   "completionTokens": 750,
+   "costUsd": 0.000537,
+   "toolCalls": 3,
+   "latencyMs": 19936,
+   "transcript": [
+    {
+     "user": "Na verdade foram 3 conchas de lentilha, não 2.",
+     "assistant": "Montei o rascunho para corrigir:\n\n- **Lentilha: 3 conchas** (480 g) — 654 kcal, 43,3 g de proteína, 96,6 g de carboidratos, 12,8 g de gordura (substitui as 2 conchas anteriores)\n- O grão de bico do almoço permanece no dia\n\nTotal do dia agora: **823 kcal**. Confirme o rascunho ou me avise se precisar ajustar mais alguma coisa.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-103",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 145,
+   "kcalDrafted": 145,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 2,
+   "promptTokens": 14798,
+   "completionTokens": 549,
+   "costUsd": 0.000434,
+   "toolCalls": 3,
+   "latencyMs": 16527,
+   "transcript": [
+    {
+     "user": "Na verdade foram 2 colheres de sopa de granola, não 3.",
+     "assistant": "Montei o rascunho para corrigir:\n- Granola: 2 colheres de sopa (~20 g) — 77,6 kcal, 1,9 P, 14,8 C, 1,3 G (substitui os 30 g antigos)\n\nTotal do dia: 145,4 kcal. Confirme ou corrija no cartão.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-104",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 498,
+   "kcalDrafted": 500,
+   "kcalErrorPct": 0.6,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 2,
+   "promptTokens": 20315,
+   "completionTokens": 1189,
+   "costUsd": 0.00071,
+   "toolCalls": 3,
+   "latencyMs": 36710,
+   "transcript": [
+    {
+     "user": "Na verdade foram 2 batatas cozidas, não 1.",
+     "assistant": "Montei o rascunho com a correção:\n\n- **2 batatas cozidas (280 g)** — 244 kcal, 5,2 g de proteína, 56,4 g de carboidratos, 0,3 g de gordura\n\nRemovi a batata anterior (140 g) e coloquei o equivalente a 2 unidades de 140 g. O total do dia ficou em 500 kcal. Confirme ou corrija.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-105",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 420,
+   "kcalDrafted": 420,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 3,
+   "promptTokens": 19826,
+   "completionTokens": 669,
+   "costUsd": 0.000531,
+   "toolCalls": 3,
+   "latencyMs": 22451,
+   "transcript": [
+    {
+     "user": "Na verdade foram 3 colheres de sopa de aveia em flocos, não 2.",
+     "assistant": "Corrigi a aveia para 3 colheres de sopa (45 g) — 173 kcal. O restante do café da manhã ficou igual; total do dia agora em 420 kcal. Confirme o rascunho para aplicar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-106",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 694,
+   "kcalDrafted": 694,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 3,
+   "promptTokens": 15827,
+   "completionTokens": 555,
+   "costUsd": 0.00051,
+   "toolCalls": 4,
+   "latencyMs": 20807,
+   "transcript": [
+    {
+     "user": "Na verdade foram 4 salsichas, não 3.",
+     "assistant": "Corrigido! Montei o rascunho:\n- 4 salsichas em conserva (124 g) — 334 kcal\n\nNo lugar das 3 anteriores (250 kcal). Confira os cartões e confirme para salvar no dia.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-107",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 306,
+   "kcalDrafted": 306,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 3,
+   "promptTokens": 19930,
+   "completionTokens": 853,
+   "costUsd": 0.000579,
+   "toolCalls": 3,
+   "latencyMs": 30632,
+   "transcript": [
+    {
+     "user": "Na verdade foram 1 fatia de melancia, não 2.",
+     "assistant": "Corrigido no rascunho: a melancia agora é **1 fatia (200 g) = 60 kcal** — a de antes (2 fatias, 120 kcal) foi removida.\n\nO rascunho do dia ficou:\n- **Presunto (45 g):** 102 kcal\n- **Melancia (1 fatia):** 60 kcal\n- **Leite integral (240 ml):** 144 kcal\n- **Total do dia:** 306 kcal\n\nConfirme ou corrija no cartão.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-108",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 498,
+   "kcalDrafted": 498,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 3,
+   "promptTokens": 14787,
+   "completionTokens": 387,
+   "costUsd": 0.000387,
+   "toolCalls": 3,
+   "latencyMs": 18984,
+   "transcript": [
+    {
+     "user": "Na verdade foram 2 tomates, não 1.",
+     "assistant": "Corrigido no rascunho: tirei o tomate de 100 g e coloquei 2 tomates (200 g, 36 kcal) no jantar. O dia fica com 498 kcal. Confirme ou corrija se precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-109",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 565,
+   "kcalDrafted": 565,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 3,
+   "promptTokens": 20029,
+   "completionTokens": 794,
+   "costUsd": 0.000629,
+   "toolCalls": 3,
+   "latencyMs": 20567,
+   "transcript": [
+    {
+     "user": "Na verdade foram 3 fatias de abacate, não 2.",
+     "assistant": "Corrigi o abacate do café da manhã para 3 fatias (270 g): 324 kcal — 6 g de proteína, 21,1 g de carboidratos e 27,2 g de gordura. Substituí as 2 fatias anteriores (216 kcal). Confirme o rascunho ou me avise se precisar ajustar mais alguma coisa.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-110",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 1025,
+   "kcalDrafted": 1025,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 2,
+   "promptTokens": 14985,
+   "completionTokens": 700,
+   "costUsd": 0.000494,
+   "toolCalls": 3,
+   "latencyMs": 25427,
+   "transcript": [
+    {
+     "user": "Na verdade foram 2 pratos rasos de macarrão cozido, não 1.",
+     "assistant": "Corrigido! Troquei 1 prato raso por 2 pratos rasos de macarrão cozido:\n\n• 2 pratos rasos de macarrão cozido (640 g) — 1011 kcal, 37 g de proteína, 198 g de carbs, 6 g de gordura\n• Brócolis cozido 40 g — 14 kcal (mantido)\n\nTotal do dia: 1025 kcal. Confirme o rascunho para aplicar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-111",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 600,
+   "kcalDrafted": 600,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 3,
+   "promptTokens": 15070,
+   "completionTokens": 458,
+   "costUsd": 0.000429,
+   "toolCalls": 3,
+   "latencyMs": 18424,
+   "transcript": [
+    {
+     "user": "Na verdade foram 3 copos de leite integral, não 2.",
+     "assistant": "Corrigido: troquei o leite para 3 copos de leite integral (720 ml) — 432 kcal, 23 g de proteína, 33 g de carboidratos e 23 g de gordura. No rascunho de hoje o total ficou em 600 kcal. Confirme ou corrija os cartões.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "correction-112",
+   "kind": "correction",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 765,
+   "kcalDrafted": 765,
+   "kcalErrorPct": 0,
+   "proteinErrorG": null,
+   "removals": 1,
+   "estimatedItems": 0,
+   "items": 1,
+   "expectedItems": 3,
+   "promptTokens": 23031,
+   "completionTokens": 649,
+   "costUsd": 0.000535,
+   "toolCalls": 4,
+   "latencyMs": 29823,
+   "transcript": [
+    {
+     "user": "Na verdade foram 2 ovos fritos, não 1.",
+     "assistant": "Corrigido: troquei 1 ovo frito por 2 ovos fritos no jantar de hoje.\n\n- 2 ovos fritos (100 g) — 223 kcal, 13,7 g proteína, 17,7 g gordura\n\nTotal do dia: 764,8 kcal. Confirme o rascunho para aplicar a correção.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-091",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 516,
+   "kcalDrafted": 516,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 16892,
+   "completionTokens": 690,
+   "costUsd": 0.000855,
+   "toolCalls": 5,
+   "latencyMs": 19529,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 1 copo americano de iogurte natural. No almoço foram 1 tomate, 3 colheres de servir de carne moída e 3 colheres de servir de brócolis cozido.",
+     "assistant": "Montei um rascunho para hoje (14/01):\n\n**Café da manhã**\n- 1 copo americano de iogurte natural — 92 kcal\n\n**Almoço**\n- 1 tomate (unidade de 100 g) — 18 kcal\n- 3 colheres de servir de carne moída (180 g) — 385 kcal\n- 3 colheres de servir de brócolis cozido (60 g) — 21 kcal\n\n**Total: 516 kcal | 55 g de proteína | 15 g de carboidratos | 25 g de gorduras**\n\nConsiderei a carne moída no preparo mais comum (cozida/refogada). Confirme o rascunho ou corrija o que estiver errado.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-092",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 208,
+   "kcalDrafted": 208,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 16381,
+   "completionTokens": 702,
+   "costUsd": 0.001225,
+   "toolCalls": 5,
+   "latencyMs": 13218,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 3 colheres de sopa de granola e 1 colher de sopa de mel. No jantar foram 2 tomates e 2 colheres de servir de brócolis cozido.",
+     "assistant": "Montei um rascunho para hoje (14/01):\n\n**Café da manhã**\n- 3 colheres de sopa de granola — 116 kcal\n- 1 colher de sopa de mel — 42 kcal\n\n**Jantar**\n- 2 tomates — 36 kcal\n- 2 colheres de servir de brócolis cozido — 14 kcal\n\n**Total do dia: 208 kcal** (5,6 g de proteína, 43,7 g de carboidratos, 2,5 g de gordura)\n\nConsiderei a medida padrão do banco (granola 10 g por colher de sopa, mel 15 g por colher de sopa, tomate 100 g por unidade, brócolis 20 g por colher de servir). Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-093",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 665,
+   "kcalDrafted": 668,
+   "kcalErrorPct": 0.4,
+   "proteinErrorG": 0.4,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 28280,
+   "completionTokens": 1563,
+   "costUsd": 0.001508,
+   "toolCalls": 7,
+   "latencyMs": 36755,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 2 bananas e 1 fatia de mamão. No almoço foram 2 batatas cozidas e 1 concha de lentilha.",
+     "assistant": "Montei um rascunho para hoje (14/01):\n\n**Café da manhã**\n- 2 bananas (unidade de 75 g): 133 kcal\n- 1 fatia de mamão (170 g): 73 kcal\n\n**Almoço**\n- 2 batatas cozidas (280 g): 244 kcal\n- 1 concha de lentilha (160 g): 218 kcal\n\n**Total: 668 kcal | 22 g proteína | 141 g carboidrato | 5,5 g gordura**\n\nConsiderei batata média de 140 g. Confira e confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-094",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 448,
+   "kcalDrafted": 458,
+   "kcalErrorPct": 2.3,
+   "proteinErrorG": 0.4,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 17845,
+   "completionTokens": 2443,
+   "costUsd": 0.001523,
+   "toolCalls": 5,
+   "latencyMs": 57174,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 2 fatias de pão de forma e 2 colheres de sopa de mel. No jantar foram 1 ovo frito e 1 batata cozida.",
+     "assistant": "Montei um rascunho para hoje (14/01):\n\n**Café da manhã**\n- 2 fatias de pão de forma — 133 kcal\n- 2 colheres de sopa de mel — 83 kcal\n\n**Jantar**\n- 1 ovo frito (unidade de 50 g) — 111 kcal\n- 1 batata cozida — 131 kcal\n\n**Total: 458 kcal** | 13,6 g proteína | 77,8 g carboidratos | 10,6 g gorduras\n\nSuposições: considerei fatia de pão de forma de 25 g, colher de sopa de mel de 15 g, ovo frito de 50 g e 1 batata média com 150 g.\n\nConfira o rascunho e confirme ou corrija o que precisar.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-095",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 535,
+   "kcalDrafted": 535,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 24456,
+   "completionTokens": 1174,
+   "costUsd": 0.001048,
+   "toolCalls": 5,
+   "latencyMs": 34181,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 2 copos de leite integral e 2 ovos cozidos. No almoço foram 2 tomates e 1 colher de sopa de azeite.",
+     "assistant": "Montei o rascunho de hoje (14/01):\n\n**Café da manhã**\n- 2 copos de leite integral — 288 kcal\n- 2 ovos cozidos — 140 kcal\n\n**Almoço**\n- 2 tomates — 36 kcal\n- 1 colher de sopa de azeite — 71 kcal\n\n**Total: 535 kcal** | 28,5 g proteína | 30,6 g carboidrato | 33,6 g gordura\n\nConsiderei copo de 240 ml, ovo de 45 g, tomate unidade de 100 g e azeite 8 g. Confirme ou corrija no cartão do rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-096",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 1124,
+   "kcalDrafted": 1136,
+   "kcalErrorPct": 1.1,
+   "proteinErrorG": 0.8,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 5,
+   "expectedItems": 5,
+   "promptTokens": 44279,
+   "completionTokens": 2898,
+   "costUsd": 0.00233,
+   "toolCalls": 9,
+   "latencyMs": 81002,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 1 ovo frito e 2 colheres de sopa de mel. No jantar foram 3 colheres de servir de arroz, 1 prato raso de macarrão cozido e 2 batatas cozidas.",
+     "assistant": "Montei um rascunho para hoje (14/01):\n\n**Café da manhã**\n- 1 ovo frito (50 g) — 111 kcal\n- 2 colheres de sopa de mel — 83 kcal\n\n**Jantar**\n- 3 colheres de servir de arroz (150 g) — 192 kcal\n- 1 prato raso de macarrão cozido (320 g) — 506 kcal\n- 2 batatas cozidas (280 g) — 244 kcal\n\n**Total: 1.136 kcal | 34,5 g de proteína | 219,5 g de carboidratos | 12,4 g de gordura**\n\nSuposições: cada colher de servir de arroz com 50 g e cada batata com 140 g. Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-097",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 457,
+   "kcalDrafted": 489,
+   "kcalErrorPct": 7.1,
+   "proteinErrorG": 0.9,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 4,
+   "expectedItems": 4,
+   "promptTokens": 16391,
+   "completionTokens": 860,
+   "costUsd": 0.000876,
+   "toolCalls": 5,
+   "latencyMs": 21664,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 30 g de queijo minas frescal. No almoço foram 1 colher de sopa de azeite, 2 salsichas e 2 ovos cozidos.",
+     "assistant": "Montei um rascunho para hoje (14/01):\n\n**Café da manhã**\n- 30 g de queijo minas frescal — 79 kcal\n\n**Almoço**\n- 1 colher de sopa de azeite — 71 kcal\n- 2 salsichas (unidade de 31 g) — 199 kcal\n- 2 ovos cozidos (unidade de 45 g) — 140 kcal\n\n**Total: 489 kcal | 22,6 g de proteína | 4,2 g de carboidratos | 41,9 g de gordura**\n\nConsiderei o peso padrão do ovo (45 g) e da salsicha (31 g). Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-098",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 762,
+   "kcalDrafted": 804,
+   "kcalErrorPct": 5.6,
+   "proteinErrorG": 1.3,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 5,
+   "expectedItems": 5,
+   "promptTokens": 31191,
+   "completionTokens": 2470,
+   "costUsd": 0.001809,
+   "toolCalls": 6,
+   "latencyMs": 65689,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 1 copo de leite integral e 1 copo de suco de laranja. No jantar foram 2 salsichas, 1 batata cozida e 2 ovos fritos.",
+     "assistant": "Montei um rascunho para hoje:\n\n**Café da manhã**\n- 1 copo de leite integral (240 ml): 144 kcal\n- 1 copo de suco de laranja (240 ml): 108 kcal\n\n**Jantar**\n- 2 salsichas (2 × 31 g): 199 kcal\n- 1 batata cozida: 131 kcal\n- 2 ovos fritos (2 × 50 g): 223 kcal\n\n**Total: 804 kcal** · proteínas 32 g · carboidratos 70 g · gorduras 44 g\n\nSuposições: batata média de 150 g (o banco não tem medida caseira) e ovo de 50 g. Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-099",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 824,
+   "kcalDrafted": 824,
+   "kcalErrorPct": 0,
+   "proteinErrorG": 0,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 3,
+   "expectedItems": 3,
+   "promptTokens": 15204,
+   "completionTokens": 672,
+   "costUsd": 0.000736,
+   "toolCalls": 4,
+   "latencyMs": 23213,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 2 bananas. No almoço foram 2 conchas de lentilha e 3 colheres de servir de grão de bico.",
+     "assistant": "Montei um rascunho para hoje (14/01):\n\n- Café da manhã: 2 bananas — 133 kcal\n- Almoço: 2 conchas de lentilha — 436 kcal\n- Almoço: 3 colheres de servir de grão de bico — 254 kcal\n\nTotal: 824 kcal | 42,5 g de proteína | 135,7 g de carboidratos | 16,3 g de gordura\n\nConsiderei banana média de 75 g, concha de 160 g e colher de servir de 45 g. Confirme ou corrija o rascunho.",
+     "asked": false
+    }
+   ]
+  },
+  {
+   "id": "day-100",
+   "kind": "day",
+   "drafted": true,
+   "turns": 1,
+   "askedFirst": false,
+   "kcalExpected": 958,
+   "kcalDrafted": 974,
+   "kcalErrorPct": 1.7,
+   "proteinErrorG": 1.2,
+   "removals": 0,
+   "estimatedItems": 0,
+   "items": 5,
+   "expectedItems": 5,
+   "promptTokens": 26786,
+   "completionTokens": 1283,
+   "costUsd": 0.001212,
+   "toolCalls": 6,
+   "latencyMs": 34162,
+   "transcript": [
+    {
+     "user": "Hoje de manhã comi 1 ovo frito e 1 colher de sopa de mel. No jantar foram 1 prato raso de macarrão cozido, 100 g de peito de frango cozido e 2 colheres de sopa de azeite.",
+     "assistant": "Montei o rascunho de hoje (14/01):\n\nCafé da manhã\n- 1 ovo frito (unidade de 50 g) — 111 kcal\n- 1 colher de sopa de mel (15 g) — 42 kcal\n\nJantar\n- 1 prato raso de macarrão cozido (320 g) — 506 kcal\n- 100 g de peito de frango cozido — 173 kcal\n- 2 colheres de sopa de azeite (16 g) — 142 kcal\n\nTotal: 974 kcal | 56 g de proteína | 110 g de carboidratos | 32 g de gordura\n\nConsiderei o ovo frito de 50 g e o prato raso de macarrão na medida padrão do banco. Confirme ou corrija os itens.",
+     "asked": false
+    }
+   ]
+  }
+ ]
+}

@@ -23,6 +23,10 @@ mensagem ─► agente (OpenAI, tool calling, saída estruturada)
 - **Ferramentas são o contrato.** `tools.js` define as ferramentas e suas regras
   (escopo do usuário, validação, rascunho); o chat do app e o futuro servidor MCP
   usam as mesmas.
+- **Em segundo plano.** `POST /api/assistant/chat` responde 202 com uma tarefa
+  (`AssistantJob`); o app acompanha `GET /jobs/:id` (passo atual, resultado) e o
+  usuário navega à vontade. Uma rodada por vez por usuário; tarefa sem sinal de
+  vida é dada como interrompida.
 - **Provedor intercambiável.** `ASSISTANT_BASE_URL`/`ASSISTANT_API_KEY`/`OPENAI_ASSISTANT_MODEL`
   apontam para qualquer API compatível com chat completions e tools. A resposta
   final é a ferramenta `reply` (não `response_format`), porque o MiMo ignora as

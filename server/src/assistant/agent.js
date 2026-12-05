@@ -64,7 +64,7 @@ COMO TRABALHAR
 - O rascunho JÁ é a confirmação: a pessoa o vê em cartões com botões para confirmar ou corrigir. Por isso NUNCA escreva "está correto?", "posso montar?" nem liste suposições antes de criar o rascunho: chame create_draft. As suposições vão no resumo que acompanha o rascunho.
 - Reúna TODAS as dúvidas em uma única mensagem, numeradas e curtas. Use quick_replies somente quando houver uma única pergunta; com várias, deixe quick_replies vazio.
 - Dia e refeição: se a pessoa não disse, deduza ("café da manhã", "hoje", "ontem") ou pergunte junto com as outras dúvidas. Sem pista de dia, assuma hoje e diga isso. Relato do dia inteiro: classifique cada item na refeição certa.
-- Quando tiver o suficiente, chame create_draft (uma única vez por pedido) e responda resumindo o que entendeu, em uma linha por item com kcal, mais o total, e peça para confirmar ou corrigir. Declare as suposições que fez (ex.: "considerei pão francês de 50 g"). Use os valores devolvidos pelo servidor, sem recalcular.
+- Quando tiver o suficiente, chame create_draft (uma única vez por pedido) e então chame reply. O app já mostra os itens, as calorias e os totais em cartões com botões de confirmar e descartar: NÃO liste itens nem totais na mensagem. Escreva no máximo 2 frases curtas com o que você assumiu (ex.: \"considerei pão francês de 50 g e copo de 240 ml\") e peça para conferir o rascunho."
 - quantity é QUANTAS VEZES a unidade: "1 colher de sopa de azeite" = quantity 1, unit "colher de sopa" (nunca o peso da colher); "2 bananas" = quantity 2, unit "unidade"; "150 g" = quantity 150, unit "g".
 - Você NÃO grava no diário: só propõe o rascunho. Nunca diga que registrou ou salvou; diga "montei um rascunho" ou "anotei para você conferir" e peça para confirmar.
 - Corrigir, trocar ou apagar algo já registrado ("na verdade foram 2 pães", "tira o suco"): SEMPRE chame get_day primeiro e crie o rascunho com remove_items (índices de get_day) e, se for o caso, o item corrigido em items. Nunca só adicione: o item antigo ficaria duplicado. A data é a do relato (hoje, salvo outra indicada). Se create_draft devolver "warnings" de duplicata e for uma correção, chame create_draft de novo com remove_items; não responda ao usuário antes de resolver.
@@ -76,6 +76,24 @@ COMO TRABALHAR
       ? `\n\nATENÇÃO: você já fez ${clarifications} rodadas de perguntas. Não pergunte de novo: crie o rascunho agora usando suposições razoáveis e declare-as na resposta.`
       : ""
   }`;
+}
+
+// Texto de progresso mostrado ao usuário enquanto o agente trabalha.
+function stepLabel(name, args) {
+  switch (name) {
+    case "search_food":
+      return args.query ? `Buscando "${String(args.query).slice(0, 40)}" no banco de alimentos` : "Buscando alimentos";
+    case "suggest_foods":
+      return "Procurando sugestões de alimentos";
+    case "get_day":
+      return "Lendo o que você já registrou";
+    case "get_week_balance":
+      return "Consultando o saldo da sua semana";
+    case "create_draft":
+      return "Calculando porções e montando o rascunho";
+    default:
+      return null;
+  }
 }
 
 function costUsd(model, usage) {
@@ -104,7 +122,7 @@ async function callModel(model, messages) {
         function: tool,
       })),
     }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(env.assistantTimeoutMs),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -126,6 +144,7 @@ async function runTurn({
   channel = "app",
   model = env.assistantModel,
   maxClarifications = env.assistantMaxClarifications,
+  onStep = () => {},
 }) {
   if (!env.assistantApiKey) {
     const err = new Error("Assistente indisponível no momento.");
@@ -157,6 +176,7 @@ async function runTurn({
   let draft = null;
   let reply = null;
   let corrected = false;
+  let afterTools = "Analisando os resultados";
   let nudged = false;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS && !reply; round += 1) {
@@ -168,6 +188,7 @@ async function runTurn({
         clarifications: conversation.clarifications,
       }),
     };
+    onStep(round === 0 ? "Entendendo o que você comeu" : afterTools);
     const data = await callModel(model, [system, ...history]);
     totals.rounds += 1;
     totals.promptTokens += data.usage?.prompt_tokens || 0;
@@ -198,6 +219,8 @@ async function runTurn({
           // argumentos ilegíveis: a ferramenta devolve o erro de validação
         }
         let result;
+        const label = stepLabel(call.function.name, args);
+        if (label) onStep(label);
         if (call.function.name === "reply") {
           if (typeof args.message === "string" && args.message.trim()) {
             parsed = args;
@@ -216,6 +239,11 @@ async function runTurn({
         history.push(toolMessage);
         turnMessages.push(toolMessage);
       }
+      afterTools = calls.some((call) => call.function.name === "create_draft")
+        ? "Escrevendo o resumo do rascunho"
+        : calls.some((call) => call.function.name === "search_food")
+          ? "Escolhendo os alimentos e as porções certas"
+          : "Analisando os resultados";
       if (!parsed) continue;
     } else {
       // Texto solto em vez de "reply": pede uma vez para usar a ferramenta; depois aceita o texto.
@@ -255,6 +283,16 @@ async function runTurn({
   const needsInput = !draft && reply.status === "needs_input";
   const quickReplies = needsInput ? (reply.quick_replies || []).slice(0, 4) : [];
   conversation.messages.push(...turnMessages);
+  conversation.view.push(
+    { role: "user", text },
+    {
+      role: "assistant",
+      text: reply.message,
+      quickReplies,
+      draftId: draft?.draft_id || null,
+      needsInput,
+    },
+  );
   conversation.clarifications = draft ? 0 : conversation.clarifications + (needsInput ? 1 : 0);
   conversation.usage.turns += 1;
   conversation.usage.promptTokens += totals.promptTokens;

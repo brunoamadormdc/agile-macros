@@ -23,6 +23,7 @@ const env = {
   // usa a da OpenAI.
   assistantApiKey: process.env.ASSISTANT_API_KEY || process.env.OPENAI_API_KEY,
   assistantBaseUrl: (process.env.ASSISTANT_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
+  assistantTimeoutMs: process.env.ASSISTANT_TIMEOUT_MS ? Number(process.env.ASSISTANT_TIMEOUT_MS) : 120000,
   assistantModel: process.env.OPENAI_ASSISTANT_MODEL || "gpt-4.1-mini",
   assistantMessagesPerDay: process.env.ASSISTANT_MESSAGES_PER_DAY
     ? Number(process.env.ASSISTANT_MESSAGES_PER_DAY)

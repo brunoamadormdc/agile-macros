@@ -8,6 +8,8 @@ const AssistantConversationSchema = new mongoose.Schema(
     channel: { type: String, default: "app" },
     // Mensagens no formato da OpenAI (user, assistant com tool_calls, tool).
     messages: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    // O que a tela mostra: [{ role, text, quickReplies, draftId }]; permite retomar o chat.
+    view: { type: [mongoose.Schema.Types.Mixed], default: [] },
     // Rodadas de perguntas sem rascunho; limita o quanto o assistente insiste.
     clarifications: { type: Number, default: 0 },
     usage: {
