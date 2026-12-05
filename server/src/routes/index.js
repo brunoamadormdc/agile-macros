@@ -462,7 +462,7 @@ router.get("/foods/search", (req, res) => {
 });
 
 const FOOD_PUBLIC_FIELDS =
-  "name brand barcode unit calories protein carbs fat portion source";
+  "name brand barcode unit calories protein carbs fat portion source measures";
 
 const foodWriteLimiter = rateLimit({
   windowMs: 60 * 1000,

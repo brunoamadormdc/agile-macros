@@ -113,6 +113,7 @@ function buildSearchPipeline(query, limit = SEARCH_LIMIT) {
         carbs: 1,
         fat: 1,
         portion: 1,
+        measures: 1,
         source: 1,
       },
     },

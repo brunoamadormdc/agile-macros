@@ -26,7 +26,7 @@ const { mapProduct } = require("../utils/openFoodFacts");
 const USER_AGENT = "MacroWeek/1.0 (contato@macroweek.com.br)";
 const API_URL = "https://world.openfoodfacts.org/api/v2/search";
 const API_FIELDS =
-  "code,product_name,product_name_pt,brands,nutriments,quantity,product_quantity_unit,unique_scans_n";
+  "code,product_name,product_name_pt,brands,nutriments,quantity,product_quantity_unit,unique_scans_n,serving_size,serving_quantity";
 const PAGE_SIZE = 100;
 const PAGE_DELAY_MS = 6500;
 const BATCH_SIZE = 500;

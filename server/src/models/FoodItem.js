@@ -16,6 +16,12 @@ const FoodItemSchema = new mongoose.Schema(
     unit: { type: String, enum: ["g", "ml"], default: "g" },
     // TACO | off (Open Food Facts) | manual (criado por usuário)
     source: { type: String, default: "TACO" },
+    // Medidas caseiras: `amount` é a quantidade em `unit` (g/ml) de 1 `label`
+    // (ex.: { label: "fatia", amount: 25 }).
+    measures: {
+      type: [new mongoose.Schema({ label: String, amount: Number }, { _id: false })],
+      default: undefined,
+    },
     // Quanto o alimento é usado (OFF: escaneamentos); desempata a busca.
     popularity: { type: Number, default: 0 },
     // Derivados de name/brand (ver utils/foodSearch.js); usados só pela busca.
