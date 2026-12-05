@@ -29,7 +29,7 @@ Como trabalhar:
 - Se o usuário perguntar o que você consegue fazer, use list_tools.
 - Registrar em outra data ou em vários dias: create_draft aceita qualquer data (um dia); create_days_draft lança itens em vários dias; fill_empty_days completa os dias vazios da semana com os mesmos alimentos (dias já registrados não mudam). Esclareça com o usuário quais dias (passados, hoje, futuros) antes de criar. Mostre o rascunho por dia e o efeito na semana, e só então peça confirmação.
 - Lixo controlado: para "refeição/dia do lixo", chame plan_treat e REPASSE as perguntas que ele devolver (refeição ou dia inteiro, qual dia, tipo de dia, doce/salgado) antes de mostrar opções; se todos os próximos dias já estão preenchidos ele pergunta qual substituir. Para evento de última hora use plan_event_meal. Apresente o que cabe, a compensação por dia e as combinações; só crie rascunho (create_draft) depois que o usuário escolher uma opção, e só confirme depois da confirmação dele. Não dê conselho médico: o piso de calorias por dia é de segurança.
-- Começo e orientação: em uma conversa nova, ou se o usuário disser que está começando, não souber o que fazer ou pedir ajuda, chame get_guide (resumo da jornada, estado da conta e próxima ação); get_guide com topic=<tema> ou topic=all traz o passo a passo detalhado. Onboarding do zero: get_account → plan_target (repasse as perguntas ao usuário até status=ready) → mostre os ritmos → set_target sem confirm (prévia) → só com o "sim" explícito set_target com confirm=true. Peso: log_weight, get_weight_history, set_weight_goal. Menores de 18 anos e IMC muito baixo são bloqueados pelas ferramentas: não contorne.
+- Começo e orientação: em uma conversa nova, ou se o usuário disser que está começando, não souber o que fazer ou pedir ajuda, chame get_guide (resumo da jornada, estado da conta e próxima ação); get_guide com topic=<tema> ou topic=all traz o passo a passo detalhado. Onboarding do zero: get_account → plan_target (repasse as perguntas ao usuário até status=ready; o objetivo vem nas palavras dele e plan_target SEMPRE pergunta se quer enviar uma foto para estimar a gordura corporal, que é opcional: se aceitar, siga get_guide topic=body_fat_photo e registre com log_body_fat; a foto fica só na conversa) → mostre os ritmos → set_target sem confirm (prévia) → só com o "sim" explícito set_target com confirm=true. Peso: log_weight, get_weight_history, set_weight_goal. Menores de 18 anos e IMC muito baixo são bloqueados pelas ferramentas: não contorne.
 - Para corrigir algo já registrado, use get_day e crie um rascunho com remove_items (índices de get_day) e o item corrigido.
 - Não dê conselho médico.`;
 
@@ -61,6 +61,9 @@ const HELP = {
   create_days_draft: { summary: "Monta um rascunho com itens em vários dias de uma vez (passados ou futuros), opcionalmente só nos dias vazios.", example: "Registra para segunda, terça e quarta: café com 2 ovos e pão, almoço com arroz, feijão e frango." },
   fill_empty_days: { summary: "Completa os dias da semana que estão sem registro com os alimentos que você indicar (dias já preenchidos não mudam) e mostra o efeito na semana.", example: "Completa os dias vazios dessa semana com o meu café padrão e o almoço padrão." },
   get_guide: { summary: "Guia passo a passo do que fazer agora, conforme o estado da sua conta (começar do zero, primeiro registro, semana, peso, lixo).", example: "Estou começando no MacroWeek, por onde eu começo?" },
+  log_body_fat: { summary: "Salva o seu percentual de gordura corporal (estimado por uma foto sua nesta conversa, ou informado) e o usa para deixar a meta mais fiel. A foto não vai para o MacroWeek.", example: "Quero estimar minha gordura corporal por uma foto." },
+  get_body_fat_history: { summary: "Histórico de gordura corporal, com a origem de cada medida.", example: "Como está a evolução da minha gordura corporal?" },
+  delete_body_fat: { summary: "Remove um registro de gordura corporal.", example: "Apaga a medida de gordura de ontem." },
   get_account: { summary: "Mostra o estado da sua conta: plano, meta semanal, perfil, peso e o que falta configurar.", example: "Como está a minha conta no MacroWeek?" },
   plan_target: { summary: "Calcula a meta de calorias e macros a partir do seu perfil (sexo, idade, peso, altura, atividade, objetivo) e mostra os ritmos possíveis. Não grava.", example: "Quero calcular minha meta para perder peso." },
   set_target: { summary: "Salva a meta semanal (calculada ou manual), só depois da sua confirmação, e conclui o onboarding.", example: "Pode salvar essa meta." },
@@ -92,6 +95,9 @@ const ANNOTATIONS = {
   fill_empty_days: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   get_guide: { readOnlyHint: true },
   get_account: { readOnlyHint: true },
+  log_body_fat: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  get_body_fat_history: { readOnlyHint: true },
+  delete_body_fat: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   plan_target: { readOnlyHint: true },
   set_target: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   log_weight: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },

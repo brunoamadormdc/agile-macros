@@ -81,7 +81,9 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
    `utils/targetPlan.js`; mantenha as duas em sincronia), `set_target` (só grava com
    `confirm: true`; recusa meta abaixo do piso de segurança, menores de 18 anos e
    perda de peso com IMC < 18,5), peso (`log_weight`, `get_weight_history`,
-   `delete_weight`, `set_weight_goal`) e `get_guide` (orientação passo a passo,
+   `delete_weight`, `set_weight_goal`), gordura corporal opcional por foto (`log_body_fat`,
+   `get_body_fat_history`, `delete_body_fat`; a foto nunca vai ao servidor, só o percentual)
+   e `get_guide` (orientação passo a passo,
    dinâmica pelo estado da conta). Ao criar ferramenta MCP, atualize os tópicos de
    `guide.js`. Cadastro/login, pagamento e conexões continuam só na SPA.
    Alimento ausente da base: o modelo do cliente chama `propose_food` (macros por

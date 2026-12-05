@@ -7,6 +7,7 @@ const { z } = require("zod");
 const env = require("../config/env");
 const { ToolError } = require("./drafts");
 const { accountState } = require("./account");
+const { PHOTO_PROTOCOL } = require("./bodyFatProtocol");
 
 const CONVERSATION_RULES = [
   "Fale em português do Brasil, com linguagem simples. Seja breve e faça no máximo 2–3 perguntas por vez.",
@@ -34,30 +35,36 @@ const TOPICS = {
       },
       {
         n: 3,
-        do: "Chame plan_target sem argumentos. Ele devolve needs_input com as perguntas. Faça-as ao usuário de uma vez, em linguagem natural: sexo, idade, peso, altura, nível de atividade e objetivo (perder, manter, ganhar).",
+        do: "Chame plan_target sem argumentos. Ele devolve needs_input com as perguntas. Faça-as ao usuário de uma vez, em linguagem natural: sexo, idade, peso, altura, nível de atividade e objetivo nas palavras dele (emagrecer, emagrecer rápido, perder barriga/flancos, ganhar massa, definir/recomposição ou manter).",
         tool: "plan_target",
         wait_for_user: true,
       },
       {
         n: 4,
-        do: "Chame plan_target de novo com `collected` mais as respostas. Se pedir % de gordura (opcional), pergunte e mostre a tabela de referência; se o usuário não souber, passe skip_body_fat=true.",
+        do: "Chame plan_target de novo com `collected` mais as respostas. Ele SEMPRE pergunta se o usuário quer enviar uma foto para estimar a gordura corporal (opcional). Faça a pergunta com naturalidade, explique que a foto fica só na conversa e que o MacroWeek guarda apenas o percentual, e ofereça as três saídas: enviar foto, informar o % que já sabe, ou pular. Não insista se ele recusar.",
         tool: "plan_target",
         wait_for_user: true,
       },
       {
         n: 5,
-        do: "Quando status=ready, mostre as opções de ritmo (daily_kcal, weekly_kcal, variação estimada por semana, macros) e indique a recomendada. Pergunte qual prefere e se quer acompanhar macros (padrão: sim).",
+        do: "Escolha da gordura corporal. Foto: chame plan_target com body_fat_choice=photo (devolve needs_photo e o protocolo), siga o tópico body_fat_photo e registre com log_body_fat. Informar o %: body_fat_choice=manual e depois body_fat_pct. Pular: body_fat_choice=skip. Se já houver uma medida registrada recente, o plan_target a usa e avisa.",
+        tool: "log_body_fat",
         wait_for_user: true,
       },
       {
         n: 6,
-        do: "Chame set_target com os dados de `profile`, o pace escolhido e track_macros, SEM confirm. Mostre a prévia (will_save) e pergunte se pode salvar.",
+        do: "Quando status=ready, mostre as opções de ritmo (daily_kcal, weekly_kcal, variação estimada por semana, macros), as notas e a opção recomendada para o objetivo dele. Pergunte qual prefere e se quer acompanhar macros (padrão: sim).",
+        wait_for_user: true,
+      },
+      {
+        n: 7,
+        do: "Chame set_target com os dados de `profile` (incluindo goal_intent), o pace escolhido e track_macros, SEM confirm. Mostre a prévia (will_save) e pergunte se pode salvar.",
         tool: "set_target",
         wait_for_user: true,
       },
-      { n: 7, do: "Com o \"sim\" explícito, chame set_target igual, com confirm=true. Isso conclui o onboarding.", tool: "set_target" },
+      { n: 8, do: "Com o \"sim\" explícito, chame set_target igual, com confirm=true. Isso conclui o onboarding.", tool: "set_target" },
       {
-        n: 8,
+        n: 9,
         do: "Ofereça os próximos passos: registrar o peso de hoje (log_weight), definir peso-meta (opcional) e registrar a primeira refeição (topic first_day).",
         tool: "log_weight",
         say_to_user: "Meta salva! Quer registrar seu peso de hoje e já lançar sua primeira refeição?",
@@ -67,16 +74,18 @@ const TOPICS = {
       "Menores de 18 anos: plan_target devolve status=blocked. Não crie meta calórica; recomende pediatra ou nutricionista.",
       "IMC < 18,5 com objetivo de perder peso: bloqueado. Ofereça manter ou ganhar e recomende acompanhamento profissional.",
       "Quem está magro (gordura corporal baixa ou IMC < 20) só recebe o ritmo leve; não insista em ritmo maior.",
+      "\"Perder flancos/barriga\": explique em uma frase que não existe perda localizada; o plano é perda de gordura geral com proteína alta e treino de força.",
+      "A foto é sempre opcional. Quem recusar segue o onboarding normalmente (manual ou pular).",
       "Se o usuário já tem meta e só quer ajustar, use o tópico target_change (use_saved_profile).",
       "Se o usuário preferir um número próprio, use set_target manual (weekly_kcal ou daily_macros); o piso de segurança continua valendo.",
     ],
     example: [
       "Usuário: Quero começar a usar o MacroWeek.",
       "Você: [get_account → sem meta] Bora! Para calcular sua meta me diz: sexo, idade, peso, altura, nível de atividade (pouco, leve, moderado, intenso) e objetivo (perder, manter ou ganhar peso).",
-      "Usuário: Mulher, 29 anos, 68 kg, 1,65 m, treino 3x por semana, quero perder peso.",
-      "Você: [plan_target com os dados → pede gordura corporal] Você sabe seu % de gordura? Se não souber, tudo bem.",
+      "Usuário: Mulher, 29 anos, 68 kg, 1,65 m, treino 3x por semana, quero emagrecer.",
+      "Você: [plan_target com os dados → pergunta da gordura corporal] Quer enviar uma foto para eu estimar sua gordura corporal? É opcional, a foto fica só aqui na conversa e o MacroWeek guarda só o percentual. Também posso usar um % que você já saiba, ou pular.",
       "Usuário: Não sei.",
-      "Você: [plan_target skip_body_fat → ready] Três ritmos: leve ≈ 1.960 kcal/dia (−0,2 kg/sem), moderado ≈ 1.850 (−0,3), rápido ≈ 1.740 (−0,4). Recomendo o moderado. Qual prefere? Quer acompanhar macros também?",
+      "Você: [plan_target body_fat_choice=skip → ready] Três ritmos: leve ≈ 1.960 kcal/dia (−0,2 kg/sem), moderado ≈ 1.850 (−0,3), rápido ≈ 1.740 (−0,4). Recomendo o moderado. Qual prefere? Quer acompanhar macros também?",
     ],
     related: ["first_day", "weight", "target_change", "safety_and_limits"],
   },
@@ -207,12 +216,35 @@ const TOPICS = {
     goal: "Atualizar a meta semanal com cálculo novo ou valor manual.",
     steps: [
       { n: 1, do: "get_account para ver a meta e o perfil atuais.", tool: "get_account" },
-      { n: 2, do: "Recalcular: plan_target com use_saved_profile=true (usa o último peso). Mude só o que o usuário disser (objetivo, atividade, peso).", tool: "plan_target" },
+      { n: 2, do: "Recalcular: plan_target com use_saved_profile=true (usa o último peso e a gordura corporal mais recente). Mude só o que o usuário disser (objetivo, atividade, peso). Uma nova medida de gordura (foto ou manual) entra pelo tópico body_fat_photo / log_body_fat antes de recalcular.", tool: "plan_target" },
       { n: 3, do: "Mostre as opções comparadas à meta atual e peça a escolha.", wait_for_user: true },
       { n: 4, do: "set_target sem confirm (prévia, mostra o que será substituído), depois com confirm=true após o \"sim\".", tool: "set_target", wait_for_user: true },
     ],
     rules: ["Meta manual: set_target com weekly_kcal ou daily_macros; abaixo do piso de segurança é recusada."],
     related: ["onboarding", "weight"],
+  },
+
+  body_fat_photo: {
+    title: "Gordura corporal: estimar por foto (opcional) ou informar",
+    when_to_use: "No onboarding (plan_target pergunta), quando o usuário quiser medir ou atualizar a gordura corporal, ou mandar uma foto sua.",
+    goal: "Obter um percentual de gordura com consentimento, faixa e confiança, salvo só após confirmação, para deixar a meta mais fiel.",
+    steps: [
+      { n: 1, do: "Antes de qualquer foto, confirme que o usuário é maior de 18 anos e o sexo biológico. Menor de idade: não peça nem analise foto.", wait_for_user: true },
+      { n: 2, do: "Peça consentimento com o texto de protocol.consent_text. É opcional: se ele não quiser, ofereça informar o % que já sabe (bioimpedância, DEXA, adipômetro) ou pular.", wait_for_user: true },
+      { n: 3, do: "Peça uma foto de frente e uma de lado (protocol.photos_to_request): corpo inteiro, boa luz, roupa justa ou de treino. Nunca peça nem aceite nudez.", wait_for_user: true },
+      { n: 4, do: "Estime uma FAIXA (low/high) e o valor central (pct) seguindo protocol.how_to_estimate. Diga o erro típico de 3 a 5 pontos percentuais e a confiança (no máximo medium). Se a foto não permitir estimar, peça outra ou ofereça o caminho manual." },
+      { n: 5, do: "Mostre a faixa e o valor, e pergunte se concorda ou quer corrigir.", wait_for_user: true },
+      { n: 6, do: "Chame log_body_fat com source=photo_estimate, pct, low, high, confidence e adult_confirmed=true, SEM confirm. Mostre a prévia. Com o \"sim\" explícito, repita com confirm=true.", tool: "log_body_fat", wait_for_user: true },
+      { n: 7, do: "No onboarding, volte a plan_target (ele usa a medida registrada). Se a pessoa já tinha meta, ofereça recalcular com plan_target use_saved_profile=true.", tool: "plan_target" },
+    ],
+    protocol: PHOTO_PROTOCOL,
+    rules: [
+      "O MacroWeek não recebe a foto: você olha a imagem na conversa e envia só o número. Nunca descreva a foto em detalhes nem a repita.",
+      "Estimativa por foto é aproximada; sugira uma medida real quando fizer sentido. Medidas de fontes diferentes não são comparáveis.",
+      "Se você não puder ou preferir não estimar por foto, diga isso e ofereça o caminho manual; não invente um número.",
+      "Remover um registro: delete_body_fat. Histórico: get_body_fat_history.",
+    ],
+    related: ["onboarding", "target_change", "safety_and_limits"],
   },
 
   safety_and_limits: {
@@ -259,6 +291,7 @@ const TOPICS = {
 
 const TOOL_MAP = {
   conta_e_meta: ["get_account", "plan_target", "set_target"],
+  gordura_corporal: ["log_body_fat", "get_body_fat_history", "delete_body_fat"],
   peso: ["log_weight", "get_weight_history", "delete_weight", "set_weight_goal"],
   alimentos: ["search_food", "suggest_foods", "propose_food"],
   registro: ["get_today", "get_day", "create_draft", "confirm_draft", "discard_draft", "create_days_draft", "fill_empty_days"],
@@ -290,6 +323,9 @@ function journeyFor(state) {
   }
   if (settings && weightCount && user.goalWeightKg == null) {
     actions.push({ priority: 3, action: "Definir um peso-meta (opcional).", why: "Mostra quanto falta.", topic: "weight", tool: "set_weight_goal" });
+  }
+  if (settings && !settings.profile?.bodyFatPct && !state.bodyFat) {
+    actions.push({ priority: 3, action: "Informar ou estimar a gordura corporal (opcional, por foto ou medida).", why: "Deixa o cálculo da meta mais fiel.", topic: "body_fat_photo", tool: "log_body_fat" });
   }
   const pastEmpty = weekDays.filter((day) => !day.logged && !day.is_today && !day.is_future).length;
   if (settings && loggedDays && pastEmpty) {
@@ -336,13 +372,13 @@ const definitions = [
   {
     name: "get_guide",
     description:
-      "Guia de orientação do MacroWeek: diz o que fazer agora, passo a passo, conforme o estado da conta (sem meta, sem registros, sem peso...). Sem argumentos devolve o resumo da jornada, as regras de conversa, o índice de temas, o mapa de ferramentas e a próxima ação recomendada. Com topic devolve o passo a passo detalhado (onboarding, first_day, daily_logging, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting) ou all para todos. CHAME NO INÍCIO de uma conversa nova, quando o usuário não souber o que fazer, pedir ajuda ou quiser começar.",
+      "Guia de orientação do MacroWeek: diz o que fazer agora, passo a passo, conforme o estado da conta (sem meta, sem registros, sem peso...). Sem argumentos devolve o resumo da jornada, as regras de conversa, o índice de temas, o mapa de ferramentas e a próxima ação recomendada. Com topic devolve o passo a passo detalhado (onboarding, body_fat_photo, first_day, daily_logging, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting) ou all para todos. CHAME NO INÍCIO de uma conversa nova, quando o usuário não souber o que fazer, pedir ajuda ou quiser começar.",
     parameters: {
       type: "object",
       properties: {
         topic: {
           type: "string",
-          description: "Tema do guia: overview (padrão), all, onboarding, first_day, daily_logging, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting.",
+          description: "Tema do guia: overview (padrão), all, onboarding, body_fat_photo, first_day, daily_logging, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting.",
         },
       },
     },

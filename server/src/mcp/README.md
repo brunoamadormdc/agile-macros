@@ -77,10 +77,20 @@ Só no MCP: não estão em `AGENT_TOOLS`.
 |---|---|
 | `get_guide` | Orientação passo a passo conforme o estado da conta (sem meta, sem registros, sem peso...). Sem argumentos: jornada, regras de conversa, índice de temas, mapa de ferramentas e próxima ação. `topic=<tema>` ou `all`: passo a passo detalhado. |
 | `get_account` | Plano, onboarding, meta, perfil, peso, dias registrados na semana, o que falta e links. |
-| `plan_target` | Calculadora em etapas (needs_input até `ready`), 3 ritmos ou manutenção, kcal/dia, kcal/semana, macros e variação estimada. Bloqueia menores de 18 anos e perda de peso com IMC < 18,5. Não grava. |
+| `plan_target` | Calculadora em etapas (needs_input até `ready`): objetivo nas palavras da pessoa (`goal_intent`: emagrecer, emagrecer rápido, perder barriga/flancos, ganhar massa, recomposição, manter), pergunta SEMPRE se quer enviar foto para estimar a gordura corporal (`body_fat_choice`: photo, manual ou skip). Devolve 3 ritmos ou manutenção, kcal/dia, kcal/semana, macros, variação estimada e o ritmo recomendado para o objetivo. Bloqueia menores de 18 anos e perda de peso com IMC < 18,5. Não grava. |
 | `set_target` | Prévia sem `confirm`; grava com `confirm: true`. Por perfil (recalculado no servidor) ou manual (`weekly_kcal`/`daily_macros`). Piso de segurança 1.200/1.500 kcal/dia. Conclui o onboarding. |
 | `log_weight`, `get_weight_history`, `delete_weight`, `set_weight_goal` | Peso e peso-meta (a meta recusa IMC < 18,5). |
 
 A conta é criada no navegador (`/connect` leva ao cadastro e volta ao fluxo do conector);
 pagamento, recuperação de senha e revogação de conexões também ficam na SPA.
 O cálculo vive em `utils/targetPlan.js` (espelho de `web/src/utils/tdee.js`).
+
+### Gordura corporal por foto (opcional)
+
+A foto **nunca chega ao servidor**: o modelo do cliente (Claude/ChatGPT) olha a imagem na conversa e
+envia só o número. `log_body_fat` guarda percentual, faixa, origem e confiança em `BodyFatEntry`
+(histórico por data) e atualiza `profile.bodyFatPct`, que `plan_target` usa (Katch-McArdle).
+Regras: só maiores de 18 anos (`adult_confirmed`), foto exige faixa `low/high` de até 12 pontos e
+confiança máxima `medium`, grava só com `confirm: true`, não recalcula a meta existente. O protocolo
+para o modelo (consentimento, fotos, referências, limites) fica em `assistant/bodyFatProtocol.js` e no
+tema `body_fat_photo` do `get_guide`. `get_body_fat_history` e `delete_body_fat` completam o conjunto.

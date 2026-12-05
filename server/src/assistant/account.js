@@ -6,6 +6,7 @@ const { z } = require("zod");
 const User = require("../models/User");
 const UserSettings = require("../models/UserSettings");
 const WeightEntry = require("../models/WeightEntry");
+const BodyFatEntry = require("../models/BodyFatEntry");
 const DiaryEntry = require("../models/DiaryEntry");
 const env = require("../config/env");
 const { track } = require("../utils/analytics");
@@ -14,6 +15,7 @@ const { buildTargetFields } = require("../utils/targets");
 const { shiftISODate } = require("../utils/dates");
 const { ACTIVITY_LEVELS, BODY_FAT_REFERENCE, PACES, calculatePlan, paceOptions, safetyFloor } = require("../utils/targetPlan");
 const { ToolError } = require("./drafts");
+const { PHOTO_PROTOCOL } = require("./bodyFatProtocol");
 const { loadWeek, nowInBrazil } = require("./weekPlan");
 
 const round1 = (value) => Math.round(value * 10) / 10;
@@ -81,11 +83,12 @@ function profileView(profile) {
 // Foto do estado da conta: tudo que o guia precisa para dizer "o que fazer agora".
 async function accountState(userId) {
   const today = nowInBrazil().date;
-  const [user, settings, onboarding, weight, weightCount, loggedDays, week] = await Promise.all([
+  const [user, settings, onboarding, weight, bodyFat, weightCount, loggedDays, week] = await Promise.all([
     User.findById(userId).lean(),
     UserSettings.findOne({ userId }).lean(),
     getOnboardingStateFor(userId),
     latestWeight(userId),
+    BodyFatEntry.findOne({ userId }).sort({ date: -1 }).select("date pct low high source -_id").lean(),
     WeightEntry.countDocuments({ userId }),
     DiaryEntry.countDocuments({ userId, "items.0": { $exists: true } }),
     loadWeek(userId, today),
@@ -99,7 +102,7 @@ async function accountState(userId) {
     is_today: index === week.todayIndex,
     is_future: index > week.todayIndex,
   }));
-  return { today, user, settings, onboarding, weight, weightCount, loggedDays, week, todayEntry, weekDays };
+  return { today, user, settings, onboarding, weight, bodyFat, weightCount, loggedDays, week, todayEntry, weekDays };
 }
 
 async function getOnboardingStateFor(userId) {
@@ -109,7 +112,7 @@ async function getOnboardingStateFor(userId) {
 
 async function getAccount(ctx) {
   const state = await accountState(ctx.userId);
-  const { user, settings, onboarding, weight, weightCount, loggedDays, week, weekDays, today } = state;
+  const { user, settings, onboarding, weight, bodyFat, weightCount, loggedDays, week, weekDays, today } = state;
   const missing = [];
   if (!settings) missing.push("target");
   if (!weightCount) missing.push("weight");
@@ -128,6 +131,7 @@ async function getAccount(ctx) {
     },
     target: targetView(settings),
     profile: profileView(settings?.profile),
+    body_fat: bodyFat ? { date: bodyFat.date, pct: bodyFat.pct, source: bodyFat.source, low: bodyFat.low ?? null, high: bodyFat.high ?? null } : null,
     weight: {
       latest: weight ? { date: weight.date, kg: weight.weightKg } : null,
       goal_kg: user.goalWeightKg ?? null,
@@ -157,14 +161,39 @@ const GENDER_OPTIONS = [
   { value: "female", label: "Feminino" },
   { value: "male", label: "Masculino" },
 ];
-const GOAL_OPTIONS = [
-  { value: "lose", label: "Perder peso", hint: "Déficit de calorias" },
-  { value: "maintain", label: "Manter o peso", hint: "Calorias de manutenção" },
-  { value: "gain", label: "Ganhar massa", hint: "Superávit de calorias" },
+
+// O que a pessoa quer, em linguagem dela, vira objetivo + ritmo preferido do app.
+const INTENTS = {
+  lose: { goal: "lose", prefer: "moderate", label: "Emagrecer", hint: "Déficit moderado, equilíbrio entre resultado e facilidade" },
+  lose_fast: { goal: "lose", prefer: "fast", label: "Emagrecer rápido", hint: "Déficit maior, exige disciplina; só se o perfil permitir" },
+  lose_belly: { goal: "lose", prefer: "moderate", label: "Perder barriga/flancos", hint: "Perda de gordura geral (não existe perda localizada) com proteína alta e treino de força" },
+  gain_muscle: { goal: "gain", prefer: "gentle", label: "Ganhar massa", hint: "Superávit leve ou moderado" },
+  recomp: { goal: "maintain", prefer: null, label: "Definir/recomposição", hint: "Manutenção com proteína alta e treino de força: perde gordura e ganha massa devagar" },
+  maintain: { goal: "maintain", prefer: null, label: "Manter o peso", hint: "Calorias de manutenção" },
+};
+const INTENT_KEYS = Object.keys(INTENTS);
+const INTENT_OPTIONS = INTENT_KEYS.map((value) => ({ value, label: INTENTS[value].label, hint: INTENTS[value].hint }));
+const intentFromGoal = (goal) => (goal === "lose" ? "lose" : goal === "gain" ? "gain_muscle" : "maintain");
+
+const BODY_FAT_CHOICES = [
+  { value: "photo", label: "Enviar uma foto", hint: "Opcional: eu estimo pela imagem (a foto não é guardada, só o percentual)" },
+  { value: "manual", label: "Informar o % que já sei", hint: "Bioimpedância, DEXA, adipômetro" },
+  { value: "skip", label: "Pular", hint: "Calculo sem gordura corporal (um pouco menos preciso)" },
 ];
+
+// Recomposição: mesma manutenção, mais proteína (carboidrato absorve a diferença).
+function applyIntent(plan, intent, weightKg) {
+  if (intent !== "recomp") return plan;
+  const round5 = (value) => Math.round(value / 5) * 5;
+  const protein = round5(Math.min(2.0 * weightKg, (0.3 * plan.target) / 4));
+  const fat = plan.macros.fat_g;
+  const carbs = Math.max(0, round5((plan.target - protein * 4 - fat * 9) / 4));
+  return { ...plan, macros: { protein_g: protein, carbs_g: carbs, fat_g: fat } };
+}
 
 const targetInputSchema = z.object({
   use_saved_profile: z.boolean().optional(),
+  goal_intent: z.enum(["lose", "lose_fast", "lose_belly", "gain_muscle", "recomp", "maintain"]).optional(),
   goal: z.enum(["lose", "maintain", "gain"]).optional(),
   gender: z.enum(["female", "male"]).optional(),
   age: z.number().int().min(1).max(110).optional(),
@@ -172,7 +201,7 @@ const targetInputSchema = z.object({
   height_cm: z.number().min(100).max(250).optional(),
   activity: z.union([z.enum(["sedentary", "light", "moderate", "intense", "very_intense"]), z.number()]).optional(),
   body_fat_pct: z.number().min(3).max(60).optional(),
-  skip_body_fat: z.boolean().optional(),
+  body_fat_choice: z.enum(["photo", "manual", "skip"]).optional(),
 });
 
 function questionsFor(input) {
@@ -193,8 +222,13 @@ function questionsFor(input) {
       options: ACTIVITY_LEVELS.map(({ key, label, hint }) => ({ value: key, label, hint })),
     });
   }
-  if (input.goal === undefined) {
-    questions.push({ id: "goal", question: "Qual é o seu objetivo?", type: "choice", options: GOAL_OPTIONS });
+  if (input.goal_intent === undefined) {
+    questions.push({
+      id: "goal_intent",
+      question: "Qual é o seu objetivo? (ex.: emagrecer, emagrecer rápido, perder barriga, ganhar massa, definir ou manter)",
+      type: "choice",
+      options: INTENT_OPTIONS,
+    });
   }
   return questions;
 }
@@ -203,18 +237,22 @@ function paceHint(goal) {
   return (PACES[goal] || []).map(({ value, label, hint }) => ({ value, label, hint }));
 }
 
+async function latestBodyFat(userId) {
+  const since = shiftISODate(nowInBrazil().date, -120);
+  return BodyFatEntry.findOne({ userId, date: { $gte: since } }).sort({ date: -1 }).select("date pct low high source confidence -_id").lean();
+}
+
 async function planTarget(ctx, rawArgs) {
   const args = parse(targetInputSchema, rawArgs);
   const input = { ...args };
 
   // Recalcular com os dados salvos (o peso mais recente registrado substitui o do perfil).
-  let savedProfile = null;
   if (args.use_saved_profile) {
     const settings = await UserSettings.findOne({ userId: ctx.userId }).lean();
-    savedProfile = settings?.profile?.goal ? settings.profile : null;
+    const savedProfile = settings?.profile?.goal ? settings.profile : null;
     if (!savedProfile) throw new ToolError("Não há perfil salvo. Colete os dados com o usuário (chame plan_target sem use_saved_profile).");
     const weight = await latestWeight(ctx.userId);
-    input.goal ??= savedProfile.goal;
+    input.goal_intent ??= args.goal ? intentFromGoal(args.goal) : intentFromGoal(savedProfile.goal);
     input.gender ??= savedProfile.gender;
     input.age ??= savedProfile.age;
     input.height_cm ??= savedProfile.height;
@@ -222,8 +260,8 @@ async function planTarget(ctx, rawArgs) {
     input.activity ??= savedProfile.activity;
     if (input.body_fat_pct === undefined && savedProfile.bodyFatPct) input.body_fat_pct = savedProfile.bodyFatPct;
   }
+  if (input.goal_intent === undefined && args.goal) input.goal_intent = intentFromGoal(args.goal);
 
-  const collected = Object.fromEntries(Object.entries(input).filter(([key, value]) => value !== undefined && key !== "use_saved_profile"));
   const activity = input.activity === undefined ? undefined : activityValue(input.activity);
   if (input.activity !== undefined && !(activity >= 1.2 && activity <= 1.9)) {
     throw new ToolError("activity inválido: use sedentary, light, moderate, intense, very_intense ou um número entre 1,2 e 1,9.");
@@ -235,45 +273,83 @@ async function planTarget(ctx, rawArgs) {
       status: "blocked",
       reason: "under_age",
       message:
-        "O MacroWeek calcula metas apenas para maiores de 18 anos. Para menores, o acompanhamento deve ser feito com pediatra ou nutricionista. Não crie uma meta calórica e não sugira restrição de calorias.",
+        "O MacroWeek calcula metas apenas para maiores de 18 anos. Para menores, o acompanhamento deve ser feito com pediatra ou nutricionista. Não crie uma meta calórica, não sugira restrição de calorias e não peça nem analise foto.",
     };
   }
 
-  const questions = questionsFor({ ...input, activity: input.activity });
+  const questions = questionsFor(input);
+  const collect = () =>
+    Object.fromEntries(Object.entries(input).filter(([key, value]) => value !== undefined && key !== "use_saved_profile" && key !== "goal"));
   if (questions.length) {
     return {
       status: "needs_input",
-      collected,
+      collected: collect(),
       questions,
       how_to_continue:
         "Pergunte ao usuário (de preferência tudo de uma vez, em linguagem natural), depois chame plan_target de novo com os dados já coletados (`collected`) mais as respostas. Não invente valores.",
     };
   }
 
-  // Gordura corporal é opcional: pergunta uma vez, com a tabela de referência.
-  if (input.body_fat_pct === undefined && !input.skip_body_fat) {
+  // Gordura corporal (opcional): usa uma medida recente já registrada; senão pergunta se quer enviar foto.
+  let bodyFatSource = null;
+  if (input.body_fat_pct === undefined && input.body_fat_choice !== "skip" && input.body_fat_choice !== "photo" && input.body_fat_choice !== "manual") {
+    const saved = await latestBodyFat(ctx.userId);
+    if (saved) {
+      input.body_fat_pct = saved.pct;
+      bodyFatSource = { date: saved.date, source: saved.source, low: saved.low ?? null, high: saved.high ?? null };
+    }
+  }
+  if (input.body_fat_pct === undefined && input.body_fat_choice === undefined) {
     return {
       status: "needs_input",
-      collected,
+      collected: collect(),
+      optional: true,
+      questions: [
+        {
+          id: "body_fat_choice",
+          question:
+            "Quer enviar uma foto para eu estimar sua gordura corporal? É totalmente opcional: com ela o cálculo da meta fica mais fiel, principalmente para quem treina ou está magro. A foto fica só nesta conversa (o MacroWeek guarda apenas o percentual estimado).",
+          type: "choice",
+          options: BODY_FAT_CHOICES,
+        },
+      ],
+      how_to_continue:
+        "Pergunte ao usuário e chame plan_target de novo com body_fat_choice = photo, manual ou skip, mantendo `collected`. Não insista se ele recusar.",
+    };
+  }
+  if (input.body_fat_pct === undefined && input.body_fat_choice === "manual") {
+    return {
+      status: "needs_input",
+      collected: collect(),
       optional: true,
       questions: [
         {
           id: "body_fat_pct",
-          question: "Você sabe seu percentual de gordura corporal? É opcional: com ele o cálculo fica mais fiel, principalmente para quem treina ou está magro.",
+          question: "Qual é o seu percentual de gordura corporal? (de bioimpedância, DEXA ou adipômetro)",
           type: "number",
           unit: "%",
           min: 3,
           max: 60,
           reference: BODY_FAT_REFERENCE[input.gender],
-          if_unknown: "Se não souber, chame plan_target com skip_body_fat=true.",
         },
       ],
-      how_to_continue: "Chame plan_target de novo com body_fat_pct ou skip_body_fat=true, mantendo `collected`.",
+      how_to_continue: "Chame plan_target de novo com body_fat_pct, mantendo `collected`. Se ele não souber, use body_fat_choice=skip.",
+    };
+  }
+  if (input.body_fat_pct === undefined && input.body_fat_choice === "photo") {
+    return {
+      status: "needs_photo",
+      collected: collect(),
+      protocol: PHOTO_PROTOCOL,
+      how_to_continue:
+        "Siga o protocolo: peça consentimento, a foto de frente e de lado e estime uma FAIXA. Depois de o usuário confirmar o valor, chame log_body_fat (primeiro sem confirm, depois com confirm=true) e então plan_target de novo (ele usa a medida registrada) ou repasse body_fat_pct. Se ele desistir da foto, chame plan_target com body_fat_choice=skip ou manual.",
     };
   }
 
   const bmi = bmiOf(input.weight_kg, input.height_cm);
-  if (input.goal === "lose" && bmi < 18.5) {
+  const intent = INTENTS[input.goal_intent];
+  const goal = intent.goal;
+  if (goal === "lose" && bmi < 18.5) {
     return {
       status: "blocked",
       reason: "bmi_too_low_to_lose",
@@ -283,7 +359,7 @@ async function planTarget(ctx, rawArgs) {
   }
 
   const base = {
-    goal: input.goal,
+    goal,
     gender: input.gender,
     age: input.age,
     weight: input.weight_kg,
@@ -291,21 +367,41 @@ async function planTarget(ctx, rawArgs) {
     activity,
     bodyFat: input.body_fat_pct ?? null,
   };
-  const paces = input.goal === "maintain" ? [null] : paceOptions(base).map((pace) => pace.value);
+  const paces = goal === "maintain" ? [null] : paceOptions(base).map((pace) => pace.value);
   // IMC perto do limite inferior: só o ritmo leve.
-  const allowed = input.goal === "lose" && bmi < 20 ? paces.filter((pace) => pace === "gentle") : paces;
+  const allowed = goal === "lose" && bmi < 20 ? paces.filter((pace) => pace === "gentle") : paces;
 
   const notes = [];
-  if (input.goal === "lose" && bmi < 20) notes.push("IMC baixo: só o ritmo leve é oferecido para proteger a massa magra.");
-  if (input.goal === "lose" && allowed.length < PACES.lose.length && bmi >= 20) {
+  if (bodyFatSource) {
+    notes.push(`Usando a gordura corporal já registrada (${input.body_fat_pct}%, ${bodyFatSource.date}, origem ${bodyFatSource.source}).`);
+  }
+  if (goal === "lose" && bmi < 20) notes.push("IMC baixo: só o ritmo leve é oferecido para proteger a massa magra.");
+  if (goal === "lose" && bmi >= 20 && allowed.length < PACES.lose.length) {
     notes.push("Com gordura corporal baixa, só o ritmo leve é oferecido (déficit maior faria perder massa magra).");
+  }
+  if (input.goal_intent === "lose_fast") {
+    notes.push(
+      allowed.includes("fast")
+        ? "Ritmo rápido: déficit maior, mais fome e mais risco de perder massa magra. Funciona melhor por poucas semanas, com proteína alta."
+        : "O ritmo rápido não é oferecido para o seu perfil; o mais forte disponível está nas opções.",
+    );
+  }
+  if (input.goal_intent === "lose_belly") {
+    notes.push("Não dá para escolher onde a gordura sai: a perda é geral e a barriga costuma ser das últimas áreas. O que funciona é déficit consistente, proteína alta e treino de força.");
+  }
+  if (input.goal_intent === "recomp") {
+    notes.push("Recomposição: calorias de manutenção com proteína mais alta e treino de força. A mudança é lenta; acompanhe medidas e fotos, não só o peso.");
+  }
+  if (input.goal_intent === "gain_muscle" && input.body_fat_pct !== undefined) {
+    const high = (input.gender === "female" ? 30 : 20) <= input.body_fat_pct;
+    notes.push(high ? "Com a gordura já mais alta, o ganho leve evita acumular mais gordura." : "Com gordura mais baixa, o ganho moderado costuma render mais massa.");
   }
 
   const options = allowed.map((pace) => {
-    const plan = calculatePlan({ ...base, pace: pace || undefined });
+    const plan = applyIntent(calculatePlan({ ...base, pace: pace || undefined }), input.goal_intent, input.weight_kg);
     const macros = plan.macros;
     const dailyFromMacros = macros.protein_g * 4 + macros.carbs_g * 4 + macros.fat_g * 9;
-    const paceInfo = (PACES[input.goal] || []).find((item) => item.value === pace);
+    const paceInfo = (PACES[goal] || []).find((item) => item.value === pace);
     return {
       option_id: pace || "maintain",
       label: paceInfo ? paceInfo.label : "Manutenção",
@@ -320,12 +416,19 @@ async function planTarget(ctx, rawArgs) {
     };
   });
   const reference = calculatePlan({ ...base, pace: allowed[0] || undefined });
-  const recommended = input.goal === "maintain" ? "maintain" : allowed.includes("moderate") ? "moderate" : allowed[0];
+  let recommended;
+  if (goal === "maintain") recommended = "maintain";
+  else if (input.goal_intent === "gain_muscle") {
+    const high = input.body_fat_pct !== undefined && (input.gender === "female" ? 30 : 20) <= input.body_fat_pct;
+    recommended = allowed.includes(high ? "gentle" : "moderate") ? (high ? "gentle" : "moderate") : allowed[0];
+  } else recommended = allowed.includes(intent.prefer) ? intent.prefer : allowed[allowed.length - 1];
 
   return {
     status: "ready",
+    intent: input.goal_intent,
     profile: {
-      goal: input.goal,
+      goal,
+      goal_intent: input.goal_intent,
       gender: input.gender,
       age: input.age,
       weight_kg: input.weight_kg,
@@ -337,14 +440,14 @@ async function planTarget(ctx, rawArgs) {
     method: reference.method === "katch" ? "Katch-McArdle (com gordura corporal)" : "Mifflin-St Jeor",
     bmr_kcal: reference.bmr,
     maintenance_kcal: reference.maintenance,
-    pace_choices: input.goal === "maintain" ? [] : paceHint(input.goal).filter((item) => allowed.includes(item.value)),
+    pace_choices: goal === "maintain" ? [] : paceHint(goal).filter((item) => allowed.includes(item.value)),
     options,
     recommended,
     notes,
     note_estimate:
       "É uma estimativa de ponto de partida. O ajuste fino vem de comparar a média semanal de calorias com a variação do peso. 7.700 kcal ≈ 1 kg.",
     next:
-      "Mostre as opções (kcal por dia, kcal da semana, macros e variação estimada de peso por semana) e pergunte qual o usuário prefere e se quer acompanhar os macros. Depois chame set_target com os mesmos dados do `profile`, o pace escolhido e track_macros; sem confirm=true ele só mostra a prévia.",
+      "Mostre as opções (kcal por dia, kcal da semana, macros e variação estimada de peso por semana) e pergunte qual o usuário prefere e se quer acompanhar os macros. Depois chame set_target com os mesmos dados do `profile` (incluindo goal_intent), o pace escolhido e track_macros; sem confirm=true ele só mostra a prévia.",
   };
 }
 
@@ -352,6 +455,7 @@ async function planTarget(ctx, rawArgs) {
 
 const setTargetSchema = z.object({
   goal: z.enum(["lose", "maintain", "gain"]).optional(),
+  goal_intent: z.enum(["lose", "lose_fast", "lose_belly", "gain_muscle", "recomp", "maintain"]).optional(),
   pace: z.enum(["gentle", "moderate", "fast"]).optional(),
   gender: z.enum(["female", "male"]).optional(),
   age: z.number().int().min(1).max(110).optional(),
@@ -369,6 +473,11 @@ const setTargetSchema = z.object({
 
 async function setTarget(ctx, rawArgs) {
   const args = parse(setTargetSchema, rawArgs);
+  const goal = args.goal ?? (args.goal_intent ? INTENTS[args.goal_intent].goal : undefined);
+  if (args.goal && args.goal_intent && INTENTS[args.goal_intent].goal !== args.goal) {
+    throw new ToolError("goal e goal_intent não combinam. Informe só goal_intent (ou goal compatível).");
+  }
+  const intentKey = args.goal_intent || (goal ? intentFromGoal(goal) : undefined);
   const current = await UserSettings.findOne({ userId: ctx.userId }).lean();
   const manual = args.weekly_kcal !== undefined || args.daily_macros !== undefined;
   if (args.weekly_kcal !== undefined && args.daily_macros !== undefined) {
@@ -390,29 +499,29 @@ async function setTarget(ctx, rawArgs) {
       dailyKcal = m.protein_g * 4 + m.carbs_g * 4 + m.fat_g * 9;
     }
   } else {
-    const missing = ["goal", "gender", "age", "weight_kg", "height_cm", "activity"].filter((key) => args[key] === undefined);
+    const missing = ["goal_intent", "gender", "age", "weight_kg", "height_cm", "activity"].filter((key) => (key === "goal_intent" ? !goal : args[key] === undefined));
     if (missing.length) {
       throw new ToolError(`Faltam dados do perfil: ${missing.join(", ")}. Rode plan_target primeiro e repasse os mesmos dados aqui (ou informe weekly_kcal / daily_macros para meta manual).`);
     }
     if (args.age < MIN_ADULT_AGE) throw new ToolError("Metas só para maiores de 18 anos.");
     const activity = activityValue(args.activity);
     if (!(activity >= 1.2 && activity <= 1.9)) throw new ToolError("activity inválido.");
-    if (args.goal === "lose" && bmiOf(args.weight_kg, args.height_cm) < 18.5) {
+    if (goal === "lose" && bmiOf(args.weight_kg, args.height_cm) < 18.5) {
       throw new ToolError("IMC abaixo de 18,5: não é possível montar meta de perda de peso.");
     }
-    const base = { goal: args.goal, gender: args.gender, age: args.age, weight: args.weight_kg, height: args.height_cm, activity, bodyFat: args.body_fat_pct ?? null };
-    const allowed = args.goal === "maintain" ? [] : paceOptions(base).map((item) => item.value);
-    if (args.goal !== "maintain") {
+    const base = { goal, gender: args.gender, age: args.age, weight: args.weight_kg, height: args.height_cm, activity, bodyFat: args.body_fat_pct ?? null };
+    const allowed = goal === "maintain" ? [] : paceOptions(base).map((item) => item.value);
+    if (goal !== "maintain") {
       if (!args.pace) throw new ToolError(`Informe pace (${allowed.join(", ")}) para o objetivo escolhido.`);
       if (!allowed.includes(args.pace)) throw new ToolError(`pace "${args.pace}" não está disponível para esse perfil. Use: ${allowed.join(", ")}.`);
-      if (args.goal === "lose" && bmiOf(args.weight_kg, args.height_cm) < 20 && args.pace !== "gentle") {
+      if (goal === "lose" && bmiOf(args.weight_kg, args.height_cm) < 20 && args.pace !== "gentle") {
         throw new ToolError("Com IMC abaixo de 20 só o ritmo leve (gentle) é permitido.");
       }
     }
-    const plan = calculatePlan({ ...base, pace: args.pace });
+    const plan = applyIntent(calculatePlan({ ...base, pace: args.pace }), intentKey, args.weight_kg);
     profile = {
-      goal: args.goal,
-      ...(args.goal !== "maintain" && { pace: args.pace }),
+      goal,
+      ...(goal !== "maintain" && { pace: args.pace }),
       gender: args.gender,
       age: args.age,
       weight: args.weight_kg,
@@ -576,6 +685,117 @@ async function setWeightGoal(ctx, rawArgs) {
   };
 }
 
+// -------------------------------------------------------- gordura corporal
+
+const logBodyFatSchema = z.object({
+  pct: z.number().min(3).max(60),
+  low: z.number().min(3).max(60).optional(),
+  high: z.number().min(3).max(60).optional(),
+  source: z.enum(["photo_estimate", "bioimpedance", "dexa", "calipers", "manual"]),
+  confidence: z.enum(["low", "medium", "high"]).optional(),
+  date: dateSchema.optional(),
+  adult_confirmed: z.boolean().optional(),
+  confirm: z.boolean().optional(),
+});
+
+async function logBodyFat(ctx, rawArgs) {
+  const args = parse(logBodyFatSchema, rawArgs);
+  const today = nowInBrazil().date;
+  const date = args.date || today;
+  if (date > today) throw new ToolError("Não dá para registrar a gordura corporal de um dia futuro.");
+  if ((args.low !== undefined || args.high !== undefined) && !(args.low <= args.pct && args.pct <= args.high)) {
+    throw new ToolError("Informe low ≤ pct ≤ high (faixa da estimativa).");
+  }
+  const settings = await UserSettings.findOne({ userId: ctx.userId }).select("profile").lean();
+
+  // Foto: só adultos, com a faixa da estimativa e confiança limitada a "medium".
+  let confidence = args.confidence || "medium";
+  if (args.source === "photo_estimate") {
+    const age = settings?.profile?.age;
+    if (!(age >= MIN_ADULT_AGE) && args.adult_confirmed !== true) {
+      throw new ToolError("Estimativa por foto só para maiores de 18 anos. Confirme a idade com o usuário e passe adult_confirmed=true.");
+    }
+    if (age !== undefined && age < MIN_ADULT_AGE) throw new ToolError("Estimativa por foto só para maiores de 18 anos.");
+    if (args.low === undefined || args.high === undefined) throw new ToolError("Estimativa por foto precisa da faixa (low e high).");
+    if (args.high - args.low > 12) throw new ToolError("Faixa larga demais (mais de 12 pontos): peça uma foto melhor ou ofereça informar o percentual manualmente.");
+    if (confidence === "high") confidence = "medium";
+  }
+
+  const preview = {
+    date,
+    pct: round1(args.pct),
+    range: args.low !== undefined ? { low: round1(args.low), high: round1(args.high) } : null,
+    source: args.source,
+    confidence,
+    updates_profile: Boolean(settings?.profile?.goal),
+  };
+  const warning =
+    args.source === "photo_estimate"
+      ? "Estimativa por foto erra tipicamente de 3 a 5 pontos percentuais; uma medida de bioimpedância, DEXA ou adipômetro é mais confiável."
+      : null;
+
+  if (!args.confirm) {
+    return {
+      status: "needs_confirmation",
+      will_save: preview,
+      warning,
+      next: "Mostre o valor (e a faixa) ao usuário e pergunte se concorda ou quer corrigir. Só depois do \"sim\" explícito chame log_body_fat de novo com os mesmos dados e confirm=true.",
+    };
+  }
+
+  await BodyFatEntry.findOneAndUpdate(
+    { userId: ctx.userId, date },
+    {
+      $set: { pct: preview.pct, source: args.source, confidence, ...(preview.range && { low: preview.range.low, high: preview.range.high }) },
+      // Medida nova no mesmo dia não herda a faixa da anterior.
+      ...(!preview.range && { $unset: { low: "", high: "" } }),
+    },
+    { upsert: true, setDefaultsOnInsert: true },
+  );
+  // Valores de gordura não vão ao analytics: só o evento e a origem.
+  track(null, "body_fat_logged", { userId: ctx.userId, props: { channel: "mcp", source: args.source } });
+
+  // O perfil guardado (usado pelo cálculo da meta) passa a usar a medida mais recente.
+  const latest = await BodyFatEntry.findOne({ userId: ctx.userId }).sort({ date: -1 }).select("date pct").lean();
+  if (settings?.profile?.goal && latest?.date === date) {
+    await UserSettings.updateOne({ userId: ctx.userId }, { $set: { "profile.bodyFatPct": preview.pct } });
+  }
+  return {
+    status: "saved",
+    entry: preview,
+    warning,
+    next: settings?.profile?.goal
+      ? "Salvo no perfil. A meta atual NÃO foi alterada: ofereça recalcular com plan_target use_saved_profile=true."
+      : "Salvo. No onboarding, chame plan_target de novo: ele usa essa medida automaticamente.",
+  };
+}
+
+async function getBodyFatHistory(ctx, rawArgs) {
+  const { days } = parse(z.object({ days: z.number().int().min(7).max(730).optional() }), rawArgs);
+  const since = shiftISODate(nowInBrazil().date, -(days || 365));
+  const entries = await BodyFatEntry.find({ userId: ctx.userId, date: { $gte: since } }).sort({ date: 1 }).select("-_id date pct low high source confidence").lean();
+  const latest = entries[entries.length - 1] || null;
+  const first = entries[0] || null;
+  return {
+    entries,
+    latest,
+    change_since_first_pct: latest && first && latest !== first ? round1(latest.pct - first.pct) : null,
+    note: "Medidas de fontes diferentes não são comparáveis entre si; estimativas por foto variam 3–5 pontos.",
+  };
+}
+
+async function deleteBodyFat(ctx, rawArgs) {
+  const { date } = parse(z.object({ date: dateSchema }), rawArgs);
+  const result = await BodyFatEntry.deleteOne({ userId: ctx.userId, date });
+  // Se era a medida usada no perfil, o perfil passa a usar a anterior (ou nenhuma).
+  const latest = await BodyFatEntry.findOne({ userId: ctx.userId }).sort({ date: -1 }).select("pct").lean();
+  await UserSettings.updateOne(
+    { userId: ctx.userId, "profile.goal": { $exists: true } },
+    latest ? { $set: { "profile.bodyFatPct": latest.pct } } : { $unset: { "profile.bodyFatPct": "" } },
+  );
+  return { status: result.deletedCount ? "deleted" : "not_found", date };
+}
+
 // ---------------------------------------------------------- definições
 
 const DATE_PROP = { type: "string", description: "Data no formato YYYY-MM-DD." };
@@ -583,8 +803,14 @@ const ACTIVITY_PROP = {
   description: "Nível de atividade: sedentary (1,2), light (1,375), moderate (1,55), intense (1,725), very_intense (1,9), ou o número.",
   anyOf: [{ type: "string", enum: ["sedentary", "light", "moderate", "intense", "very_intense"] }, { type: "number", minimum: 1.2, maximum: 1.9 }],
 };
+const GOAL_INTENT_PROP = {
+  type: "string",
+  enum: ["lose", "lose_fast", "lose_belly", "gain_muscle", "recomp", "maintain"],
+  description:
+    "Objetivo nas palavras da pessoa: lose=emagrecer, lose_fast=emagrecer rápido, lose_belly=perder barriga/flancos (perda geral de gordura), gain_muscle=ganhar massa, recomp=definir/recomposição, maintain=manter.",
+};
 const PROFILE_PROPS = {
-  goal: { type: "string", enum: ["lose", "maintain", "gain"], description: "lose=perder peso, maintain=manter, gain=ganhar massa." },
+  goal_intent: GOAL_INTENT_PROP,
   gender: { type: "string", enum: ["female", "male"], description: "Sexo biológico (fórmula do gasto de energia)." },
   age: { type: "integer", description: "Idade em anos (maiores de 18)." },
   weight_kg: { type: "number", description: "Peso atual em kg." },
@@ -603,20 +829,25 @@ const definitions = [
   {
     name: "plan_target",
     description:
-      "Onboarding: calcula a meta de calorias e macros (a calculadora do app) a partir do perfil. Funciona em etapas: sem dados completos devolve needs_input com as perguntas (sexo, idade, peso, altura, atividade, objetivo; depois, opcional, % de gordura). REPASSE as perguntas ao usuário e chame de novo com `collected` + respostas. Com tudo, devolve as opções de ritmo (leve, moderado, rápido; ou manutenção) com kcal por dia e por semana, macros e variação estimada de peso. Só calcula para maiores de 18 anos; bloqueia perda de peso com IMC < 18,5. Não grava: depois use set_target. use_saved_profile=true recalcula com os dados salvos e o último peso.",
+      "Onboarding: calcula a meta de calorias e macros (a calculadora do app) a partir do perfil. Funciona em etapas: sem dados completos devolve needs_input com as perguntas (sexo, idade, peso, altura, atividade, objetivo nas palavras da pessoa: emagrecer, emagrecer rápido, perder barriga, ganhar massa, definir ou manter; depois, SEMPRE, pergunta se quer enviar uma foto para estimar a gordura corporal: é opcional, com body_fat_choice photo, manual ou skip; com photo devolve status needs_photo e o protocolo). Usa a gordura corporal já registrada (log_body_fat) quando existir. REPASSE as perguntas ao usuário e chame de novo com `collected` + respostas. Com tudo, devolve as opções de ritmo (leve, moderado, rápido; ou manutenção) com kcal por dia e por semana, macros e variação estimada de peso. Só calcula para maiores de 18 anos; bloqueia perda de peso com IMC < 18,5. Não grava: depois use set_target. use_saved_profile=true recalcula com os dados salvos e o último peso.",
     parameters: {
       type: "object",
       properties: {
         ...PROFILE_PROPS,
         use_saved_profile: { type: "boolean", description: "Recalcular com o perfil salvo (e o último peso registrado)." },
-        skip_body_fat: { type: "boolean", description: "O usuário não sabe o % de gordura: seguir sem ele." },
+        goal: { type: "string", enum: ["lose", "maintain", "gain"], description: "Alternativa simples a goal_intent." },
+        body_fat_choice: {
+          type: "string",
+          enum: ["photo", "manual", "skip"],
+          description: "Gordura corporal (opcional): photo=o usuário quer enviar foto, manual=informa o %, skip=pular.",
+        },
       },
     },
   },
   {
     name: "set_target",
     description:
-      "Salva a meta semanal. Sem confirm=true só mostra a PRÉVIA (status needs_confirmation, com a meta atual que seria substituída). Só chame com confirm=true depois que o usuário confirmar de forma explícita. Duas formas: (1) pelo perfil, com os mesmos dados de plan_target + pace (gentle|moderate|fast; omita em maintain) + track_macros (padrão true: acompanha macros; false: só kcal); o servidor recalcula, nunca confie em números do cliente; (2) manual, com weekly_kcal OU daily_macros {protein_g, carbs_g, fat_g} por dia. Recusa metas abaixo do mínimo de segurança (1.200 kcal/dia mulher, 1.500 homem ou perfil desconhecido). Ao salvar pela primeira vez, conclui o onboarding.",
+      "Salva a meta semanal. Sem confirm=true só mostra a PRÉVIA (status needs_confirmation, com a meta atual que seria substituída). Só chame com confirm=true depois que o usuário confirmar de forma explícita. Duas formas: (1) pelo perfil, com os mesmos dados de plan_target (goal_intent) + pace (gentle|moderate|fast; omita em maintain) + track_macros (padrão true: acompanha macros; false: só kcal); o servidor recalcula, nunca confie em números do cliente; (2) manual, com weekly_kcal OU daily_macros {protein_g, carbs_g, fat_g} por dia. Recusa metas abaixo do mínimo de segurança (1.200 kcal/dia mulher, 1.500 homem ou perfil desconhecido). Ao salvar pela primeira vez, conclui o onboarding.",
     parameters: {
       type: "object",
       properties: {
@@ -633,6 +864,35 @@ const definitions = [
         confirm: { type: "boolean", description: "true só depois da confirmação explícita do usuário." },
       },
     },
+  },
+  {
+    name: "log_body_fat",
+    description:
+      "Registra o percentual de gordura corporal (3–60%) e o aplica ao perfil usado no cálculo da meta. A foto NUNCA é enviada ao servidor: o modelo olha a imagem na conversa e envia só o número. Sem confirm=true devolve a prévia; só chame com confirm=true depois que o usuário confirmar o valor. source: photo_estimate (exige faixa low/high, adult_confirmed=true e só vale para maiores de 18; confiança máxima medium), bioimpedance, dexa, calipers ou manual. Não recalcula a meta existente: ofereça plan_target com use_saved_profile.",
+    parameters: {
+      type: "object",
+      properties: {
+        pct: { type: "number", description: "Percentual central de gordura corporal." },
+        low: { type: "number", description: "Limite inferior da faixa (obrigatório em photo_estimate)." },
+        high: { type: "number", description: "Limite superior da faixa (obrigatório em photo_estimate)." },
+        source: { type: "string", enum: ["photo_estimate", "bioimpedance", "dexa", "calipers", "manual"] },
+        confidence: { type: "string", enum: ["low", "medium", "high"] },
+        date: { ...DATE_PROP, description: "Data da medida; padrão hoje." },
+        adult_confirmed: { type: "boolean", description: "O usuário confirmou ter 18 anos ou mais (obrigatório em photo_estimate sem idade no perfil)." },
+        confirm: { type: "boolean", description: "true só depois da confirmação explícita do usuário." },
+      },
+      required: ["pct", "source"],
+    },
+  },
+  {
+    name: "get_body_fat_history",
+    description: "Histórico de gordura corporal (padrão 365 dias): medidas com origem, faixa e confiança, a mais recente e a variação desde a primeira.",
+    parameters: { type: "object", properties: { days: { type: "integer", minimum: 7, maximum: 730 } } },
+  },
+  {
+    name: "delete_body_fat",
+    description: "Remove o registro de gordura corporal de uma data (o perfil volta a usar a medida anterior, se houver).",
+    parameters: { type: "object", properties: { date: DATE_PROP }, required: ["date"] },
   },
   {
     name: "log_weight",
@@ -666,6 +926,9 @@ const handlers = {
   get_account: (ctx) => getAccount(ctx),
   plan_target: (ctx, args) => planTarget(ctx, args),
   set_target: (ctx, args) => setTarget(ctx, args),
+  log_body_fat: (ctx, args) => logBodyFat(ctx, args),
+  get_body_fat_history: (ctx, args) => getBodyFatHistory(ctx, args),
+  delete_body_fat: (ctx, args) => deleteBodyFat(ctx, args),
   log_weight: (ctx, args) => logWeight(ctx, args),
   get_weight_history: (ctx, args) => getWeightHistory(ctx, args),
   delete_weight: (ctx, args) => deleteWeight(ctx, args),
