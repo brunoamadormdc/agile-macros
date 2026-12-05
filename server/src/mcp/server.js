@@ -27,6 +27,7 @@ Como trabalhar:
 - create_draft apenas propõe o registro e devolve os valores calculados. Mostre-os ao usuário e peça confirmação. Só chame confirm_draft depois que o usuário confirmar de forma explícita, e nunca no mesmo passo do create_draft.
 - Perguntas de acompanhamento: get_day (consumo do dia por refeição e quanto falta), get_week_stats (média por dia, por refeição, comparação com a semana anterior), get_week_projection (como a semana termina se continuar igual) e plan_week_finish (cenários de déficit, normocalórica e superávit com kcal e macros por dia). Apresente números e avisos de viabilidade sem inventar valores; o efeito no peso é só uma estimativa.
 - Se o usuário perguntar o que você consegue fazer, use list_tools.
+- Registrar em outra data ou em vários dias: create_draft aceita qualquer data (um dia); create_days_draft lança itens em vários dias; fill_empty_days completa os dias vazios da semana com os mesmos alimentos (dias já registrados não mudam). Esclareça com o usuário quais dias (passados, hoje, futuros) antes de criar. Mostre o rascunho por dia e o efeito na semana, e só então peça confirmação.
 - Para corrigir algo já registrado, use get_day e crie um rascunho com remove_items (índices de get_day) e o item corrigido.
 - Não dê conselho médico.`;
 
@@ -55,6 +56,8 @@ const HELP = {
   suggest_foods: { summary: "Lista alimentos com alta densidade de proteína, carboidrato ou gordura.", example: "Quais alimentos têm muita proteína e poucas calorias?" },
   get_day: { summary: "Mostra o que foi registrado em um dia, por refeição, com totais e quanto falta para a meta do dia.", example: "Quanto já consumi hoje e quanto ainda posso comer?" },
   get_week_balance: { summary: "Saldo da semana: meta semanal, consumido, meta do dia compensada, consumo por dia e peso.", example: "Como está meu saldo da semana?" },
+  create_days_draft: { summary: "Monta um rascunho com itens em vários dias de uma vez (passados ou futuros), opcionalmente só nos dias vazios.", example: "Registra para segunda, terça e quarta: café com 2 ovos e pão, almoço com arroz, feijão e frango." },
+  fill_empty_days: { summary: "Completa os dias da semana que estão sem registro com os alimentos que você indicar (dias já preenchidos não mudam) e mostra o efeito na semana.", example: "Completa os dias vazios dessa semana com o meu café padrão e o almoço padrão." },
   propose_food: { summary: "Cadastra na base um alimento que não foi encontrado (macros por 100 g e medidas caseiras), com selo de estimativa da IA.", example: "Não achei 'pão de queijo congelado'; cadastra para mim e registra 3 unidades." },
   get_week_stats: { summary: "Média por dia registrado (kcal e macros), média por refeição e comparação com a semana anterior.", example: "Qual minha média nessa semana? Como estou em relação à semana passada?" },
   get_week_projection: { summary: "Projeta o fim da semana se você continuar na média e compara com a meta e com a manutenção (déficit, normo ou superávit).", example: "Como termino a semana se continuar comendo assim?" },
@@ -73,6 +76,8 @@ const LIST_TOOLS_TOOL = {
 const ANNOTATIONS = {
   list_tools: { readOnlyHint: true },
   get_week_stats: { readOnlyHint: true },
+  create_days_draft: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  fill_empty_days: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   propose_food: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   get_week_projection: { readOnlyHint: true },
   plan_week_finish: { readOnlyHint: true },

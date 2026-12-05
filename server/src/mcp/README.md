@@ -42,3 +42,15 @@ registro entra pela média; ~7.700 kcal ≈ 1 kg (estimativa). Só no MCP: não 
 `search_food` sem resultado → o modelo estima por 100 g e chama `propose_food` → recebe um `food_id`
 → `create_draft` usa o id como qualquer alimento (a conta é do servidor). Detalhes e regras de
 moderação em AGENTS.md (item 9). Só no MCP: não está em `AGENT_TOOLS`.
+
+### Registrar em outras datas e completar a semana
+
+| Ferramenta | Faz |
+|---|---|
+| `create_draft` | Itens em qualquer data (passada ou futura), um dia por rascunho. |
+| `create_days_draft` | Itens em vários dias de uma vez (até 14 dias), opcionalmente só nos dias vazios. |
+| `fill_empty_days` | Lança os mesmos itens em todos os dias da semana que não têm nenhum item (`until_today`, `full_week` ou `future_only`) e mostra o efeito na semana. |
+
+Rascunhos de vários dias guardam a data em cada item; `onlyEmptyDays` faz o `confirm_draft` conferir
+de novo cada dia (um dia preenchido entre a proposta e a confirmação é pulado e informado em
+`skipped_days`). Só no MCP: não estão em `AGENT_TOOLS`.

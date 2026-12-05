@@ -11,7 +11,7 @@ const { calcTotals } = require("../utils/totals");
 const Event = require("../models/Event");
 const { checkMacros } = require("../utils/macroChecks");
 const { cleanName, cleanBrand } = require("../utils/openFoodFacts");
-const { ToolError, MEALS, createDraft, confirmDraft, discardDraft } = require("./drafts");
+const { ToolError, MEALS, createDraft, createMultiDayDraft, confirmDraft, discardDraft } = require("./drafts");
 const { loadWeek, weekStats, weekProjection, weekPlans, macroTotals } = require("./weekPlan");
 
 const round1 = (value) => Math.round(value * 10) / 10;
@@ -152,6 +152,32 @@ async function getWeekBalance(ctx, { date }) {
     day_macros: day ? { protein_g: round1(day.protein_g), carbs_g: round1(day.carbs_g), fat_g: round1(day.fat_g) } : null,
     days: week.days.map((d) => ({ date: d.date, logged: d.logged, kcal: round1(d.kcal) })),
     weight: week.weight,
+  };
+}
+
+// Completa com os mesmos itens os dias da semana que ainda não têm nada registrado.
+async function fillEmptyDays(ctx, { date, items, scope }) {
+  const week = await loadWeek(ctx.userId, date);
+  const inScope = (day) => (scope === "full_week" ? true : scope === "future_only" ? day > week.todayDate : day <= week.todayDate);
+  const dates = week.weekDates.filter(inScope);
+  if (!dates.length) throw new ToolError("Nenhum dia dessa semana cabe nesse escopo.");
+
+  const draft = await createMultiDayDraft(ctx, { days: dates.map((day) => ({ date: day, items })), onlyEmptyDays: true });
+
+  // Efeito na semana: o que já foi comido + o que o rascunho acrescenta.
+  const before = week.summary.weekTotal.kcal;
+  const after = before + draft.totals.kcal;
+  return {
+    ...draft,
+    scope,
+    week_impact: {
+      week_target_kcal: week.summary.targetWeek.kcal,
+      consumed_before_kcal: Math.round(before),
+      added_kcal: Math.round(draft.totals.kcal),
+      week_total_after_kcal: Math.round(after),
+      vs_target_after_kcal: Math.round(week.summary.targetWeek.kcal - after),
+      note: "Só dias sem nenhum item são preenchidos; os já registrados ficam como estão. Os dias são conferidos de novo ao confirmar.",
+    },
   };
 }
 
@@ -414,7 +440,7 @@ const definitions = [
   {
     name: "create_draft",
     description:
-      "Cria um RASCUNHO de registro (não grava no diário; o usuário confirma depois). Cada item vem do banco (food_id + quantity + unit, onde unit é g, ml ou uma medida de search_food) ou é uma estimativa (label + quantity + unit + kcal + macros totais do item) quando nada no banco serve. remove_items remove itens já registrados (índices de get_day), útil para corrigir; weight_kg registra o peso do dia. Devolve os valores calculados pelo servidor.",
+      "Cria um RASCUNHO de registro (não grava no diário; o usuário confirma depois). A data pode ser qualquer dia, passado ou futuro (um dia por rascunho; para vários dias use create_days_draft). Cada item vem do banco (food_id + quantity + unit, onde unit é g, ml ou uma medida de search_food) ou é uma estimativa (label + quantity + unit + kcal + macros totais do item) quando nada no banco serve. remove_items remove itens já registrados (índices de get_day), útil para corrigir; weight_kg registra o peso do dia. Devolve os valores calculados pelo servidor.",
     parameters: {
       type: "object",
       properties: {
@@ -471,6 +497,47 @@ const definitions = [
   },
 ];
 
+// Itens no mesmo formato do create_draft.
+const DRAFT_ITEMS_SCHEMA = definitions.find((tool) => tool.name === "create_draft").parameters.properties.items;
+
+definitions.push(
+  {
+    name: "create_days_draft",
+    description:
+      "Cria um RASCUNHO com itens em VÁRIAS datas de uma vez (ex.: registrar o que comeu nos últimos dias, ou lançar um plano). Cada dia traz seus itens no formato de create_draft (food_id + quantity + unit, ou estimativa). A data pode ser passada ou futura. Com only_empty_days=true, dias que já têm registro são ignorados (e conferidos de novo ao confirmar). Não grava: mostre o rascunho e peça confirmação antes de confirm_draft.",
+    parameters: {
+      type: "object",
+      properties: {
+        days: {
+          type: "array",
+          maxItems: 14,
+          items: {
+            type: "object",
+            properties: { date: DATE_PROP, items: DRAFT_ITEMS_SCHEMA },
+            required: ["date", "items"],
+          },
+        },
+        only_empty_days: { type: "boolean", description: "Só preenche dias sem nenhum item. Padrão: false." },
+      },
+      required: ["days"],
+    },
+  },
+  {
+    name: "fill_empty_days",
+    description:
+      "Completa a semana: lança os MESMOS itens em todos os dias da semana da data informada que ainda não têm nenhum item registrado (dias já registrados nunca são alterados). scope: until_today (padrão: dias passados e hoje), full_week (a semana toda, inclusive dias futuros) ou future_only. Devolve o rascunho por dia e o efeito na semana (total após o rascunho frente à meta). Não grava: mostre e peça confirmação antes de confirm_draft. Para dias com refeições diferentes, use create_days_draft.",
+    parameters: {
+      type: "object",
+      properties: {
+        date: { ...DATE_PROP, description: "Qualquer data da semana a completar (YYYY-MM-DD)." },
+        items: DRAFT_ITEMS_SCHEMA,
+        scope: { type: "string", enum: ["until_today", "full_week", "future_only"] },
+      },
+      required: ["date", "items"],
+    },
+  },
+);
+
 const handlers = {
   search_food: (ctx, args) =>
     searchFood(ctx, parse(z.object({ query: z.string().min(1).max(100), measure: z.string().max(40).optional() }), args)),
@@ -478,6 +545,28 @@ const handlers = {
     suggestFoods(parse(z.object({ focus: z.string(), limit: z.number().optional() }), args)),
   get_day: (ctx, args) => getDay(ctx, parse(z.object({ date: dateSchema }), args)),
   get_week_balance: (ctx, args) => getWeekBalance(ctx, parse(z.object({ date: dateSchema }), args)),
+  create_days_draft: (ctx, args) => {
+    const { days, only_empty_days: onlyEmptyDays } = parse(
+      z.object({
+        days: z.array(z.object({ date: dateSchema, items: z.array(itemSchema).min(1).max(30) })).min(1).max(14),
+        only_empty_days: z.boolean().optional(),
+      }),
+      args,
+    );
+    return createMultiDayDraft(ctx, { days, onlyEmptyDays: Boolean(onlyEmptyDays) });
+  },
+  fill_empty_days: (ctx, args) =>
+    fillEmptyDays(
+      ctx,
+      parse(
+        z.object({
+          date: dateSchema,
+          items: z.array(itemSchema).min(1).max(30),
+          scope: z.enum(["until_today", "full_week", "future_only"]).default("until_today"),
+        }),
+        args,
+      ),
+    ),
   propose_food: (ctx, args) =>
     proposeFood(
       ctx,

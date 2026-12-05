@@ -134,7 +134,7 @@ async function buildRemovals(userId, removals) {
 function duplicateWarnings(draft, dayItems) {
   const removed = new Set(draft.removals.filter((r) => r.date === draft.date).map((r) => r.index));
   const warnings = [];
-  draft.items.forEach((item) => {
+  draft.items.filter((item) => (item.date || draft.date) === draft.date).forEach((item) => {
     const index = dayItems.findIndex(
       (existing, i) =>
         !removed.has(i) && normalizeText(existing.label) === normalizeText(item.label),
@@ -148,15 +148,36 @@ function duplicateWarnings(draft, dayItems) {
   return warnings;
 }
 
-function summarizeDraft(draft, dayBefore, dayItems = []) {
+function summarizeDraft(draft, dayBefore, dayItems = [], entriesByDate = null) {
   const added = calcTotals(draft.items);
   const removed = draft.removals
     .filter((r) => r.date === draft.date)
     .reduce((sum, r) => sum + r.kcal, 0);
+  const dates = [...new Set(draft.items.map((item) => item.date || draft.date))].sort();
+  const multi = dates.length > 1 || draft.onlyEmptyDays;
+
+  // Vários dias: um bloco por data, com o que o dia já tinha.
+  const days = multi
+    ? dates.map((date) => {
+        const list = draft.items.filter((item) => (item.date || draft.date) === date);
+        const before = calcTotals(entriesByDate?.[date]?.items || []);
+        const totals = calcTotals(list);
+        return {
+          date,
+          items: list.length,
+          totals: macros(totals),
+          day_kcal_before: round1(before.kcal),
+          day_kcal_after: round1(before.kcal + totals.kcal),
+        };
+      })
+    : undefined;
+
   return {
     draft_id: String(draft._id),
     date: draft.date,
+    ...(multi ? { days, only_empty_days: Boolean(draft.onlyEmptyDays) } : {}),
     items: draft.items.map((item) => ({
+      ...(multi ? { date: item.date || draft.date } : {}),
       meal: item.meal,
       label: item.label,
       quantity: item.qty,
@@ -168,8 +189,9 @@ function summarizeDraft(draft, dayBefore, dayItems = []) {
     removals: draft.removals.map(({ date, index, label, kcal }) => ({ date, index, label, kcal })),
     weight_kg: draft.weight?.kg ?? null,
     totals: macros(added),
-    day_kcal_before: round1(dayBefore.kcal),
-    day_kcal_after: round1(dayBefore.kcal + added.kcal - removed),
+    ...(multi
+      ? {}
+      : { day_kcal_before: round1(dayBefore.kcal), day_kcal_after: round1(dayBefore.kcal + added.kcal - removed) }),
     status: draft.status,
     warnings: duplicateWarnings(draft, dayItems),
   };
@@ -217,6 +239,58 @@ async function createDraft(ctx, args) {
 
   const entry = await DiaryEntry.findOne({ userId: ctx.userId, date }).lean();
   return summarizeDraft(draft, calcTotals(entry?.items || []), entry?.items || []);
+}
+
+const MAX_DAYS = 14;
+const MAX_TOTAL_ITEMS = 250;
+
+// Rascunho com itens em várias datas. Com onlyEmptyDays, datas que já têm registro ficam
+// de fora (e são conferidas de novo ao confirmar). `days`: [{ date, items }] no formato de create_draft.
+async function createMultiDayDraft(ctx, { days, onlyEmptyDays = false }) {
+  if (!days.length) throw new ToolError("Informe ao menos um dia.");
+  if (days.length > MAX_DAYS) throw new ToolError(`No máximo ${MAX_DAYS} dias por rascunho.`);
+  const dates = days.map((day) => parseDate(day.date, "days.date"));
+  if (new Set(dates).size !== dates.length) throw new ToolError("days repete a mesma data.");
+  if (days.some((day) => !day.items?.length || day.items.length > MAX_ITEMS)) {
+    throw new ToolError(`Cada dia precisa de 1 a ${MAX_ITEMS} itens.`);
+  }
+  if (days.reduce((sum, day) => sum + day.items.length, 0) > MAX_TOTAL_ITEMS) {
+    throw new ToolError(`No máximo ${MAX_TOTAL_ITEMS} itens no total.`);
+  }
+
+  const entries = await DiaryEntry.find({ userId: ctx.userId, date: { $in: dates } }).lean();
+  const entriesByDate = Object.fromEntries(entries.map((entry) => [entry.date, entry]));
+
+  const skipped = [];
+  const kept = [];
+  days.forEach((day, index) => {
+    const existing = entriesByDate[dates[index]];
+    if (onlyEmptyDays && existing?.items?.length) {
+      skipped.push({ date: dates[index], existing_kcal: round1(calcTotals(existing.items).kcal) });
+    } else {
+      kept.push({ date: dates[index], items: day.items });
+    }
+  });
+  if (!kept.length) {
+    throw new ToolError("Todos esses dias já têm registro, então não há nada a preencher.");
+  }
+
+  const built = await buildItems(kept.flatMap((day) => day.items));
+  const items = [];
+  let cursor = 0;
+  for (const day of kept) {
+    for (let i = 0; i < day.items.length; i += 1) items.push({ ...built[cursor++], date: day.date });
+  }
+
+  const draft = await AssistantDraft.create({
+    userId: ctx.userId,
+    channel: ctx.channel || "mcp",
+    date: kept.map((day) => day.date).sort()[0],
+    items,
+    onlyEmptyDays,
+    expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
+  });
+  return { ...summarizeDraft(draft, { kcal: 0 }, [], entriesByDate), skipped_days: skipped };
 }
 
 async function loadPendingDraft(userId, draftId) {
@@ -276,15 +350,28 @@ async function confirmDraft(userId, draftId) {
   }
 
   let entry = null;
-  if (draft.items.length) {
-    entry = await DiaryEntry.findOneAndUpdate(
-      { userId, date: draft.date },
-      { $setOnInsert: { userId, date: draft.date } },
+  const appliedDays = [];
+  const skippedDays = [];
+  const itemsByDate = new Map();
+  for (const item of draft.items) {
+    const date = item.date || draft.date;
+    itemsByDate.set(date, [...(itemsByDate.get(date) || []), item]);
+  }
+  for (const [date, list] of [...itemsByDate].sort(([a], [b]) => a.localeCompare(b))) {
+    // Rascunho de dias vazios: o dia pode ter sido preenchido depois de proposto.
+    const current = await DiaryEntry.findOne({ userId, date }).lean();
+    if (draft.onlyEmptyDays && current?.items?.length) {
+      skippedDays.push({ date, existing_kcal: round1(calcTotals(current.items).kcal) });
+      continue;
+    }
+    const target = await DiaryEntry.findOneAndUpdate(
+      { userId, date },
+      { $setOnInsert: { userId, date } },
       { new: true, upsert: true, setDefaultsOnInsert: true },
     );
-    const wasEmpty = entry.items.length === 0;
-    for (const item of draft.items) {
-      entry.items.push({
+    const wasEmpty = target.items.length === 0;
+    for (const item of list) {
+      target.items.push({
         label: item.label,
         qty: item.qty,
         unit: item.unit,
@@ -298,8 +385,10 @@ async function confirmDraft(userId, draftId) {
       });
       track(null, "item_added", { userId, props: { source: "ai", meal: item.meal } });
     }
-    entry.totals = calcTotals(entry.items);
-    await entry.save();
+    target.totals = calcTotals(target.items);
+    await target.save();
+    appliedDays.push({ date, added: list.length, day_kcal: round1(target.totals.kcal) });
+    if (date === draft.date) entry = target;
 
     if (wasEmpty) {
       const days = await DiaryEntry.countDocuments({ userId, "items.0": { $exists: true } });
@@ -335,7 +424,8 @@ async function confirmDraft(userId, draftId) {
   const day = entry || (await DiaryEntry.findOne({ userId, date: draft.date }).lean());
   return {
     date: draft.date,
-    added: draft.items.length,
+    ...(draft.onlyEmptyDays || itemsByDate.size > 1 ? { days: appliedDays, skipped_days: skippedDays } : {}),
+    added: appliedDays.reduce((sum, day) => sum + day.added, 0),
     removed: draft.removals.length,
     weight_kg: draft.weight?.kg ?? null,
     day_totals: macros(day?.totals || { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }),
@@ -353,6 +443,7 @@ module.exports = {
   ToolError,
   MEALS,
   createDraft,
+  createMultiDayDraft,
   confirmDraft,
   discardDraft,
   summarizeDraft,

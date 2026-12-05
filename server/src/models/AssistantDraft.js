@@ -15,6 +15,8 @@ const DraftItemSchema = new mongoose.Schema(
     carbs_g: { type: Number, required: true },
     fat_g: { type: Number, required: true },
     foodId: { type: String },
+    // Data do item quando o rascunho cobre vários dias (senão vale a data do rascunho).
+    date: { type: String },
     // true quando a nutrição veio de estimativa e não do banco de alimentos.
     estimated: { type: Boolean, default: false },
   },
@@ -43,6 +45,8 @@ const AssistantDraftSchema = new mongoose.Schema(
       type: new mongoose.Schema({ date: String, kg: Number }, { _id: false }),
       default: undefined,
     },
+    // Rascunho de vários dias que só preenche dias ainda vazios (conferido de novo ao confirmar).
+    onlyEmptyDays: { type: Boolean, default: false },
     status: {
       type: String,
       enum: ["pending", "confirmed", "discarded", "superseded"],
