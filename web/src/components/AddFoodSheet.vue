@@ -6,7 +6,7 @@
           <header class="sheet-head">
             <button v-if="step !== 'browse' && !editItem" type="button" class="icon-btn" aria-label="Voltar"
               @click="backToBrowse">
-              ←
+              <ArrowLeft :size="20" aria-hidden="true" />
             </button>
             <h2 class="sheet-title">{{ editItem ? 'Editar alimento' : 'Adicionar alimento' }}</h2>
             <button type="button" class="done-btn" @click="close">
@@ -20,7 +20,7 @@
           </div>
 
           <p v-if="lastAdded" class="added-note" role="status">
-            ✓ {{ lastAdded }} adicionado<span v-if="addedCount > 1"> · {{ addedCount }} itens nesta sessão</span>
+            <Check :size="16" aria-hidden="true" /> {{ lastAdded }} adicionado<span v-if="addedCount > 1"> · {{ addedCount }} itens nesta sessão</span>
           </p>
 
           <div class="sheet-body">
@@ -187,6 +187,7 @@
 </template>
 
 <script setup>
+import { ArrowLeft, Check } from '@lucide/vue';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { getRecentFoods, searchFoods } from '../services/api';
 
@@ -623,6 +624,9 @@ onBeforeUnmount(() => {
 }
 
 .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
   width: 40px;
   font-size: 1.125rem;
@@ -634,6 +638,9 @@ onBeforeUnmount(() => {
 }
 
 .added-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0;
   padding: 0.5rem 1rem;
   background: var(--color-success-bg);

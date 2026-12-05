@@ -1,7 +1,7 @@
 <template>
   <div class="page centered-page">
     <div class="card result-card success">
-      <div class="icon">🎉</div>
+      <div class="icon"><PartyPopper :size="44" aria-hidden="true" /></div>
       <h1>Versão gratuita em lançamento</h1>
       <p>O MacroWeek está disponível com os recursos da primeira fase.</p>
       <p class="description">
@@ -15,6 +15,7 @@
 </template>
 
 <script setup>
+import { PartyPopper } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -43,7 +44,10 @@ function goToDashboard() {
 }
 
 .icon {
-  font-size: 4rem;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+  color: var(--color-primary);
 }
 
 .description {

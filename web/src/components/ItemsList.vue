@@ -5,6 +5,7 @@
         :class="{ 'is-empty': !groupedItems[mealKey].length }">
         <div class="meal-header">
           <div class="meal-title">
+            <component :is="mealIcons[mealKey]" class="meal-icon" :size="18" aria-hidden="true" />
             <h3>{{ mealLabels[mealKey] }}</h3>
             <span v-if="groupedItems[mealKey].length" class="meal-count">{{ groupedItems[mealKey].length }}
               {{ groupedItems[mealKey].length > 1 ? 'itens' : 'item' }}</span>
@@ -40,7 +41,7 @@
 
         <div v-if="!groupedItems[mealKey].length" class="meal-empty">
           <button v-if="yesterday[mealKey]" type="button" class="repeat-btn" @click="$emit('repeat-meal', mealKey)">
-            ↻ Repetir ontem · {{ yesterday[mealKey].count }} {{ yesterday[mealKey].count > 1 ? 'itens' : 'item' }} ·
+            <RotateCcw :size="14" aria-hidden="true" /> Repetir ontem · {{ yesterday[mealKey].count }} {{ yesterday[mealKey].count > 1 ? 'itens' : 'item' }} ·
             {{ Math.round(yesterday[mealKey].kcal) }} kcal
           </button>
           <span v-else class="muted">Nada registrado</span>
@@ -82,6 +83,7 @@
 </template>
 
 <script setup>
+import { Coffee, Utensils, Apple, Soup, Moon, CircleHelp, RotateCcw } from '@lucide/vue';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -101,12 +103,21 @@ defineEmits(['remove', 'duplicate', 'edit', 'add-to-meal', 'repeat-meal']);
 const mealOrder = ['breakfast', 'lunch', 'snack', 'dinner', 'supper', 'other'];
 const mainMeals = ['breakfast', 'lunch', 'snack', 'dinner', 'supper'];
 const mealLabels = {
-  breakfast: '☕ Café da manhã',
-  lunch: '🍽️ Almoço',
-  snack: '🍎 Lanche',
-  dinner: '🍲 Jantar',
-  supper: '🌙 Ceia',
-  other: '🤔 Outros',
+  breakfast: 'Café da manhã',
+  lunch: 'Almoço',
+  snack: 'Lanche',
+  dinner: 'Jantar',
+  supper: 'Ceia',
+  other: 'Outros',
+};
+
+const mealIcons = {
+  breakfast: Coffee,
+  lunch: Utensils,
+  snack: Apple,
+  dinner: Soup,
+  supper: Moon,
+  other: CircleHelp,
 };
 
 const qtyFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
@@ -172,7 +183,7 @@ const mealTotals = computed(() => {
 
 .meal-title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.5rem;
 }
 
@@ -250,7 +261,15 @@ const mealTotals = computed(() => {
   font-size: 0.85rem;
 }
 
+.meal-icon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
 .repeat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   padding: 0.5rem 0.875rem;
   border: 1px dashed var(--color-border-hover);
   border-radius: var(--radius-full);

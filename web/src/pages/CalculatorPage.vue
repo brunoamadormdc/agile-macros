@@ -146,7 +146,7 @@
                                 Total Calculado: {{ customKcal }} kcal
                             </p>
                             <p v-if="isOverTarget" class="warning-text">
-                                ⚠️ Atenção: A soma das macros excede a meta sugerida ({{ Math.round(targetDaily) }}
+                                <TriangleAlert :size="16" aria-hidden="true" /> Atenção: A soma das macros excede a meta sugerida ({{ Math.round(targetDaily) }}
                                 kcal). O déficit pode ser comprometido.
                             </p>
                         </div>
@@ -166,6 +166,7 @@
 </template>
 
 <script setup>
+import { TriangleAlert } from '@lucide/vue';
 import { ref, computed, watch } from 'vue';
 import { useAuthStore } from '../stores/auth';
 import api from '../services/api';
@@ -487,6 +488,10 @@ async function applyTarget() {
 .text-success {
     color: var(--color-success) !important;
     font-weight: 600;
+}
+
+.warning-text svg {
+    vertical-align: -3px;
 }
 
 .warning-text {

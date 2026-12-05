@@ -1,7 +1,7 @@
 <template>
   <div class="page centered-page">
     <div class="card result-card">
-      <div class="icon">⚠️</div>
+      <div class="icon"><TriangleAlert :size="44" aria-hidden="true" /></div>
       <h1>Recursos pagos indisponíveis</h1>
       <p>Esta versão inicial funciona inteiramente no plano gratuito.</p>
       <p class="description">
@@ -20,6 +20,7 @@
 </template>
 
 <script setup>
+import { TriangleAlert } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -52,7 +53,10 @@ function goHome() {
 }
 
 .icon {
-  font-size: 4rem;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+  color: var(--color-warning, #f59e0b);
 }
 
 .description {

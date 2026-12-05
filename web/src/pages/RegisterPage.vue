@@ -14,7 +14,7 @@
 
       <ul class="rules" aria-label="Requisitos da senha">
         <li v-for="rule in rules" :key="rule.label" :class="{ ok: rule.ok }">
-          <span aria-hidden="true">{{ rule.ok ? '✓' : '•' }}</span> {{ rule.label }}
+          <component :is="rule.ok ? Check : Dot" :size="14" aria-hidden="true" /> {{ rule.label }}
         </li>
       </ul>
 
@@ -57,6 +57,12 @@ h2 {
   color: var(--color-text-muted);
 }
 
+.rules li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .rules li.ok {
   color: var(--color-success);
 }
@@ -69,6 +75,7 @@ h2 {
 </style>
 
 <script setup>
+import { Check, Dot } from '@lucide/vue';
 import { computed, reactive } from 'vue';
 import { useRouter, RouterLink } from 'vue-router';
 import { useToast } from 'vue-toastification';

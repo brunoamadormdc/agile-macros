@@ -22,7 +22,8 @@
 
         <button class="btn ghost small icon-only" type="button" @click="toggleTheme"
           :title="isDark ? 'Modo Claro' : 'Modo Escuro'">
-          {{ isDark ? '🌞' : '🌙' }}
+          <Sun v-if="isDark" :size="18" aria-hidden="true" />
+          <Moon v-else :size="18" aria-hidden="true" />
         </button>
 
         <button class="btn ghost small" type="button" @click="logout" title="Sair">
@@ -78,6 +79,7 @@
 </template>
 
 <script setup>
+import { Sun, Moon } from '@lucide/vue';
 import { RouterLink, RouterView, useRouter } from 'vue-router';
 import { useAuthStore } from './stores/auth';
 import { useTheme } from './composables/useTheme';

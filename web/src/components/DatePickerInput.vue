@@ -5,13 +5,14 @@
             <span class="date-text" :class="{ placeholder: !modelValue }">
                 {{ formattedDate || placeholder }}
             </span>
-            <span class="icon">📅</span>
+            <span class="icon"><CalendarDays :size="18" aria-hidden="true" /></span>
         </div>
         <input ref="pickerInput" type="date" :value="modelValue" @input="onChange" class="hidden-picker" />
     </div>
 </template>
 
 <script setup>
+import { CalendarDays } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { formatDateBR } from '../utils/date';
 

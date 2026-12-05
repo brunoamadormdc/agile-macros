@@ -2,7 +2,7 @@
   <div class="date-picker-wrapper">
     <div class="date-header" @click="openPicker">
       <h2 class="current-date-text">{{ displayDate }}</h2>
-      <span class="edit-icon">📅</span>
+      <span class="edit-icon"><CalendarDays :size="18" aria-hidden="true" /></span>
       <input ref="pickerInput" type="date" :value="modelValue" @input="onChange" class="hidden-picker" />
     </div>
 
@@ -18,6 +18,7 @@
 </template>
 
 <script setup>
+import { CalendarDays } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { toISODateLocal } from '../utils/date';
 
@@ -154,6 +155,8 @@ const weekDays = computed(() => {
 }
 
 .edit-icon {
+  display: inline-flex;
+  color: var(--color-text-muted);
   font-size: 1rem;
   opacity: 0.65;
 }

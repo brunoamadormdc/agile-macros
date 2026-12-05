@@ -18,11 +18,11 @@
                 </div>
 
                 <ul class="features-list">
-                    <li><span class="check">✓</span><span>Diario manual ilimitado</span></li>
-                    <li><span class="check">✓</span><span>Busca de alimentos</span></li>
-                    <li><span class="check">✓</span><span>Saldo semanal e metas</span></li>
-                    <li><span class="check">✓</span><span>Copia de refeicoes liberada</span></li>
-                    <li><span class="check">✓</span><span>Calculadora TDEE</span></li>
+                    <li><span class="check"><Check :size="16" aria-hidden="true" /></span><span>Diario manual ilimitado</span></li>
+                    <li><span class="check"><Check :size="16" aria-hidden="true" /></span><span>Busca de alimentos</span></li>
+                    <li><span class="check"><Check :size="16" aria-hidden="true" /></span><span>Saldo semanal e metas</span></li>
+                    <li><span class="check"><Check :size="16" aria-hidden="true" /></span><span>Copia de refeicoes liberada</span></li>
+                    <li><span class="check"><Check :size="16" aria-hidden="true" /></span><span>Calculadora TDEE</span></li>
                 </ul>
 
                 <button class="btn full-width ghost" @click="goToDiary">
@@ -34,6 +34,7 @@
 </template>
 
 <script setup>
+import { Check } from '@lucide/vue';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -127,6 +128,7 @@ function goToDiary() {
 }
 
 .check {
+    display: inline-flex;
     color: var(--color-primary);
     font-weight: 700;
 }
