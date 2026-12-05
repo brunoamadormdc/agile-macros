@@ -144,6 +144,7 @@ router.get("/overview", async (req, res, next) => {
       topPages,
       actions,
       [itemBreakdown],
+      onboardingRows,
     ] = await Promise.all([
       dailySeries({ ...windowMatch, name: "landing_view" }, keys, "anonId"),
       dailySeries({ ...windowMatch, name: "item_added", ...notAdmin }, keys),
@@ -198,7 +199,21 @@ router.get("/overview", async (req, res, next) => {
           },
         },
       ]),
+      // Quantos usuários do período chegaram a cada etapa do fluxo guiado.
+      Event.aggregate([
+        {
+          $match: {
+            name: { $in: ["onboarding_step", "onboarding_completed", "onboarding_skipped"] },
+            userId: { $in: cohort.map((u) => String(u._id)) },
+          },
+        },
+        { $group: { _id: { name: "$name", step: "$props.step" }, users: { $addToSet: "$userId" } } },
+        { $project: { users: { $size: "$users" } } },
+      ]),
     ]);
+
+    const onboardingUsers = (name, step) =>
+      onboardingRows.find((row) => row._id.name === name && (step === undefined || row._id.step === step))?.users || 0;
 
     const toMap = (rows = []) =>
       Object.fromEntries(rows.map((row) => [row._id ?? "-", row.n]));
@@ -226,6 +241,14 @@ router.get("/overview", async (req, res, next) => {
         ctaClicks,
         registerViews,
         signups: cohort.length,
+        onboarding: {
+          goal: onboardingUsers("onboarding_step", "goal"),
+          week: onboardingUsers("onboarding_step", "week"),
+          record: onboardingUsers("onboarding_step", "record"),
+          first: onboardingUsers("onboarding_step", "first"),
+          completed: onboardingUsers("onboarding_completed"),
+          skipped: onboardingUsers("onboarding_skipped"),
+        },
         activated: cohort.filter(
           (u) => (activity.get(String(u._id))?.items || 0) > 0,
         ).length,

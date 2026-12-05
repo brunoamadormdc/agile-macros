@@ -37,6 +37,7 @@ const {
 } = require("../utils/openFoodFacts");
 const { assertLabelRequest, readFoodLabel } = require("../utils/foodLabel");
 const Event = require("../models/Event");
+const { getOnboardingSummary, getOnboardingState } = require("../utils/onboarding");
 const { seedPresetsIfEmpty } = require("../utils/seed");
 const { sendEmail } = require("../utils/mailer");
 const crypto = require("crypto");
@@ -407,8 +408,61 @@ router.get("/auth/me", requireAuth, async (req, res, next) => {
         credits: user.credits,
         streak, // Return streak
         isAdmin: isAdminEmail(user.email),
+        onboarding: await getOnboardingSummary(user),
       },
     });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Primeiros passos: progresso do checklist e ações do fluxo guiado.
+router.get("/onboarding", requireAuth, async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ error: { message: "User not found" } });
+    }
+    return res.json(await getOnboardingState(user));
+  } catch (error) {
+    return next(error);
+  }
+});
+
+const onboardingActionSchema = z.object({
+  action: z.enum(["complete", "skip", "dismiss_checklist"]),
+  step: z.string().max(20).optional(),
+});
+
+router.post("/onboarding", requireAuth, async (req, res, next) => {
+  try {
+    const { action, step } = validateOrThrow(
+      onboardingActionSchema,
+      req.body,
+      "Invalid payload",
+    );
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ error: { message: "User not found" } });
+    }
+
+    const field = {
+      complete: "completedAt",
+      skip: "skippedAt",
+      dismiss_checklist: "checklistDismissedAt",
+    }[action];
+    // Só a primeira ocorrência conta (a data e o evento não se repetem).
+    if (!user.onboarding?.[field]) {
+      user.set(`onboarding.${field}`, new Date());
+      await user.save();
+      if (action !== "dismiss_checklist") {
+        track(req, action === "complete" ? "onboarding_completed" : "onboarding_skipped", {
+          userId: user._id,
+          props: { step: step || null },
+        });
+      }
+    }
+    return res.json(await getOnboardingState(user));
   } catch (error) {
     return next(error);
   }
@@ -831,6 +885,15 @@ router.post("/diary/:date/items", async (req, res, next) => {
 
     if (newItem.source === "manual") {
       saveManualFoodInCatalog(newItem);
+    }
+
+    // Primeiro item da conta: marco de ativação para o funil do /admin.
+    if (entry.items.length === 1) {
+      void DiaryEntry.countDocuments({ userId: req.user.id, "items.0": { $exists: true } })
+        .then((days) => {
+          if (days === 1) track(req, "first_item_added", { userId: req.user.id });
+        })
+        .catch(() => {});
     }
 
     track(req, "item_added", {

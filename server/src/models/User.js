@@ -25,6 +25,12 @@ const UserSchema = new mongoose.Schema(
     stripeSubscriptionId: { type: String, default: null },
     subscriptionStatus: { type: String, default: null }, // 'active', 'past_due', 'canceled', etc.
     subscriptionEndDate: { type: Date, default: null },
+    // Primeiros passos: o fluxo guiado foi concluído/pulado e o checklist dispensado.
+    onboarding: {
+      completedAt: { type: Date, default: null },
+      skippedAt: { type: Date, default: null },
+      checklistDismissedAt: { type: Date, default: null },
+    },
   },
   { timestamps: true },
 );
