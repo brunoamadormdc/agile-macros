@@ -54,3 +54,19 @@ moderação em AGENTS.md (item 9). Só no MCP: não está em `AGENT_TOOLS`.
 Rascunhos de vários dias guardam a data em cada item; `onlyEmptyDays` faz o `confirm_draft` conferir
 de novo cada dia (um dia preenchido entre a proposta e a confirmação é pulado e informado em
 `skipped_days`). Só no MCP: não estão em `AGENT_TOOLS`.
+
+### Lixo controlado e imprevistos
+
+| Ferramenta | Faz |
+|---|---|
+| `plan_treat` | Refeição ou dia "do lixo" sem sair da meta semanal. Em etapas: pergunta refeição ou dia inteiro, qual dia (com a capacidade de cada um), tipo de dia (dentro da média ou dia grande compensado) e gosto; se os próximos dias já estão preenchidos, pergunta qual substituir. Aceita pedidos (`wishes`). Com `create_draft`, `option_id` e `replace_days` gera o rascunho de substituição. |
+| `plan_event_meal` | Evento de última hora: quanto dá para comer numa refeição, o que sobra para o resto do dia e a compensação nos outros dias, dicas e ideias leves. Não grava. |
+
+Regras (`assistant/treatPlan.js`): o orçamento é a meta semanal; dias passados e dias futuros preenchidos
+(e não substituídos) são fixos; hoje e os dias vazios dividem o saldo (`N = saldo / dias ajustáveis`).
+Excesso compensado por igual nos outros dias e nas refeições restantes do dia, sem passar do piso de
+segurança (1.200 kcal mulher, 1.500 homem ou perfil desconhecido); o que não couber vira excedente.
+Dia do lixo: dentro da média = até +15% da meta do dia; dia grande = 3 tamanhos até o máximo viável,
+teto de 4.500 kcal. Refeição: níveis fixos de ≈700, ≈1.000 e ≈1.500 kcal. Sugestões saem de
+`assistant/treatCatalog.js` (comidas prazerosas resolvidas no banco, com sanidade de calorias).
+Só no MCP: não estão em `AGENT_TOOLS`.

@@ -28,6 +28,7 @@ Como trabalhar:
 - Perguntas de acompanhamento: get_day (consumo do dia por refeição e quanto falta), get_week_stats (média por dia, por refeição, comparação com a semana anterior), get_week_projection (como a semana termina se continuar igual) e plan_week_finish (cenários de déficit, normocalórica e superávit com kcal e macros por dia). Apresente números e avisos de viabilidade sem inventar valores; o efeito no peso é só uma estimativa.
 - Se o usuário perguntar o que você consegue fazer, use list_tools.
 - Registrar em outra data ou em vários dias: create_draft aceita qualquer data (um dia); create_days_draft lança itens em vários dias; fill_empty_days completa os dias vazios da semana com os mesmos alimentos (dias já registrados não mudam). Esclareça com o usuário quais dias (passados, hoje, futuros) antes de criar. Mostre o rascunho por dia e o efeito na semana, e só então peça confirmação.
+- Lixo controlado: para "refeição/dia do lixo", chame plan_treat e REPASSE as perguntas que ele devolver (refeição ou dia inteiro, qual dia, tipo de dia, doce/salgado) antes de mostrar opções; se todos os próximos dias já estão preenchidos ele pergunta qual substituir. Para evento de última hora use plan_event_meal. Apresente o que cabe, a compensação por dia e as combinações; só crie rascunho (create_draft) depois que o usuário escolher uma opção, e só confirme depois da confirmação dele. Não dê conselho médico: o piso de calorias por dia é de segurança.
 - Para corrigir algo já registrado, use get_day e crie um rascunho com remove_items (índices de get_day) e o item corrigido.
 - Não dê conselho médico.`;
 
@@ -58,6 +59,8 @@ const HELP = {
   get_week_balance: { summary: "Saldo da semana: meta semanal, consumido, meta do dia compensada, consumo por dia e peso.", example: "Como está meu saldo da semana?" },
   create_days_draft: { summary: "Monta um rascunho com itens em vários dias de uma vez (passados ou futuros), opcionalmente só nos dias vazios.", example: "Registra para segunda, terça e quarta: café com 2 ovos e pão, almoço com arroz, feijão e frango." },
   fill_empty_days: { summary: "Completa os dias da semana que estão sem registro com os alimentos que você indicar (dias já preenchidos não mudam) e mostra o efeito na semana.", example: "Completa os dias vazios dessa semana com o meu café padrão e o almoço padrão." },
+  plan_treat: { summary: "Planeja uma refeição ou um dia do lixo sem sair da meta da semana: pergunta o que você quer, mostra quanto cabe, a compensação nos outros dias e sugere comidas com porções.", example: "Quero uma refeição do lixo nessa semana sem estourar a meta." },
+  plan_event_meal: { summary: "Para um evento de última hora: quanto dá para comer, o que sobra para o resto do dia e como compensar até voltar à média da semana.", example: "Surgiu um almoço de última hora hoje; como encaixo isso na semana?" },
   propose_food: { summary: "Cadastra na base um alimento que não foi encontrado (macros por 100 g e medidas caseiras), com selo de estimativa da IA.", example: "Não achei 'pão de queijo congelado'; cadastra para mim e registra 3 unidades." },
   get_week_stats: { summary: "Média por dia registrado (kcal e macros), média por refeição e comparação com a semana anterior.", example: "Qual minha média nessa semana? Como estou em relação à semana passada?" },
   get_week_projection: { summary: "Projeta o fim da semana se você continuar na média e compara com a meta e com a manutenção (déficit, normo ou superávit).", example: "Como termino a semana se continuar comendo assim?" },
@@ -78,6 +81,8 @@ const ANNOTATIONS = {
   get_week_stats: { readOnlyHint: true },
   create_days_draft: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
   fill_empty_days: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  plan_treat: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  plan_event_meal: { readOnlyHint: true },
   propose_food: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   get_week_projection: { readOnlyHint: true },
   plan_week_finish: { readOnlyHint: true },

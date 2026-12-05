@@ -13,6 +13,7 @@ const { checkMacros } = require("../utils/macroChecks");
 const { cleanName, cleanBrand } = require("../utils/openFoodFacts");
 const { ToolError, MEALS, createDraft, createMultiDayDraft, confirmDraft, discardDraft } = require("./drafts");
 const { loadWeek, weekStats, weekProjection, weekPlans, macroTotals } = require("./weekPlan");
+const { planTreat, planEventMeal } = require("./treatPlan");
 
 const round1 = (value) => Math.round(value * 10) / 10;
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -273,7 +274,7 @@ async function planWeekFinish(ctx, { date, scenario, percent }) {
     const { results } = await suggestFoods({ focus: "protein", limit: 15 });
     const seen = new Set();
     plan.protein_food_ideas = results
-      .filter((food) => food.per_100.protein_g > 0)
+      .filter((food) => food.per_100.protein_g > 0 && !/jacar|foca|avestruz|javali|capivara|tatu|\brã\b|coelho|gambá|cervo|alce|bisão|búfalo/i.test(food.name))
       // Variações do mesmo alimento (cru, cozido, grelhado) contam uma vez.
       .filter((food) => {
         const key = normalizeText(food.name)
@@ -538,6 +539,48 @@ definitions.push(
   },
 );
 
+definitions.push(
+  {
+    name: "plan_treat",
+    description:
+      "Planeja uma REFEIÇÃO do lixo ou um DIA do lixo sem sair da meta semanal. Funciona em etapas: sem `kind`, devolve status needs_input com a pergunta 'refeição ou dia inteiro?'; depois pergunta o dia (com a capacidade de cada um), a refeição ou o tipo de dia (dentro da média, ou dia grande compensado nos seguintes), e o gosto (doce, salgado, misto). REPASSE as perguntas ao usuário e chame de novo com as respostas, mantendo os parâmetros anteriores. Se todos os próximos dias já estão preenchidos, pergunta qual substituir. Aceita `wishes` (alimentos pedidos, ex.: ['pizza','sorvete']) e dimensiona as porções. Devolve opções com calorias, compensação por dia e combinações de comida do banco. Com create_draft=true, option_id (e combo / combos por refeição), cria o RASCUNHO (substituindo o que o dia/refeição tinha, com replace_days); não grava até confirm_draft.",
+    parameters: {
+      type: "object",
+      properties: {
+        date: { ...DATE_PROP, description: "Qualquer data da semana atual." },
+        kind: { type: "string", enum: ["meal", "day"], description: "meal = refeição do lixo; day = dia inteiro." },
+        day: { ...DATE_PROP, description: "Dia escolhido (hoje ou futuro desta semana)." },
+        meal: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner"], description: "Refeição, quando kind=meal." },
+        day_style: { type: "string", enum: ["within_average", "big_day"], description: "Quando kind=day." },
+        taste: { type: "string", enum: ["savory", "sweet", "mixed"] },
+        wishes: { type: "array", maxItems: 5, items: { type: "string" }, description: "Alimentos que o usuário quer (ex.: pizza, sorvete)." },
+        replace_days: { type: "array", items: DATE_PROP, description: "Datas cujo conteúdo o usuário aceitou substituir." },
+        option_id: { type: "string", description: "Opção escolhida (devolvida em options[].option_id), com create_draft." },
+        combo: { type: "integer", minimum: 1, maximum: 3, description: "Combinação escolhida (refeição)." },
+        combos: { type: "object", description: "Combinação por refeição no dia inteiro, ex.: { lunch: 2, dinner: 1 }.", additionalProperties: { type: "integer" } },
+        create_draft: { type: "boolean", description: "Cria o rascunho da opção escolhida." },
+      },
+      required: ["date"],
+    },
+  },
+  {
+    name: "plan_event_meal",
+    description:
+      "Evento de última hora: hoje (ou outro dia desta semana) vai ter uma refeição fora do plano. Pergunta quanto a pessoa pretende comer (ou oferece 3 níveis: leve ≈700, média ≈1000, livre ≈1500 kcal) e mostra, para cada um, o que sobra para o resto do dia e a compensação nos outros dias até voltar à média da semana (nunca abaixo do mínimo de segurança), o excedente se não couber, dicas de escolha e ideias leves para as refeições seguintes. Não grava nada.",
+    parameters: {
+      type: "object",
+      properties: {
+        date: { ...DATE_PROP, description: "Qualquer data da semana atual." },
+        event_date: { ...DATE_PROP, description: "Dia do evento; padrão: hoje." },
+        meal: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner"], description: "Refeição do evento; padrão: almoço." },
+        expected_kcal: { type: "number", description: "Calorias que a pessoa pretende comer no evento." },
+        tips: { type: "boolean", description: "Incluir dicas de escolha (padrão: sim)." },
+      },
+      required: ["date"],
+    },
+  },
+);
+
 const handlers = {
   search_food: (ctx, args) =>
     searchFood(ctx, parse(z.object({ query: z.string().min(1).max(100), measure: z.string().max(40).optional() }), args)),
@@ -563,6 +606,41 @@ const handlers = {
           date: dateSchema,
           items: z.array(itemSchema).min(1).max(30),
           scope: z.enum(["until_today", "full_week", "future_only"]).default("until_today"),
+        }),
+        args,
+      ),
+    ),
+  plan_treat: (ctx, args) =>
+    planTreat(
+      ctx,
+      parse(
+        z.object({
+          date: dateSchema,
+          kind: z.enum(["meal", "day"]).optional(),
+          day: dateSchema.optional(),
+          meal: z.enum(["breakfast", "lunch", "snack", "dinner"]).optional(),
+          day_style: z.enum(["within_average", "big_day"]).optional(),
+          taste: z.enum(["savory", "sweet", "mixed"]).optional(),
+          wishes: z.array(z.string().min(2).max(40)).max(5).optional(),
+          replace_days: z.array(dateSchema).max(7).optional(),
+          option_id: z.string().max(40).optional(),
+          combo: z.number().int().min(1).max(3).optional(),
+          combos: z.record(z.number().int().min(1).max(3)).optional(),
+          create_draft: z.boolean().optional(),
+        }),
+        args,
+      ),
+    ),
+  plan_event_meal: (ctx, args) =>
+    planEventMeal(
+      ctx,
+      parse(
+        z.object({
+          date: dateSchema,
+          event_date: dateSchema.optional(),
+          meal: z.enum(["breakfast", "lunch", "snack", "dinner"]).optional(),
+          expected_kcal: z.number().min(100).max(5000).optional(),
+          tips: z.boolean().optional(),
         }),
         args,
       ),
