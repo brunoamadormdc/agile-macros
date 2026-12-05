@@ -3,7 +3,7 @@
 // na exibição.
 
 const FIXED = new Set(['g', 'kg', 'mg', 'ml', 'l', 'kcal']);
-const IRREGULAR = { pão: 'pães', 'pão francês': 'pães franceses', mão: 'mãos' };
+const IRREGULAR = { pão: 'pães', mão: 'mãos' };
 
 function pluralizeWord(word) {
   const lower = word.toLowerCase();
@@ -16,10 +16,12 @@ function pluralizeWord(word) {
   return `${word}s`;
 }
 
-// Singular até 1 (inclusive); plural acima. Só o núcleo ("colher") varia.
+// Singular até 1 (inclusive); plural acima. Em "colher de sopa" só o núcleo
+// ("colher") varia; em "copo americano" substantivo e adjetivo concordam.
 export function formatUnit(unit, qty) {
   const text = String(unit || '').trim();
   if (!text || FIXED.has(text.toLowerCase()) || !(Number(qty) > 1)) return text;
-  const [head, ...rest] = text.split(' ');
-  return [pluralizeWord(head), ...rest].join(' ');
+  const words = text.split(' ');
+  const varying = words.includes('de') ? 1 : words.length;
+  return words.map((word, index) => (index < varying ? pluralizeWord(word) : word)).join(' ');
 }

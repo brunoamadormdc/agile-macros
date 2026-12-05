@@ -946,8 +946,9 @@ onBeforeUnmount(() => {
 .unit-select {
   appearance: none;
   -webkit-appearance: none;
+  flex: 1 1 9.5rem;
   min-width: 0;
-  max-width: 11rem;
+  max-width: 13rem;
   min-height: 48px;
   padding: 0.5rem 2rem 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
