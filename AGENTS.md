@@ -58,6 +58,15 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
    análise por usuário/semana.
 7. Stripe deve alterar plano/créditos exclusivamente por webhooks assinados;
    mantenha `/webhook` com `express.raw()` antes de `express.json()`.
+8. O assistente de registro (`server/src/assistant/`) é um agente com
+   ferramentas: os números vêm do banco de alimentos (`search_food`), nunca do
+   palpite do modelo. Ele só propõe um `AssistantDraft`; o diário só muda quando
+   o usuário confirma (`POST /api/assistant/drafts/:id/confirm`), e `confirm_draft`
+   não é exposto ao agente do app. As ferramentas em `assistant/tools.js` são a
+   fonte única de regras para qualquer canal (chat do app, MCP futuro). Cota de
+   `ASSISTANT_MESSAGES_PER_DAY` por usuário vale só para o chat do app (o MCP, em
+   que o modelo é do cliente, não consome cota). Conversas expiram em 30 dias e
+   não vão para analytics.
 
 ## Analytics e painel admin
 
@@ -99,6 +108,10 @@ npm --prefix landing_page run build
 # validação sintática do backend (não há script de teste)
 find server/src -name '*.js' -print0 | xargs -0 -n1 node --check
 
+# avaliação do assistente (chama a OpenAI, ~US$ 0,005 por caso; use Mongo local com alimentos)
+MONGODB_URI=mongodb://127.0.0.1:27018/mw_dev npm --prefix server run eval-assistant -- [--limit 20] [--kind complete] [--model gpt-4.1]
+# regenerar os casos (referências vêm do banco): npm --prefix server run build-eval-cases
+
 # importar a tabela TACO; requer Mongo configurado
 npm --prefix server run import-taco
 ```
@@ -133,6 +146,10 @@ OPENAI_MODEL=gpt-3.5-turbo
 # leitura de rótulo por foto (visão): modelo e cota diária por usuário
 OPENAI_LABEL_MODEL=gpt-4.1-mini
 LABEL_SCANS_PER_DAY=10
+# assistente de registro por conversa: modelo, mensagens/dia por usuário e rodadas de perguntas
+OPENAI_ASSISTANT_MODEL=gpt-4.1-mini
+ASSISTANT_MESSAGES_PER_DAY=30
+ASSISTANT_MAX_CLARIFICATIONS=3
 WEEKLY_TARGET_KCAL=14000
 CLIENT_URL=http://localhost:5173
 SMTP_HOST=

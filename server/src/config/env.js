@@ -18,6 +18,14 @@ const env = {
   labelScansPerDay: process.env.LABEL_SCANS_PER_DAY
     ? Number(process.env.LABEL_SCANS_PER_DAY)
     : 10,
+  // Assistente de registro por conversa (agente com ferramentas).
+  assistantModel: process.env.OPENAI_ASSISTANT_MODEL || "gpt-4.1-mini",
+  assistantMessagesPerDay: process.env.ASSISTANT_MESSAGES_PER_DAY
+    ? Number(process.env.ASSISTANT_MESSAGES_PER_DAY)
+    : 30,
+  assistantMaxClarifications: process.env.ASSISTANT_MAX_CLARIFICATIONS
+    ? Number(process.env.ASSISTANT_MAX_CLARIFICATIONS)
+    : 3,
   clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
   // E-mails (contas já cadastradas) com acesso ao painel /admin.
   adminEmails: (process.env.ADMIN_EMAILS || "")

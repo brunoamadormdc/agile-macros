@@ -1,0 +1,3855 @@
+[
+ {
+  "id": "complete-001",
+  "kind": "complete",
+  "text": "No café da manhã comi 5 pães de queijo e 2 bananas.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Pão de queijo",
+    "amount": 100,
+    "kcal": 363,
+    "protein_g": 5.1,
+    "carbs_g": 34.2,
+    "fat_g": 24.6
+   },
+   {
+    "meal": "breakfast",
+    "food": "Banana (ouro, prata, d´água, da terra, etc.) Cru(a)",
+    "amount": 150,
+    "kcal": 133.5,
+    "protein_g": 1.6,
+    "carbs_g": 34.3,
+    "fat_g": 0.5
+   }
+  ]
+ },
+ {
+  "id": "complete-002",
+  "kind": "complete",
+  "text": "No almoço comi 1 pedaço de mandioca cozida, 3 colheres de servir de carne moída, 1 colher de servir de feijão preto cozido e 2 salsichas.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Mandioca Cozido(a)",
+    "amount": 100,
+    "kcal": 125,
+    "protein_g": 0.6,
+    "carbs_g": 30.1,
+    "fat_g": 0.3
+   },
+   {
+    "meal": "lunch",
+    "food": "Carne moída Cozido(a)",
+    "amount": 180,
+    "kcal": 385.2,
+    "protein_g": 47.9,
+    "carbs_g": 0,
+    "fat_g": 20
+   },
+   {
+    "meal": "lunch",
+    "food": "Feijão (preto, mulatinho, roxo, rosinha, etc.)",
+    "amount": 35,
+    "kcal": 34.1,
+    "protein_g": 2,
+    "carbs_g": 5.3,
+    "fat_g": 0.6
+   },
+   {
+    "meal": "lunch",
+    "food": "Salsicha em conserva",
+    "amount": 62,
+    "kcal": 166.8,
+    "protein_g": 5.1,
+    "carbs_g": 0.2,
+    "fat_g": 16
+   }
+  ]
+ },
+ {
+  "id": "complete-003",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 1 copo de suco de laranja, 25 g de chocolate ao leite e 3 fatias de presunto.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Suco de laranja",
+    "amount": 240,
+    "kcal": 108,
+    "protein_g": 1.7,
+    "carbs_g": 25,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "snack",
+    "food": "Chocolate ao Leite",
+    "amount": 25,
+    "kcal": 133.8,
+    "protein_g": 1.9,
+    "carbs_g": 14.9,
+    "fat_g": 7.4
+   },
+   {
+    "meal": "snack",
+    "food": "Presunto",
+    "amount": 45,
+    "kcal": 101.7,
+    "protein_g": 9.2,
+    "carbs_g": 0.2,
+    "fat_g": 6.8
+   }
+  ]
+ },
+ {
+  "id": "complete-004",
+  "kind": "complete",
+  "text": "No jantar comi 2 salsichas e 1 prato raso de macarrão cozido.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Salsicha em conserva",
+    "amount": 62,
+    "kcal": 166.8,
+    "protein_g": 5.1,
+    "carbs_g": 0.2,
+    "fat_g": 16
+   },
+   {
+    "meal": "dinner",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   }
+  ]
+ },
+ {
+  "id": "complete-005",
+  "kind": "complete",
+  "text": "No café da manhã comi 1 fatia de cuscuz.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Cuscuz",
+    "amount": 135,
+    "kcal": 173.2,
+    "protein_g": 5.9,
+    "carbs_g": 35.7,
+    "fat_g": 0.3
+   }
+  ]
+ },
+ {
+  "id": "complete-006",
+  "kind": "complete",
+  "text": "No almoço comi 3 ovos cozidos, 2 copos de suco de laranja, 1 batata cozida e 120 g de atum em conserva.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 135,
+    "kcal": 209.3,
+    "protein_g": 17,
+    "carbs_g": 1.5,
+    "fat_g": 14.3
+   },
+   {
+    "meal": "lunch",
+    "food": "Suco de laranja",
+    "amount": 480,
+    "kcal": 216,
+    "protein_g": 3.4,
+    "carbs_g": 49.9,
+    "fat_g": 1
+   },
+   {
+    "meal": "lunch",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 140,
+    "kcal": 120.4,
+    "protein_g": 2.4,
+    "carbs_g": 28,
+    "fat_g": 0.1
+   },
+   {
+    "meal": "lunch",
+    "food": "Atum em conserva",
+    "amount": 120,
+    "kcal": 237.6,
+    "protein_g": 35,
+    "carbs_g": 0,
+    "fat_g": 9.9
+   }
+  ]
+ },
+ {
+  "id": "complete-007",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 2 porções de pipoca, 80 g de atum em conserva e 3 fatias de presunto.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Pipoca doce ou salgada",
+    "amount": 60,
+    "kcal": 280.9,
+    "protein_g": 4,
+    "carbs_g": 37.5,
+    "fat_g": 14
+   },
+   {
+    "meal": "snack",
+    "food": "Atum em conserva",
+    "amount": 80,
+    "kcal": 158.4,
+    "protein_g": 23.3,
+    "carbs_g": 0,
+    "fat_g": 6.6
+   },
+   {
+    "meal": "snack",
+    "food": "Presunto",
+    "amount": 45,
+    "kcal": 101.7,
+    "protein_g": 9.2,
+    "carbs_g": 0.2,
+    "fat_g": 6.8
+   }
+  ]
+ },
+ {
+  "id": "complete-008",
+  "kind": "complete",
+  "text": "No jantar comi 2 ovos fritos.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 100,
+    "kcal": 222.6,
+    "protein_g": 13.7,
+    "carbs_g": 1.2,
+    "fat_g": 17.7
+   }
+  ]
+ },
+ {
+  "id": "complete-009",
+  "kind": "complete",
+  "text": "No café da manhã comi 2 bananas, 30 g de queijo minas frescal e 2 colheres de sopa de aveia em flocos.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Banana (ouro, prata, d´água, da terra, etc.) Cru(a)",
+    "amount": 150,
+    "kcal": 133.5,
+    "protein_g": 1.6,
+    "carbs_g": 34.3,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "breakfast",
+    "food": "Queijo, minas, frescal",
+    "amount": 30,
+    "kcal": 79.3,
+    "protein_g": 5.2,
+    "carbs_g": 1,
+    "fat_g": 6.1
+   },
+   {
+    "meal": "breakfast",
+    "food": "Aveia em flocos",
+    "amount": 30,
+    "kcal": 115.2,
+    "protein_g": 4.8,
+    "carbs_g": 20.1,
+    "fat_g": 1.9
+   }
+  ]
+ },
+ {
+  "id": "complete-010",
+  "kind": "complete",
+  "text": "No almoço comi 2 colheres de sopa de azeite.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Azeite de oliva",
+    "amount": 16,
+    "kcal": 142,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 16.1
+   }
+  ]
+ },
+ {
+  "id": "complete-011",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 2 xícaras de café com leite, 1 fatia de mamão, 1 porção de pipoca e 1 fatia de abacate.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Café com leite",
+    "amount": 400,
+    "kcal": 125.8,
+    "protein_g": 6.9,
+    "carbs_g": 10.3,
+    "fat_g": 6.7
+   },
+   {
+    "meal": "snack",
+    "food": "Mamão",
+    "amount": 170,
+    "kcal": 73.1,
+    "protein_g": 0.8,
+    "carbs_g": 18.4,
+    "fat_g": 0.4
+   },
+   {
+    "meal": "snack",
+    "food": "Pipoca doce ou salgada",
+    "amount": 30,
+    "kcal": 140.4,
+    "protein_g": 2,
+    "carbs_g": 18.8,
+    "fat_g": 7
+   },
+   {
+    "meal": "snack",
+    "food": "Abacate",
+    "amount": 90,
+    "kcal": 108,
+    "protein_g": 2,
+    "carbs_g": 7,
+    "fat_g": 9.1
+   }
+  ]
+ },
+ {
+  "id": "complete-012",
+  "kind": "complete",
+  "text": "No jantar comi 3 colheres de servir de carne moída, 1 prato raso de macarrão cozido, 80 g de atum em conserva e 3 salsichas.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Carne moída Cozido(a)",
+    "amount": 180,
+    "kcal": 385.2,
+    "protein_g": 47.9,
+    "carbs_g": 0,
+    "fat_g": 20
+   },
+   {
+    "meal": "dinner",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   },
+   {
+    "meal": "dinner",
+    "food": "Atum em conserva",
+    "amount": 80,
+    "kcal": 158.4,
+    "protein_g": 23.3,
+    "carbs_g": 0,
+    "fat_g": 6.6
+   },
+   {
+    "meal": "dinner",
+    "food": "Salsicha em conserva",
+    "amount": 93,
+    "kcal": 250.2,
+    "protein_g": 7.7,
+    "carbs_g": 0.2,
+    "fat_g": 24
+   }
+  ]
+ },
+ {
+  "id": "complete-013",
+  "kind": "complete",
+  "text": "No café da manhã comi 3 colheres de sopa de granola.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   }
+  ]
+ },
+ {
+  "id": "complete-014",
+  "kind": "complete",
+  "text": "No almoço comi 2 colheres de sopa de azeite e 2 colheres de servir de carne moída.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Azeite de oliva",
+    "amount": 16,
+    "kcal": 142,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 16.1
+   },
+   {
+    "meal": "lunch",
+    "food": "Carne moída Cozido(a)",
+    "amount": 120,
+    "kcal": 256.8,
+    "protein_g": 31.9,
+    "carbs_g": 0,
+    "fat_g": 13.3
+   }
+  ]
+ },
+ {
+  "id": "complete-015",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 4 pães de queijo e 50 g de queijo minas frescal.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Pão de queijo",
+    "amount": 80,
+    "kcal": 290.4,
+    "protein_g": 4.1,
+    "carbs_g": 27.4,
+    "fat_g": 19.7
+   },
+   {
+    "meal": "snack",
+    "food": "Queijo, minas, frescal",
+    "amount": 50,
+    "kcal": 132.1,
+    "protein_g": 8.7,
+    "carbs_g": 1.6,
+    "fat_g": 10.1
+   }
+  ]
+ },
+ {
+  "id": "complete-016",
+  "kind": "complete",
+  "text": "No jantar comi 2 colheres de servir de arroz.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Arroz (polido, parboilizado, agulha, agulhinha, etc.)",
+    "amount": 90,
+    "kcal": 122.1,
+    "protein_g": 2.2,
+    "carbs_g": 25,
+    "fat_g": 1.1
+   }
+  ]
+ },
+ {
+  "id": "complete-017",
+  "kind": "complete",
+  "text": "No café da manhã comi 1 ovo cozido, 2 ovos fritos e 2 laranjas.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 45,
+    "kcal": 69.8,
+    "protein_g": 5.7,
+    "carbs_g": 0.5,
+    "fat_g": 4.8
+   },
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 100,
+    "kcal": 222.6,
+    "protein_g": 13.7,
+    "carbs_g": 1.2,
+    "fat_g": 17.7
+   },
+   {
+    "meal": "breakfast",
+    "food": "Laranja (pera, seleta, lima, da terra, etc.)",
+    "amount": 360,
+    "kcal": 169.2,
+    "protein_g": 3.4,
+    "carbs_g": 42.3,
+    "fat_g": 0.4
+   }
+  ]
+ },
+ {
+  "id": "complete-018",
+  "kind": "complete",
+  "text": "No almoço comi 2 colheres de servir de feijão preto cozido.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Feijão (preto, mulatinho, roxo, rosinha, etc.)",
+    "amount": 70,
+    "kcal": 68.2,
+    "protein_g": 4.1,
+    "carbs_g": 10.5,
+    "fat_g": 1.3
+   }
+  ]
+ },
+ {
+  "id": "complete-019",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 2 xícaras de café com leite, 1 fatia de abacate e 80 g de atum em conserva.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Café com leite",
+    "amount": 400,
+    "kcal": 125.8,
+    "protein_g": 6.9,
+    "carbs_g": 10.3,
+    "fat_g": 6.7
+   },
+   {
+    "meal": "snack",
+    "food": "Abacate",
+    "amount": 90,
+    "kcal": 108,
+    "protein_g": 2,
+    "carbs_g": 7,
+    "fat_g": 9.1
+   },
+   {
+    "meal": "snack",
+    "food": "Atum em conserva",
+    "amount": 80,
+    "kcal": 158.4,
+    "protein_g": 23.3,
+    "carbs_g": 0,
+    "fat_g": 6.6
+   }
+  ]
+ },
+ {
+  "id": "complete-020",
+  "kind": "complete",
+  "text": "No jantar comi 1 prato raso de macarrão cozido e 1 concha de lentilha.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   },
+   {
+    "meal": "dinner",
+    "food": "Lentilha",
+    "amount": 160,
+    "kcal": 218,
+    "protein_g": 14.4,
+    "carbs_g": 32.2,
+    "fat_g": 4.3
+   }
+  ]
+ },
+ {
+  "id": "complete-021",
+  "kind": "complete",
+  "text": "No café da manhã comi 1 ovo frito e 3 colheres de sopa de granola.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 50,
+    "kcal": 111.3,
+    "protein_g": 6.8,
+    "carbs_g": 0.6,
+    "fat_g": 8.8
+   },
+   {
+    "meal": "breakfast",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   }
+  ]
+ },
+ {
+  "id": "complete-022",
+  "kind": "complete",
+  "text": "No almoço comi 2 colheres de servir de grão de bico, 1 prato raso de macarrão cozido e 2 copos de suco de laranja.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Grão de bico",
+    "amount": 90,
+    "kcal": 169.6,
+    "protein_g": 8,
+    "carbs_g": 24.7,
+    "fat_g": 4.8
+   },
+   {
+    "meal": "lunch",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   },
+   {
+    "meal": "lunch",
+    "food": "Suco de laranja",
+    "amount": 480,
+    "kcal": 216,
+    "protein_g": 3.4,
+    "carbs_g": 49.9,
+    "fat_g": 1
+   }
+  ]
+ },
+ {
+  "id": "complete-023",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 30 g de queijo minas frescal, 2 fatias de melancia, 2 copos de leite integral e 2 copos de suco de laranja.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Queijo, minas, frescal",
+    "amount": 30,
+    "kcal": 79.3,
+    "protein_g": 5.2,
+    "carbs_g": 1,
+    "fat_g": 6.1
+   },
+   {
+    "meal": "snack",
+    "food": "Melancia",
+    "amount": 400,
+    "kcal": 120,
+    "protein_g": 2.4,
+    "carbs_g": 30.2,
+    "fat_g": 0.6
+   },
+   {
+    "meal": "snack",
+    "food": "Leite de vaca integral",
+    "amount": 480,
+    "kcal": 288.1,
+    "protein_g": 15.5,
+    "carbs_g": 21.7,
+    "fat_g": 15.6
+   },
+   {
+    "meal": "snack",
+    "food": "Suco de laranja",
+    "amount": 480,
+    "kcal": 216,
+    "protein_g": 3.4,
+    "carbs_g": 49.9,
+    "fat_g": 1
+   }
+  ]
+ },
+ {
+  "id": "complete-024",
+  "kind": "complete",
+  "text": "No jantar comi 1 colher de sopa de azeite, 1 tomate e 60 g de atum em conserva.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Azeite de oliva",
+    "amount": 8,
+    "kcal": 71,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 8
+   },
+   {
+    "meal": "dinner",
+    "food": "Tomate",
+    "amount": 100,
+    "kcal": 18,
+    "protein_g": 0.9,
+    "carbs_g": 3.9,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "dinner",
+    "food": "Atum em conserva",
+    "amount": 60,
+    "kcal": 118.8,
+    "protein_g": 17.5,
+    "carbs_g": 0,
+    "fat_g": 4.9
+   }
+  ]
+ },
+ {
+  "id": "complete-025",
+  "kind": "complete",
+  "text": "No café da manhã comi 2 fatias de mamão, 2 bananas, 1 copo de suco de laranja e 1 ovo frito.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Mamão",
+    "amount": 340,
+    "kcal": 146.2,
+    "protein_g": 1.6,
+    "carbs_g": 36.8,
+    "fat_g": 0.9
+   },
+   {
+    "meal": "breakfast",
+    "food": "Banana (ouro, prata, d´água, da terra, etc.) Cru(a)",
+    "amount": 150,
+    "kcal": 133.5,
+    "protein_g": 1.6,
+    "carbs_g": 34.3,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "breakfast",
+    "food": "Suco de laranja",
+    "amount": 240,
+    "kcal": 108,
+    "protein_g": 1.7,
+    "carbs_g": 25,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 50,
+    "kcal": 111.3,
+    "protein_g": 6.8,
+    "carbs_g": 0.6,
+    "fat_g": 8.8
+   }
+  ]
+ },
+ {
+  "id": "complete-026",
+  "kind": "complete",
+  "text": "No almoço comi 60 g de atum em conserva, 100 g de peito de frango cozido, 1 tomate e 3 colheres de servir de grão de bico.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Atum em conserva",
+    "amount": 60,
+    "kcal": 118.8,
+    "protein_g": 17.5,
+    "carbs_g": 0,
+    "fat_g": 4.9
+   },
+   {
+    "meal": "lunch",
+    "food": "Peito de Frango Magro (cozido)",
+    "amount": 100,
+    "kcal": 157,
+    "protein_g": 32.1,
+    "carbs_g": 0,
+    "fat_g": 3.2
+   },
+   {
+    "meal": "lunch",
+    "food": "Tomate",
+    "amount": 100,
+    "kcal": 18,
+    "protein_g": 0.9,
+    "carbs_g": 3.9,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "lunch",
+    "food": "Grão de bico",
+    "amount": 135,
+    "kcal": 254.4,
+    "protein_g": 12,
+    "carbs_g": 37,
+    "fat_g": 7.2
+   }
+  ]
+ },
+ {
+  "id": "complete-027",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 2 colheres de sopa de mel, 1 copo americano de iogurte natural, 1 laranja e 2 colheres de sopa de granola.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Mel",
+    "amount": 30,
+    "kcal": 83.3,
+    "protein_g": 0.1,
+    "carbs_g": 21.7,
+    "fat_g": 0
+   },
+   {
+    "meal": "snack",
+    "food": "Iogurte natural",
+    "amount": 150,
+    "kcal": 91.5,
+    "protein_g": 5.2,
+    "carbs_g": 7,
+    "fat_g": 4.9
+   },
+   {
+    "meal": "snack",
+    "food": "Laranja (pera, seleta, lima, da terra, etc.)",
+    "amount": 180,
+    "kcal": 84.6,
+    "protein_g": 1.7,
+    "carbs_g": 21.2,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "snack",
+    "food": "Granola",
+    "amount": 20,
+    "kcal": 77.6,
+    "protein_g": 1.9,
+    "carbs_g": 14.8,
+    "fat_g": 1.3
+   }
+  ]
+ },
+ {
+  "id": "complete-028",
+  "kind": "complete",
+  "text": "No jantar comi 1 prato raso de macarrão cozido, 2 tomates, 2 pedaços de mandioca cozida e 2 colheres de servir de brócolis cozido.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   },
+   {
+    "meal": "dinner",
+    "food": "Tomate",
+    "amount": 200,
+    "kcal": 36,
+    "protein_g": 1.8,
+    "carbs_g": 7.8,
+    "fat_g": 0.4
+   },
+   {
+    "meal": "dinner",
+    "food": "Mandioca Cozido(a)",
+    "amount": 200,
+    "kcal": 250,
+    "protein_g": 1.2,
+    "carbs_g": 60.2,
+    "fat_g": 0.6
+   },
+   {
+    "meal": "dinner",
+    "food": "Brócolis Cozido(a)",
+    "amount": 40,
+    "kcal": 14,
+    "protein_g": 1,
+    "carbs_g": 2.9,
+    "fat_g": 0.2
+   }
+  ]
+ },
+ {
+  "id": "complete-029",
+  "kind": "complete",
+  "text": "No café da manhã comi 1 ovo frito.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 50,
+    "kcal": 111.3,
+    "protein_g": 6.8,
+    "carbs_g": 0.6,
+    "fat_g": 8.8
+   }
+  ]
+ },
+ {
+  "id": "complete-030",
+  "kind": "complete",
+  "text": "No almoço comi 3 colheres de servir de carne moída e 150 g de peito de frango cozido.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Carne moída Cozido(a)",
+    "amount": 180,
+    "kcal": 385.2,
+    "protein_g": 47.9,
+    "carbs_g": 0,
+    "fat_g": 20
+   },
+   {
+    "meal": "lunch",
+    "food": "Peito de Frango Magro (cozido)",
+    "amount": 150,
+    "kcal": 235.5,
+    "protein_g": 48.1,
+    "carbs_g": 0,
+    "fat_g": 4.9
+   }
+  ]
+ },
+ {
+  "id": "complete-031",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 1 fatia de abacate.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Abacate",
+    "amount": 90,
+    "kcal": 108,
+    "protein_g": 2,
+    "carbs_g": 7,
+    "fat_g": 9.1
+   }
+  ]
+ },
+ {
+  "id": "complete-032",
+  "kind": "complete",
+  "text": "No jantar comi 2 ovos fritos.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 100,
+    "kcal": 222.6,
+    "protein_g": 13.7,
+    "carbs_g": 1.2,
+    "fat_g": 17.7
+   }
+  ]
+ },
+ {
+  "id": "complete-033",
+  "kind": "complete",
+  "text": "No café da manhã comi 3 ovos cozidos.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 135,
+    "kcal": 209.3,
+    "protein_g": 17,
+    "carbs_g": 1.5,
+    "fat_g": 14.3
+   }
+  ]
+ },
+ {
+  "id": "complete-034",
+  "kind": "complete",
+  "text": "No almoço comi 1 ovo cozido.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 45,
+    "kcal": 69.8,
+    "protein_g": 5.7,
+    "carbs_g": 0.5,
+    "fat_g": 4.8
+   }
+  ]
+ },
+ {
+  "id": "complete-035",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 40 g de chocolate ao leite.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Chocolate ao Leite",
+    "amount": 40,
+    "kcal": 214,
+    "protein_g": 3.1,
+    "carbs_g": 23.8,
+    "fat_g": 11.9
+   }
+  ]
+ },
+ {
+  "id": "complete-036",
+  "kind": "complete",
+  "text": "No jantar comi 2 colheres de servir de feijão preto cozido e 60 g de atum em conserva.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Feijão (preto, mulatinho, roxo, rosinha, etc.)",
+    "amount": 70,
+    "kcal": 68.2,
+    "protein_g": 4.1,
+    "carbs_g": 10.5,
+    "fat_g": 1.3
+   },
+   {
+    "meal": "dinner",
+    "food": "Atum em conserva",
+    "amount": 60,
+    "kcal": 118.8,
+    "protein_g": 17.5,
+    "carbs_g": 0,
+    "fat_g": 4.9
+   }
+  ]
+ },
+ {
+  "id": "complete-037",
+  "kind": "complete",
+  "text": "No café da manhã comi 2 ovos fritos, 2 colheres de sopa de granola, 2 fatias de cuscuz e 1 copo de leite integral.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 100,
+    "kcal": 222.6,
+    "protein_g": 13.7,
+    "carbs_g": 1.2,
+    "fat_g": 17.7
+   },
+   {
+    "meal": "breakfast",
+    "food": "Granola",
+    "amount": 20,
+    "kcal": 77.6,
+    "protein_g": 1.9,
+    "carbs_g": 14.8,
+    "fat_g": 1.3
+   },
+   {
+    "meal": "breakfast",
+    "food": "Cuscuz",
+    "amount": 270,
+    "kcal": 346.4,
+    "protein_g": 11.7,
+    "carbs_g": 71.3,
+    "fat_g": 0.6
+   },
+   {
+    "meal": "breakfast",
+    "food": "Leite de vaca integral",
+    "amount": 240,
+    "kcal": 144.1,
+    "protein_g": 7.7,
+    "carbs_g": 10.9,
+    "fat_g": 7.8
+   }
+  ]
+ },
+ {
+  "id": "complete-038",
+  "kind": "complete",
+  "text": "No almoço comi 1 batata cozida, 3 colheres de servir de brócolis cozido e 2 salsichas.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 140,
+    "kcal": 120.4,
+    "protein_g": 2.4,
+    "carbs_g": 28,
+    "fat_g": 0.1
+   },
+   {
+    "meal": "lunch",
+    "food": "Brócolis Cozido(a)",
+    "amount": 60,
+    "kcal": 21,
+    "protein_g": 1.4,
+    "carbs_g": 4.3,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "lunch",
+    "food": "Salsicha em conserva",
+    "amount": 62,
+    "kcal": 166.8,
+    "protein_g": 5.1,
+    "carbs_g": 0.2,
+    "fat_g": 16
+   }
+  ]
+ },
+ {
+  "id": "complete-039",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 40 g de chocolate ao leite, 1 fatia de melancia, 2 fatias de mamão e 1 copo americano de iogurte natural.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Chocolate ao Leite",
+    "amount": 40,
+    "kcal": 214,
+    "protein_g": 3.1,
+    "carbs_g": 23.8,
+    "fat_g": 11.9
+   },
+   {
+    "meal": "snack",
+    "food": "Melancia",
+    "amount": 200,
+    "kcal": 60,
+    "protein_g": 1.2,
+    "carbs_g": 15.1,
+    "fat_g": 0.3
+   },
+   {
+    "meal": "snack",
+    "food": "Mamão",
+    "amount": 340,
+    "kcal": 146.2,
+    "protein_g": 1.6,
+    "carbs_g": 36.8,
+    "fat_g": 0.9
+   },
+   {
+    "meal": "snack",
+    "food": "Iogurte natural",
+    "amount": 150,
+    "kcal": 91.5,
+    "protein_g": 5.2,
+    "carbs_g": 7,
+    "fat_g": 4.9
+   }
+  ]
+ },
+ {
+  "id": "complete-040",
+  "kind": "complete",
+  "text": "No jantar comi 3 colheres de servir de brócolis cozido, 2 colheres de servir de carne moída e 120 g de atum em conserva.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Brócolis Cozido(a)",
+    "amount": 60,
+    "kcal": 21,
+    "protein_g": 1.4,
+    "carbs_g": 4.3,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "dinner",
+    "food": "Carne moída Cozido(a)",
+    "amount": 120,
+    "kcal": 256.8,
+    "protein_g": 31.9,
+    "carbs_g": 0,
+    "fat_g": 13.3
+   },
+   {
+    "meal": "dinner",
+    "food": "Atum em conserva",
+    "amount": 120,
+    "kcal": 237.6,
+    "protein_g": 35,
+    "carbs_g": 0,
+    "fat_g": 9.9
+   }
+  ]
+ },
+ {
+  "id": "complete-041",
+  "kind": "complete",
+  "text": "No café da manhã comi 3 pães franceses.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Pão francês",
+    "amount": 150,
+    "kcal": 408,
+    "protein_g": 16.1,
+    "carbs_g": 77.8,
+    "fat_g": 3.6
+   }
+  ]
+ },
+ {
+  "id": "complete-042",
+  "kind": "complete",
+  "text": "No almoço comi 2 colheres de servir de grão de bico.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Grão de bico",
+    "amount": 90,
+    "kcal": 169.6,
+    "protein_g": 8,
+    "carbs_g": 24.7,
+    "fat_g": 4.8
+   }
+  ]
+ },
+ {
+  "id": "complete-043",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 5 pães de queijo e 80 g de atum em conserva.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Pão de queijo",
+    "amount": 100,
+    "kcal": 363,
+    "protein_g": 5.1,
+    "carbs_g": 34.2,
+    "fat_g": 24.6
+   },
+   {
+    "meal": "snack",
+    "food": "Atum em conserva",
+    "amount": 80,
+    "kcal": 158.4,
+    "protein_g": 23.3,
+    "carbs_g": 0,
+    "fat_g": 6.6
+   }
+  ]
+ },
+ {
+  "id": "complete-044",
+  "kind": "complete",
+  "text": "No jantar comi 200 g de peito de frango cozido e 2 colheres de servir de carne moída.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Peito de Frango Magro (cozido)",
+    "amount": 200,
+    "kcal": 314,
+    "protein_g": 64.1,
+    "carbs_g": 0,
+    "fat_g": 6.5
+   },
+   {
+    "meal": "dinner",
+    "food": "Carne moída Cozido(a)",
+    "amount": 120,
+    "kcal": 256.8,
+    "protein_g": 31.9,
+    "carbs_g": 0,
+    "fat_g": 13.3
+   }
+  ]
+ },
+ {
+  "id": "complete-045",
+  "kind": "complete",
+  "text": "No café da manhã comi 1 copo de suco de laranja.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Suco de laranja",
+    "amount": 240,
+    "kcal": 108,
+    "protein_g": 1.7,
+    "carbs_g": 25,
+    "fat_g": 0.5
+   }
+  ]
+ },
+ {
+  "id": "complete-046",
+  "kind": "complete",
+  "text": "No almoço comi 2 tomates, 2 colheres de servir de brócolis cozido e 1 batata cozida.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Tomate",
+    "amount": 200,
+    "kcal": 36,
+    "protein_g": 1.8,
+    "carbs_g": 7.8,
+    "fat_g": 0.4
+   },
+   {
+    "meal": "lunch",
+    "food": "Brócolis Cozido(a)",
+    "amount": 40,
+    "kcal": 14,
+    "protein_g": 1,
+    "carbs_g": 2.9,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "lunch",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 140,
+    "kcal": 120.4,
+    "protein_g": 2.4,
+    "carbs_g": 28,
+    "fat_g": 0.1
+   }
+  ]
+ },
+ {
+  "id": "complete-047",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 1 copo de leite integral, 3 colheres de sopa de granola, 2 bananas e 10 morangos.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Leite de vaca integral",
+    "amount": 240,
+    "kcal": 144.1,
+    "protein_g": 7.7,
+    "carbs_g": 10.9,
+    "fat_g": 7.8
+   },
+   {
+    "meal": "snack",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "snack",
+    "food": "Banana (ouro, prata, d´água, da terra, etc.) Cru(a)",
+    "amount": 150,
+    "kcal": 133.5,
+    "protein_g": 1.6,
+    "carbs_g": 34.3,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "snack",
+    "food": "Morango",
+    "amount": 120,
+    "kcal": 38.4,
+    "protein_g": 0.8,
+    "carbs_g": 9.2,
+    "fat_g": 0.4
+   }
+  ]
+ },
+ {
+  "id": "complete-048",
+  "kind": "complete",
+  "text": "No jantar comi 3 colheres de servir de feijão preto cozido, 2 colheres de servir de brócolis cozido, 150 g de peito de frango cozido e 1 prato raso de macarrão cozido.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Feijão (preto, mulatinho, roxo, rosinha, etc.)",
+    "amount": 105,
+    "kcal": 102.3,
+    "protein_g": 6.1,
+    "carbs_g": 15.8,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "dinner",
+    "food": "Brócolis Cozido(a)",
+    "amount": 40,
+    "kcal": 14,
+    "protein_g": 1,
+    "carbs_g": 2.9,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "dinner",
+    "food": "Peito de Frango Magro (cozido)",
+    "amount": 150,
+    "kcal": 235.5,
+    "protein_g": 48.1,
+    "carbs_g": 0,
+    "fat_g": 4.9
+   },
+   {
+    "meal": "dinner",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   }
+  ]
+ },
+ {
+  "id": "complete-049",
+  "kind": "complete",
+  "text": "No café da manhã comi 2 copos americanos de iogurte natural, 1 copo de suco de laranja e 3 fatias de presunto.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Iogurte natural",
+    "amount": 300,
+    "kcal": 183,
+    "protein_g": 10.4,
+    "carbs_g": 14,
+    "fat_g": 9.8
+   },
+   {
+    "meal": "breakfast",
+    "food": "Suco de laranja",
+    "amount": 240,
+    "kcal": 108,
+    "protein_g": 1.7,
+    "carbs_g": 25,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "breakfast",
+    "food": "Presunto",
+    "amount": 45,
+    "kcal": 101.7,
+    "protein_g": 9.2,
+    "carbs_g": 0.2,
+    "fat_g": 6.8
+   }
+  ]
+ },
+ {
+  "id": "complete-050",
+  "kind": "complete",
+  "text": "No almoço comi 60 g de atum em conserva e 150 g de peito de frango cozido.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Atum em conserva",
+    "amount": 60,
+    "kcal": 118.8,
+    "protein_g": 17.5,
+    "carbs_g": 0,
+    "fat_g": 4.9
+   },
+   {
+    "meal": "lunch",
+    "food": "Peito de Frango Magro (cozido)",
+    "amount": 150,
+    "kcal": 235.5,
+    "protein_g": 48.1,
+    "carbs_g": 0,
+    "fat_g": 4.9
+   }
+  ]
+ },
+ {
+  "id": "complete-051",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 2 copos de leite integral e 1 fatia de mamão.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Leite de vaca integral",
+    "amount": 480,
+    "kcal": 288.1,
+    "protein_g": 15.5,
+    "carbs_g": 21.7,
+    "fat_g": 15.6
+   },
+   {
+    "meal": "snack",
+    "food": "Mamão",
+    "amount": 170,
+    "kcal": 73.1,
+    "protein_g": 0.8,
+    "carbs_g": 18.4,
+    "fat_g": 0.4
+   }
+  ]
+ },
+ {
+  "id": "complete-052",
+  "kind": "complete",
+  "text": "No jantar comi 1 pedaço de mandioca cozida e 2 batatas cozidas.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Mandioca Cozido(a)",
+    "amount": 100,
+    "kcal": 125,
+    "protein_g": 0.6,
+    "carbs_g": 30.1,
+    "fat_g": 0.3
+   },
+   {
+    "meal": "dinner",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 280,
+    "kcal": 240.8,
+    "protein_g": 4.8,
+    "carbs_g": 56,
+    "fat_g": 0.3
+   }
+  ]
+ },
+ {
+  "id": "complete-053",
+  "kind": "complete",
+  "text": "No café da manhã comi 50 g de queijo minas frescal, 1 xícara de café com leite e 3 colheres de sopa de granola.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Queijo, minas, frescal",
+    "amount": 50,
+    "kcal": 132.1,
+    "protein_g": 8.7,
+    "carbs_g": 1.6,
+    "fat_g": 10.1
+   },
+   {
+    "meal": "breakfast",
+    "food": "Café com leite",
+    "amount": 200,
+    "kcal": 62.9,
+    "protein_g": 3.4,
+    "carbs_g": 5.1,
+    "fat_g": 3.4
+   },
+   {
+    "meal": "breakfast",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   }
+  ]
+ },
+ {
+  "id": "complete-054",
+  "kind": "complete",
+  "text": "No almoço comi 1 concha de lentilha e 200 g de peito de frango cozido.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 160,
+    "kcal": 218,
+    "protein_g": 14.4,
+    "carbs_g": 32.2,
+    "fat_g": 4.3
+   },
+   {
+    "meal": "lunch",
+    "food": "Peito de Frango Magro (cozido)",
+    "amount": 200,
+    "kcal": 314,
+    "protein_g": 64.1,
+    "carbs_g": 0,
+    "fat_g": 6.5
+   }
+  ]
+ },
+ {
+  "id": "complete-055",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 2 fatias de presunto.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Presunto",
+    "amount": 30,
+    "kcal": 67.8,
+    "protein_g": 6.2,
+    "carbs_g": 0.1,
+    "fat_g": 4.6
+   }
+  ]
+ },
+ {
+  "id": "complete-056",
+  "kind": "complete",
+  "text": "No jantar comi 2 salsichas, 80 g de atum em conserva e 1 colher de sopa de azeite.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Salsicha em conserva",
+    "amount": 62,
+    "kcal": 166.8,
+    "protein_g": 5.1,
+    "carbs_g": 0.2,
+    "fat_g": 16
+   },
+   {
+    "meal": "dinner",
+    "food": "Atum em conserva",
+    "amount": 80,
+    "kcal": 158.4,
+    "protein_g": 23.3,
+    "carbs_g": 0,
+    "fat_g": 6.6
+   },
+   {
+    "meal": "dinner",
+    "food": "Azeite de oliva",
+    "amount": 8,
+    "kcal": 71,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 8
+   }
+  ]
+ },
+ {
+  "id": "complete-057",
+  "kind": "complete",
+  "text": "No café da manhã comi 30 g de queijo minas frescal e 1 laranja.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Queijo, minas, frescal",
+    "amount": 30,
+    "kcal": 79.3,
+    "protein_g": 5.2,
+    "carbs_g": 1,
+    "fat_g": 6.1
+   },
+   {
+    "meal": "breakfast",
+    "food": "Laranja (pera, seleta, lima, da terra, etc.)",
+    "amount": 180,
+    "kcal": 84.6,
+    "protein_g": 1.7,
+    "carbs_g": 21.2,
+    "fat_g": 0.2
+   }
+  ]
+ },
+ {
+  "id": "complete-058",
+  "kind": "complete",
+  "text": "No almoço comi 1 copo de suco de laranja, 120 g de atum em conserva e 2 colheres de servir de arroz.",
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Suco de laranja",
+    "amount": 240,
+    "kcal": 108,
+    "protein_g": 1.7,
+    "carbs_g": 25,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "lunch",
+    "food": "Atum em conserva",
+    "amount": 120,
+    "kcal": 237.6,
+    "protein_g": 35,
+    "carbs_g": 0,
+    "fat_g": 9.9
+   },
+   {
+    "meal": "lunch",
+    "food": "Arroz (polido, parboilizado, agulha, agulhinha, etc.)",
+    "amount": 90,
+    "kcal": 122.1,
+    "protein_g": 2.2,
+    "carbs_g": 25,
+    "fat_g": 1.1
+   }
+  ]
+ },
+ {
+  "id": "complete-059",
+  "kind": "complete",
+  "text": "No lanche da tarde comi 1 banana e 2 copos americanos de iogurte natural.",
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Banana (ouro, prata, d´água, da terra, etc.) Cru(a)",
+    "amount": 75,
+    "kcal": 66.8,
+    "protein_g": 0.8,
+    "carbs_g": 17.1,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "snack",
+    "food": "Iogurte natural",
+    "amount": 300,
+    "kcal": 183,
+    "protein_g": 10.4,
+    "carbs_g": 14,
+    "fat_g": 9.8
+   }
+  ]
+ },
+ {
+  "id": "complete-060",
+  "kind": "complete",
+  "text": "No jantar comi 3 colheres de servir de brócolis cozido, 1 ovo frito e 2 colheres de servir de grão de bico.",
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Brócolis Cozido(a)",
+    "amount": 60,
+    "kcal": 21,
+    "protein_g": 1.4,
+    "carbs_g": 4.3,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "dinner",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 50,
+    "kcal": 111.3,
+    "protein_g": 6.8,
+    "carbs_g": 0.6,
+    "fat_g": 8.8
+   },
+   {
+    "meal": "dinner",
+    "food": "Grão de bico",
+    "amount": 90,
+    "kcal": 169.6,
+    "protein_g": 8,
+    "carbs_g": 24.7,
+    "fat_g": 4.8
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-061",
+  "kind": "ambiguous",
+  "text": "No café da manhã comi granola e mel.",
+  "followups": [
+   "Foram 3 colheres de sopa de granola e 1 colher de sopa de mel."
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "breakfast",
+    "food": "Mel",
+    "amount": 15,
+    "kcal": 41.7,
+    "protein_g": 0,
+    "carbs_g": 10.8,
+    "fat_g": 0
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-062",
+  "kind": "ambiguous",
+  "text": "No almoço comi tomate e feijão.",
+  "followups": [
+   "Foram 2 tomates e 1 colher de servir de feijão preto cozido."
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Tomate",
+    "amount": 200,
+    "kcal": 36,
+    "protein_g": 1.8,
+    "carbs_g": 7.8,
+    "fat_g": 0.4
+   },
+   {
+    "meal": "lunch",
+    "food": "Feijão (preto, mulatinho, roxo, rosinha, etc.)",
+    "amount": 35,
+    "kcal": 34.1,
+    "protein_g": 2,
+    "carbs_g": 5.3,
+    "fat_g": 0.6
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-063",
+  "kind": "ambiguous",
+  "text": "No lanche da tarde comi mel, melancia e mamão.",
+  "followups": [
+   "Foram 1 colher de sopa de mel, 1 fatia de melancia e 2 fatias de mamão."
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Mel",
+    "amount": 15,
+    "kcal": 41.7,
+    "protein_g": 0,
+    "carbs_g": 10.8,
+    "fat_g": 0
+   },
+   {
+    "meal": "snack",
+    "food": "Melancia",
+    "amount": 200,
+    "kcal": 60,
+    "protein_g": 1.2,
+    "carbs_g": 15.1,
+    "fat_g": 0.3
+   },
+   {
+    "meal": "snack",
+    "food": "Mamão",
+    "amount": 340,
+    "kcal": 146.2,
+    "protein_g": 1.6,
+    "carbs_g": 36.8,
+    "fat_g": 0.9
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-064",
+  "kind": "ambiguous",
+  "text": "No jantar comi azeite e batata.",
+  "followups": [
+   "Foram 1 colher de sopa de azeite e 1 batata cozida."
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Azeite de oliva",
+    "amount": 8,
+    "kcal": 71,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 8
+   },
+   {
+    "meal": "dinner",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 140,
+    "kcal": 120.4,
+    "protein_g": 2.4,
+    "carbs_g": 28,
+    "fat_g": 0.1
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-065",
+  "kind": "ambiguous",
+  "text": "No café da manhã comi ovo, abacate e cuscuz.",
+  "followups": [
+   "Foram 2 ovos fritos, 1 fatia de abacate e 1 fatia de cuscuz."
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 100,
+    "kcal": 222.6,
+    "protein_g": 13.7,
+    "carbs_g": 1.2,
+    "fat_g": 17.7
+   },
+   {
+    "meal": "breakfast",
+    "food": "Abacate",
+    "amount": 90,
+    "kcal": 108,
+    "protein_g": 2,
+    "carbs_g": 7,
+    "fat_g": 9.1
+   },
+   {
+    "meal": "breakfast",
+    "food": "Cuscuz",
+    "amount": 135,
+    "kcal": 173.2,
+    "protein_g": 5.9,
+    "carbs_g": 35.7,
+    "fat_g": 0.3
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-066",
+  "kind": "ambiguous",
+  "text": "No almoço comi lentilha e arroz.",
+  "followups": [
+   "Foram 2 conchas de lentilha e 2 colheres de servir de arroz."
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 320,
+    "kcal": 436.1,
+    "protein_g": 28.9,
+    "carbs_g": 64.4,
+    "fat_g": 8.6
+   },
+   {
+    "meal": "lunch",
+    "food": "Arroz (polido, parboilizado, agulha, agulhinha, etc.)",
+    "amount": 90,
+    "kcal": 122.1,
+    "protein_g": 2.2,
+    "carbs_g": 25,
+    "fat_g": 1.1
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-067",
+  "kind": "ambiguous",
+  "text": "No lanche da tarde comi café com leite e granola.",
+  "followups": [
+   "Foram 2 xícaras de café com leite e 3 colheres de sopa de granola."
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Café com leite",
+    "amount": 400,
+    "kcal": 125.8,
+    "protein_g": 6.9,
+    "carbs_g": 10.3,
+    "fat_g": 6.7
+   },
+   {
+    "meal": "snack",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-068",
+  "kind": "ambiguous",
+  "text": "No jantar comi lentilha, azeite e brócolis.",
+  "followups": [
+   "Foram 1 concha de lentilha, 2 colheres de sopa de azeite e 3 colheres de servir de brócolis cozido."
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Lentilha",
+    "amount": 160,
+    "kcal": 218,
+    "protein_g": 14.4,
+    "carbs_g": 32.2,
+    "fat_g": 4.3
+   },
+   {
+    "meal": "dinner",
+    "food": "Azeite de oliva",
+    "amount": 16,
+    "kcal": 142,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 16.1
+   },
+   {
+    "meal": "dinner",
+    "food": "Brócolis Cozido(a)",
+    "amount": 60,
+    "kcal": 21,
+    "protein_g": 1.4,
+    "carbs_g": 4.3,
+    "fat_g": 0.2
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-069",
+  "kind": "ambiguous",
+  "text": "No café da manhã comi ovos, mel e ovo.",
+  "followups": [
+   "Foram 2 ovos cozidos, 2 colheres de sopa de mel e 2 ovos fritos."
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 90,
+    "kcal": 139.5,
+    "protein_g": 11.3,
+    "carbs_g": 1,
+    "fat_g": 9.5
+   },
+   {
+    "meal": "breakfast",
+    "food": "Mel",
+    "amount": 30,
+    "kcal": 83.3,
+    "protein_g": 0.1,
+    "carbs_g": 21.7,
+    "fat_g": 0
+   },
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 100,
+    "kcal": 222.6,
+    "protein_g": 13.7,
+    "carbs_g": 1.2,
+    "fat_g": 17.7
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-070",
+  "kind": "ambiguous",
+  "text": "No almoço comi arroz, brócolis e lentilha.",
+  "followups": [
+   "Foram 2 colheres de servir de arroz, 3 colheres de servir de brócolis cozido e 1 concha de lentilha."
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Arroz (polido, parboilizado, agulha, agulhinha, etc.)",
+    "amount": 90,
+    "kcal": 122.1,
+    "protein_g": 2.2,
+    "carbs_g": 25,
+    "fat_g": 1.1
+   },
+   {
+    "meal": "lunch",
+    "food": "Brócolis Cozido(a)",
+    "amount": 60,
+    "kcal": 21,
+    "protein_g": 1.4,
+    "carbs_g": 4.3,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 160,
+    "kcal": 218,
+    "protein_g": 14.4,
+    "carbs_g": 32.2,
+    "fat_g": 4.3
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-071",
+  "kind": "ambiguous",
+  "text": "No lanche da tarde comi iogurte natural, banana e pipoca.",
+  "followups": [
+   "Foram 2 copos americanos de iogurte natural, 1 banana e 1 porção de pipoca."
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Iogurte natural",
+    "amount": 300,
+    "kcal": 183,
+    "protein_g": 10.4,
+    "carbs_g": 14,
+    "fat_g": 9.8
+   },
+   {
+    "meal": "snack",
+    "food": "Banana (ouro, prata, d´água, da terra, etc.) Cru(a)",
+    "amount": 75,
+    "kcal": 66.8,
+    "protein_g": 0.8,
+    "carbs_g": 17.1,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "snack",
+    "food": "Pipoca doce ou salgada",
+    "amount": 30,
+    "kcal": 140.4,
+    "protein_g": 2,
+    "carbs_g": 18.8,
+    "fat_g": 7
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-072",
+  "kind": "ambiguous",
+  "text": "No jantar comi salsicha e carne moída.",
+  "followups": [
+   "Foram 3 salsichas e 2 colheres de servir de carne moída."
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Salsicha em conserva",
+    "amount": 93,
+    "kcal": 250.2,
+    "protein_g": 7.7,
+    "carbs_g": 0.2,
+    "fat_g": 24
+   },
+   {
+    "meal": "dinner",
+    "food": "Carne moída Cozido(a)",
+    "amount": 120,
+    "kcal": 256.8,
+    "protein_g": 31.9,
+    "carbs_g": 0,
+    "fat_g": 13.3
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-073",
+  "kind": "ambiguous",
+  "text": "No café da manhã comi suco de laranja e ovos.",
+  "followups": [
+   "Foram 2 copos de suco de laranja e 3 ovos cozidos."
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Suco de laranja",
+    "amount": 480,
+    "kcal": 216,
+    "protein_g": 3.4,
+    "carbs_g": 49.9,
+    "fat_g": 1
+   },
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 135,
+    "kcal": 209.3,
+    "protein_g": 17,
+    "carbs_g": 1.5,
+    "fat_g": 14.3
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-074",
+  "kind": "ambiguous",
+  "text": "No almoço comi carne moída, suco de laranja e ovos.",
+  "followups": [
+   "Foram 2 colheres de servir de carne moída, 2 copos de suco de laranja e 2 ovos cozidos."
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Carne moída Cozido(a)",
+    "amount": 120,
+    "kcal": 256.8,
+    "protein_g": 31.9,
+    "carbs_g": 0,
+    "fat_g": 13.3
+   },
+   {
+    "meal": "lunch",
+    "food": "Suco de laranja",
+    "amount": 480,
+    "kcal": 216,
+    "protein_g": 3.4,
+    "carbs_g": 49.9,
+    "fat_g": 1
+   },
+   {
+    "meal": "lunch",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 90,
+    "kcal": 139.5,
+    "protein_g": 11.3,
+    "carbs_g": 1,
+    "fat_g": 9.5
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-075",
+  "kind": "ambiguous",
+  "text": "No lanche da tarde comi mel, melancia e aveia.",
+  "followups": [
+   "Foram 1 colher de sopa de mel, 2 fatias de melancia e 3 colheres de sopa de aveia em flocos."
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Mel",
+    "amount": 15,
+    "kcal": 41.7,
+    "protein_g": 0,
+    "carbs_g": 10.8,
+    "fat_g": 0
+   },
+   {
+    "meal": "snack",
+    "food": "Melancia",
+    "amount": 400,
+    "kcal": 120,
+    "protein_g": 2.4,
+    "carbs_g": 30.2,
+    "fat_g": 0.6
+   },
+   {
+    "meal": "snack",
+    "food": "Aveia em flocos",
+    "amount": 45,
+    "kcal": 172.8,
+    "protein_g": 7.2,
+    "carbs_g": 30.2,
+    "fat_g": 2.8
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-076",
+  "kind": "ambiguous",
+  "text": "No jantar comi tomate e feijão.",
+  "followups": [
+   "Foram 2 tomates e 3 colheres de servir de feijão preto cozido."
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Tomate",
+    "amount": 200,
+    "kcal": 36,
+    "protein_g": 1.8,
+    "carbs_g": 7.8,
+    "fat_g": 0.4
+   },
+   {
+    "meal": "dinner",
+    "food": "Feijão (preto, mulatinho, roxo, rosinha, etc.)",
+    "amount": 105,
+    "kcal": 102.3,
+    "protein_g": 6.1,
+    "carbs_g": 15.8,
+    "fat_g": 1.9
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-077",
+  "kind": "ambiguous",
+  "text": "No café da manhã comi granola, ovo e pão de forma.",
+  "followups": [
+   "Foram 3 colheres de sopa de granola, 1 ovo frito e 2 fatias de pão de forma."
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 50,
+    "kcal": 111.3,
+    "protein_g": 6.8,
+    "carbs_g": 0.6,
+    "fat_g": 8.8
+   },
+   {
+    "meal": "breakfast",
+    "food": "Pão de forma industrializado de qualquer marca",
+    "amount": 50,
+    "kcal": 133,
+    "protein_g": 3.8,
+    "carbs_g": 25.3,
+    "fat_g": 1.6
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-078",
+  "kind": "ambiguous",
+  "text": "No almoço comi brócolis e azeite.",
+  "followups": [
+   "Foram 2 colheres de servir de brócolis cozido e 2 colheres de sopa de azeite."
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Brócolis Cozido(a)",
+    "amount": 40,
+    "kcal": 14,
+    "protein_g": 1,
+    "carbs_g": 2.9,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "lunch",
+    "food": "Azeite de oliva",
+    "amount": 16,
+    "kcal": 142,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 16.1
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-079",
+  "kind": "ambiguous",
+  "text": "No lanche da tarde comi atum e iogurte natural.",
+  "followups": [
+   "Foram 80 g de atum em conserva e 1 copo americano de iogurte natural."
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Atum em conserva",
+    "amount": 80,
+    "kcal": 158.4,
+    "protein_g": 23.3,
+    "carbs_g": 0,
+    "fat_g": 6.6
+   },
+   {
+    "meal": "snack",
+    "food": "Iogurte natural",
+    "amount": 150,
+    "kcal": 91.5,
+    "protein_g": 5.2,
+    "carbs_g": 7,
+    "fat_g": 4.9
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-080",
+  "kind": "ambiguous",
+  "text": "No jantar comi azeite, salsicha e tomate.",
+  "followups": [
+   "Foram 1 colher de sopa de azeite, 3 salsichas e 1 tomate."
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Azeite de oliva",
+    "amount": 8,
+    "kcal": 71,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 8
+   },
+   {
+    "meal": "dinner",
+    "food": "Salsicha em conserva",
+    "amount": 93,
+    "kcal": 250.2,
+    "protein_g": 7.7,
+    "carbs_g": 0.2,
+    "fat_g": 24
+   },
+   {
+    "meal": "dinner",
+    "food": "Tomate",
+    "amount": 100,
+    "kcal": 18,
+    "protein_g": 0.9,
+    "carbs_g": 3.9,
+    "fat_g": 0.2
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-081",
+  "kind": "ambiguous",
+  "text": "No café da manhã comi ovos, queijo minas e banana.",
+  "followups": [
+   "Foram 2 ovos cozidos, 50 g de queijo minas frescal e 2 bananas."
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 90,
+    "kcal": 139.5,
+    "protein_g": 11.3,
+    "carbs_g": 1,
+    "fat_g": 9.5
+   },
+   {
+    "meal": "breakfast",
+    "food": "Queijo, minas, frescal",
+    "amount": 50,
+    "kcal": 132.1,
+    "protein_g": 8.7,
+    "carbs_g": 1.6,
+    "fat_g": 10.1
+   },
+   {
+    "meal": "breakfast",
+    "food": "Banana (ouro, prata, d´água, da terra, etc.) Cru(a)",
+    "amount": 150,
+    "kcal": 133.5,
+    "protein_g": 1.6,
+    "carbs_g": 34.3,
+    "fat_g": 0.5
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-082",
+  "kind": "ambiguous",
+  "text": "No almoço comi macarrão, azeite e suco de laranja.",
+  "followups": [
+   "Foram 1 prato raso de macarrão cozido, 2 colheres de sopa de azeite e 2 copos de suco de laranja."
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   },
+   {
+    "meal": "lunch",
+    "food": "Azeite de oliva",
+    "amount": 16,
+    "kcal": 142,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 16.1
+   },
+   {
+    "meal": "lunch",
+    "food": "Suco de laranja",
+    "amount": 480,
+    "kcal": 216,
+    "protein_g": 3.4,
+    "carbs_g": 49.9,
+    "fat_g": 1
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-083",
+  "kind": "ambiguous",
+  "text": "No lanche da tarde comi atum e granola.",
+  "followups": [
+   "Foram 120 g de atum em conserva e 3 colheres de sopa de granola."
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Atum em conserva",
+    "amount": 120,
+    "kcal": 237.6,
+    "protein_g": 35,
+    "carbs_g": 0,
+    "fat_g": 9.9
+   },
+   {
+    "meal": "snack",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-084",
+  "kind": "ambiguous",
+  "text": "No jantar comi brócolis e tomate.",
+  "followups": [
+   "Foram 3 colheres de servir de brócolis cozido e 2 tomates."
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Brócolis Cozido(a)",
+    "amount": 60,
+    "kcal": 21,
+    "protein_g": 1.4,
+    "carbs_g": 4.3,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "dinner",
+    "food": "Tomate",
+    "amount": 200,
+    "kcal": 36,
+    "protein_g": 1.8,
+    "carbs_g": 7.8,
+    "fat_g": 0.4
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-085",
+  "kind": "ambiguous",
+  "text": "No café da manhã comi queijo minas e ovos.",
+  "followups": [
+   "Foram 30 g de queijo minas frescal e 2 ovos cozidos."
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Queijo, minas, frescal",
+    "amount": 30,
+    "kcal": 79.3,
+    "protein_g": 5.2,
+    "carbs_g": 1,
+    "fat_g": 6.1
+   },
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 90,
+    "kcal": 139.5,
+    "protein_g": 11.3,
+    "carbs_g": 1,
+    "fat_g": 9.5
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-086",
+  "kind": "ambiguous",
+  "text": "No almoço comi ovos, lentilha e feijão.",
+  "followups": [
+   "Foram 2 ovos cozidos, 2 conchas de lentilha e 2 colheres de servir de feijão preto cozido."
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 90,
+    "kcal": 139.5,
+    "protein_g": 11.3,
+    "carbs_g": 1,
+    "fat_g": 9.5
+   },
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 320,
+    "kcal": 436.1,
+    "protein_g": 28.9,
+    "carbs_g": 64.4,
+    "fat_g": 8.6
+   },
+   {
+    "meal": "lunch",
+    "food": "Feijão (preto, mulatinho, roxo, rosinha, etc.)",
+    "amount": 70,
+    "kcal": 68.2,
+    "protein_g": 4.1,
+    "carbs_g": 10.5,
+    "fat_g": 1.3
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-087",
+  "kind": "ambiguous",
+  "text": "No lanche da tarde comi granola e pão de queijo.",
+  "followups": [
+   "Foram 3 colheres de sopa de granola e 3 pães de queijo."
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "snack",
+    "food": "Pão de queijo",
+    "amount": 60,
+    "kcal": 217.8,
+    "protein_g": 3.1,
+    "carbs_g": 20.5,
+    "fat_g": 14.8
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-088",
+  "kind": "ambiguous",
+  "text": "No jantar comi ovo, grão de bico e azeite.",
+  "followups": [
+   "Foram 2 ovos fritos, 2 colheres de servir de grão de bico e 1 colher de sopa de azeite."
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 100,
+    "kcal": 222.6,
+    "protein_g": 13.7,
+    "carbs_g": 1.2,
+    "fat_g": 17.7
+   },
+   {
+    "meal": "dinner",
+    "food": "Grão de bico",
+    "amount": 90,
+    "kcal": 169.6,
+    "protein_g": 8,
+    "carbs_g": 24.7,
+    "fat_g": 4.8
+   },
+   {
+    "meal": "dinner",
+    "food": "Azeite de oliva",
+    "amount": 8,
+    "kcal": 71,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 8
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-089",
+  "kind": "ambiguous",
+  "text": "No café da manhã comi pão, iogurte natural e abacate.",
+  "followups": [
+   "Foram 3 pães franceses, 2 copos americanos de iogurte natural e 2 fatias de abacate."
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Pão francês",
+    "amount": 150,
+    "kcal": 408,
+    "protein_g": 16.1,
+    "carbs_g": 77.8,
+    "fat_g": 3.6
+   },
+   {
+    "meal": "breakfast",
+    "food": "Iogurte natural",
+    "amount": 300,
+    "kcal": 183,
+    "protein_g": 10.4,
+    "carbs_g": 14,
+    "fat_g": 9.8
+   },
+   {
+    "meal": "breakfast",
+    "food": "Abacate",
+    "amount": 180,
+    "kcal": 216,
+    "protein_g": 4,
+    "carbs_g": 14.1,
+    "fat_g": 18.1
+   }
+  ]
+ },
+ {
+  "id": "ambiguous-090",
+  "kind": "ambiguous",
+  "text": "No almoço comi grão de bico, carne moída e macarrão.",
+  "followups": [
+   "Foram 2 colheres de servir de grão de bico, 2 colheres de servir de carne moída e 1 prato raso de macarrão cozido."
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Grão de bico",
+    "amount": 90,
+    "kcal": 169.6,
+    "protein_g": 8,
+    "carbs_g": 24.7,
+    "fat_g": 4.8
+   },
+   {
+    "meal": "lunch",
+    "food": "Carne moída Cozido(a)",
+    "amount": 120,
+    "kcal": 256.8,
+    "protein_g": 31.9,
+    "carbs_g": 0,
+    "fat_g": 13.3
+   },
+   {
+    "meal": "lunch",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   }
+  ]
+ },
+ {
+  "id": "day-091",
+  "kind": "day",
+  "text": "Hoje de manhã comi 1 copo americano de iogurte natural. No almoço foram 1 tomate, 3 colheres de servir de carne moída e 3 colheres de servir de brócolis cozido.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Iogurte natural",
+    "amount": 150,
+    "kcal": 91.5,
+    "protein_g": 5.2,
+    "carbs_g": 7,
+    "fat_g": 4.9
+   },
+   {
+    "meal": "lunch",
+    "food": "Tomate",
+    "amount": 100,
+    "kcal": 18,
+    "protein_g": 0.9,
+    "carbs_g": 3.9,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "lunch",
+    "food": "Carne moída Cozido(a)",
+    "amount": 180,
+    "kcal": 385.2,
+    "protein_g": 47.9,
+    "carbs_g": 0,
+    "fat_g": 20
+   },
+   {
+    "meal": "lunch",
+    "food": "Brócolis Cozido(a)",
+    "amount": 60,
+    "kcal": 21,
+    "protein_g": 1.4,
+    "carbs_g": 4.3,
+    "fat_g": 0.2
+   }
+  ]
+ },
+ {
+  "id": "day-092",
+  "kind": "day",
+  "text": "Hoje de manhã comi 3 colheres de sopa de granola e 1 colher de sopa de mel. No jantar foram 2 tomates e 2 colheres de servir de brócolis cozido.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "breakfast",
+    "food": "Mel",
+    "amount": 15,
+    "kcal": 41.7,
+    "protein_g": 0,
+    "carbs_g": 10.8,
+    "fat_g": 0
+   },
+   {
+    "meal": "dinner",
+    "food": "Tomate",
+    "amount": 200,
+    "kcal": 36,
+    "protein_g": 1.8,
+    "carbs_g": 7.8,
+    "fat_g": 0.4
+   },
+   {
+    "meal": "dinner",
+    "food": "Brócolis Cozido(a)",
+    "amount": 40,
+    "kcal": 14,
+    "protein_g": 1,
+    "carbs_g": 2.9,
+    "fat_g": 0.2
+   }
+  ]
+ },
+ {
+  "id": "day-093",
+  "kind": "day",
+  "text": "Hoje de manhã comi 2 bananas e 1 fatia de mamão. No almoço foram 2 batatas cozidas e 1 concha de lentilha.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Banana (ouro, prata, d´água, da terra, etc.) Cru(a)",
+    "amount": 150,
+    "kcal": 133.5,
+    "protein_g": 1.6,
+    "carbs_g": 34.3,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "breakfast",
+    "food": "Mamão",
+    "amount": 170,
+    "kcal": 73.1,
+    "protein_g": 0.8,
+    "carbs_g": 18.4,
+    "fat_g": 0.4
+   },
+   {
+    "meal": "lunch",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 280,
+    "kcal": 240.8,
+    "protein_g": 4.8,
+    "carbs_g": 56,
+    "fat_g": 0.3
+   },
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 160,
+    "kcal": 218,
+    "protein_g": 14.4,
+    "carbs_g": 32.2,
+    "fat_g": 4.3
+   }
+  ]
+ },
+ {
+  "id": "day-094",
+  "kind": "day",
+  "text": "Hoje de manhã comi 2 fatias de pão de forma e 2 colheres de sopa de mel. No jantar foram 1 ovo frito e 1 batata cozida.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Pão de forma industrializado de qualquer marca",
+    "amount": 50,
+    "kcal": 133,
+    "protein_g": 3.8,
+    "carbs_g": 25.3,
+    "fat_g": 1.6
+   },
+   {
+    "meal": "breakfast",
+    "food": "Mel",
+    "amount": 30,
+    "kcal": 83.3,
+    "protein_g": 0.1,
+    "carbs_g": 21.7,
+    "fat_g": 0
+   },
+   {
+    "meal": "dinner",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 50,
+    "kcal": 111.3,
+    "protein_g": 6.8,
+    "carbs_g": 0.6,
+    "fat_g": 8.8
+   },
+   {
+    "meal": "dinner",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 140,
+    "kcal": 120.4,
+    "protein_g": 2.4,
+    "carbs_g": 28,
+    "fat_g": 0.1
+   }
+  ]
+ },
+ {
+  "id": "day-095",
+  "kind": "day",
+  "text": "Hoje de manhã comi 2 copos de leite integral e 2 ovos cozidos. No almoço foram 2 tomates e 1 colher de sopa de azeite.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Leite de vaca integral",
+    "amount": 480,
+    "kcal": 288.1,
+    "protein_g": 15.5,
+    "carbs_g": 21.7,
+    "fat_g": 15.6
+   },
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 90,
+    "kcal": 139.5,
+    "protein_g": 11.3,
+    "carbs_g": 1,
+    "fat_g": 9.5
+   },
+   {
+    "meal": "lunch",
+    "food": "Tomate",
+    "amount": 200,
+    "kcal": 36,
+    "protein_g": 1.8,
+    "carbs_g": 7.8,
+    "fat_g": 0.4
+   },
+   {
+    "meal": "lunch",
+    "food": "Azeite de oliva",
+    "amount": 8,
+    "kcal": 71,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 8
+   }
+  ]
+ },
+ {
+  "id": "day-096",
+  "kind": "day",
+  "text": "Hoje de manhã comi 1 ovo frito e 2 colheres de sopa de mel. No jantar foram 3 colheres de servir de arroz, 1 prato raso de macarrão cozido e 2 batatas cozidas.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 50,
+    "kcal": 111.3,
+    "protein_g": 6.8,
+    "carbs_g": 0.6,
+    "fat_g": 8.8
+   },
+   {
+    "meal": "breakfast",
+    "food": "Mel",
+    "amount": 30,
+    "kcal": 83.3,
+    "protein_g": 0.1,
+    "carbs_g": 21.7,
+    "fat_g": 0
+   },
+   {
+    "meal": "dinner",
+    "food": "Arroz (polido, parboilizado, agulha, agulhinha, etc.)",
+    "amount": 135,
+    "kcal": 183.1,
+    "protein_g": 3.4,
+    "carbs_g": 37.5,
+    "fat_g": 1.6
+   },
+   {
+    "meal": "dinner",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   },
+   {
+    "meal": "dinner",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 280,
+    "kcal": 240.8,
+    "protein_g": 4.8,
+    "carbs_g": 56,
+    "fat_g": 0.3
+   }
+  ]
+ },
+ {
+  "id": "day-097",
+  "kind": "day",
+  "text": "Hoje de manhã comi 30 g de queijo minas frescal. No almoço foram 1 colher de sopa de azeite, 2 salsichas e 2 ovos cozidos.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Queijo, minas, frescal",
+    "amount": 30,
+    "kcal": 79.3,
+    "protein_g": 5.2,
+    "carbs_g": 1,
+    "fat_g": 6.1
+   },
+   {
+    "meal": "lunch",
+    "food": "Azeite de oliva",
+    "amount": 8,
+    "kcal": 71,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 8
+   },
+   {
+    "meal": "lunch",
+    "food": "Salsicha em conserva",
+    "amount": 62,
+    "kcal": 166.8,
+    "protein_g": 5.1,
+    "carbs_g": 0.2,
+    "fat_g": 16
+   },
+   {
+    "meal": "lunch",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 90,
+    "kcal": 139.5,
+    "protein_g": 11.3,
+    "carbs_g": 1,
+    "fat_g": 9.5
+   }
+  ]
+ },
+ {
+  "id": "day-098",
+  "kind": "day",
+  "text": "Hoje de manhã comi 1 copo de leite integral e 1 copo de suco de laranja. No jantar foram 2 salsichas, 1 batata cozida e 2 ovos fritos.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Leite de vaca integral",
+    "amount": 240,
+    "kcal": 144.1,
+    "protein_g": 7.7,
+    "carbs_g": 10.9,
+    "fat_g": 7.8
+   },
+   {
+    "meal": "breakfast",
+    "food": "Suco de laranja",
+    "amount": 240,
+    "kcal": 108,
+    "protein_g": 1.7,
+    "carbs_g": 25,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "dinner",
+    "food": "Salsicha em conserva",
+    "amount": 62,
+    "kcal": 166.8,
+    "protein_g": 5.1,
+    "carbs_g": 0.2,
+    "fat_g": 16
+   },
+   {
+    "meal": "dinner",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 140,
+    "kcal": 120.4,
+    "protein_g": 2.4,
+    "carbs_g": 28,
+    "fat_g": 0.1
+   },
+   {
+    "meal": "dinner",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 100,
+    "kcal": 222.6,
+    "protein_g": 13.7,
+    "carbs_g": 1.2,
+    "fat_g": 17.7
+   }
+  ]
+ },
+ {
+  "id": "day-099",
+  "kind": "day",
+  "text": "Hoje de manhã comi 2 bananas. No almoço foram 2 conchas de lentilha e 3 colheres de servir de grão de bico.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Banana (ouro, prata, d´água, da terra, etc.) Cru(a)",
+    "amount": 150,
+    "kcal": 133.5,
+    "protein_g": 1.6,
+    "carbs_g": 34.3,
+    "fat_g": 0.5
+   },
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 320,
+    "kcal": 436.1,
+    "protein_g": 28.9,
+    "carbs_g": 64.4,
+    "fat_g": 8.6
+   },
+   {
+    "meal": "lunch",
+    "food": "Grão de bico",
+    "amount": 135,
+    "kcal": 254.4,
+    "protein_g": 12,
+    "carbs_g": 37,
+    "fat_g": 7.2
+   }
+  ]
+ },
+ {
+  "id": "day-100",
+  "kind": "day",
+  "text": "Hoje de manhã comi 1 ovo frito e 1 colher de sopa de mel. No jantar foram 1 prato raso de macarrão cozido, 100 g de peito de frango cozido e 2 colheres de sopa de azeite.",
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 50,
+    "kcal": 111.3,
+    "protein_g": 6.8,
+    "carbs_g": 0.6,
+    "fat_g": 8.8
+   },
+   {
+    "meal": "breakfast",
+    "food": "Mel",
+    "amount": 15,
+    "kcal": 41.7,
+    "protein_g": 0,
+    "carbs_g": 10.8,
+    "fat_g": 0
+   },
+   {
+    "meal": "dinner",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   },
+   {
+    "meal": "dinner",
+    "food": "Peito de Frango Magro (cozido)",
+    "amount": 100,
+    "kcal": 157,
+    "protein_g": 32.1,
+    "carbs_g": 0,
+    "fat_g": 3.2
+   },
+   {
+    "meal": "dinner",
+    "food": "Azeite de oliva",
+    "amount": 16,
+    "kcal": 142,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 16.1
+   }
+  ]
+ },
+ {
+  "id": "correction-101",
+  "kind": "correction",
+  "text": "Na verdade foram 31 g de queijo minas frescal, não 30.",
+  "context": "No café da manhã comi 2 colheres de sopa de mel, 30 g de queijo minas frescal e 3 fatias de presunto.",
+  "setup": [
+   {
+    "meal": "breakfast",
+    "food": "Mel",
+    "amount": 30,
+    "kcal": 83.3,
+    "protein_g": 0.1,
+    "carbs_g": 21.7,
+    "fat_g": 0
+   },
+   {
+    "meal": "breakfast",
+    "food": "Queijo, minas, frescal",
+    "amount": 30,
+    "kcal": 79.3,
+    "protein_g": 5.2,
+    "carbs_g": 1,
+    "fat_g": 6.1
+   },
+   {
+    "meal": "breakfast",
+    "food": "Presunto",
+    "amount": 45,
+    "kcal": 101.7,
+    "protein_g": 9.2,
+    "carbs_g": 0.2,
+    "fat_g": 6.8
+   }
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Mel",
+    "amount": 30,
+    "kcal": 83.3,
+    "protein_g": 0.1,
+    "carbs_g": 21.7,
+    "fat_g": 0
+   },
+   {
+    "meal": "breakfast",
+    "food": "Queijo, minas, frescal",
+    "amount": 31,
+    "kcal": 81.9,
+    "protein_g": 5.4,
+    "carbs_g": 1,
+    "fat_g": 6.3
+   },
+   {
+    "meal": "breakfast",
+    "food": "Presunto",
+    "amount": 45,
+    "kcal": 101.7,
+    "protein_g": 9.2,
+    "carbs_g": 0.2,
+    "fat_g": 6.8
+   }
+  ]
+ },
+ {
+  "id": "correction-102",
+  "kind": "correction",
+  "text": "Na verdade foram 3 conchas de lentilha, não 2.",
+  "context": "No almoço comi 2 conchas de lentilha e 2 colheres de servir de grão de bico.",
+  "setup": [
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 320,
+    "kcal": 436.1,
+    "protein_g": 28.9,
+    "carbs_g": 64.4,
+    "fat_g": 8.6
+   },
+   {
+    "meal": "lunch",
+    "food": "Grão de bico",
+    "amount": 90,
+    "kcal": 169.6,
+    "protein_g": 8,
+    "carbs_g": 24.7,
+    "fat_g": 4.8
+   }
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 480,
+    "kcal": 654.1,
+    "protein_g": 43.3,
+    "carbs_g": 96.6,
+    "fat_g": 12.8
+   },
+   {
+    "meal": "lunch",
+    "food": "Grão de bico",
+    "amount": 90,
+    "kcal": 169.6,
+    "protein_g": 8,
+    "carbs_g": 24.7,
+    "fat_g": 4.8
+   }
+  ]
+ },
+ {
+  "id": "correction-103",
+  "kind": "correction",
+  "text": "Na verdade foram 2 colheres de sopa de granola, não 3.",
+  "context": "No lanche da tarde comi 3 colheres de sopa de granola e 2 fatias de presunto.",
+  "setup": [
+   {
+    "meal": "snack",
+    "food": "Granola",
+    "amount": 30,
+    "kcal": 116.4,
+    "protein_g": 2.9,
+    "carbs_g": 22.1,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "snack",
+    "food": "Presunto",
+    "amount": 30,
+    "kcal": 67.8,
+    "protein_g": 6.2,
+    "carbs_g": 0.1,
+    "fat_g": 4.6
+   }
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Granola",
+    "amount": 20,
+    "kcal": 77.6,
+    "protein_g": 1.9,
+    "carbs_g": 14.8,
+    "fat_g": 1.3
+   },
+   {
+    "meal": "snack",
+    "food": "Presunto",
+    "amount": 30,
+    "kcal": 67.8,
+    "protein_g": 6.2,
+    "carbs_g": 0.1,
+    "fat_g": 4.6
+   }
+  ]
+ },
+ {
+  "id": "correction-104",
+  "kind": "correction",
+  "text": "Na verdade foram 2 batatas cozidas, não 1.",
+  "context": "No jantar comi 1 batata cozida e 2 colheres de servir de carne moída.",
+  "setup": [
+   {
+    "meal": "dinner",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 140,
+    "kcal": 120.4,
+    "protein_g": 2.4,
+    "carbs_g": 28,
+    "fat_g": 0.1
+   },
+   {
+    "meal": "dinner",
+    "food": "Carne moída Cozido(a)",
+    "amount": 120,
+    "kcal": 256.8,
+    "protein_g": 31.9,
+    "carbs_g": 0,
+    "fat_g": 13.3
+   }
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Batata-inglesa Cozido(a)",
+    "amount": 280,
+    "kcal": 240.8,
+    "protein_g": 4.8,
+    "carbs_g": 56,
+    "fat_g": 0.3
+   },
+   {
+    "meal": "dinner",
+    "food": "Carne moída Cozido(a)",
+    "amount": 120,
+    "kcal": 256.8,
+    "protein_g": 31.9,
+    "carbs_g": 0,
+    "fat_g": 13.3
+   }
+  ]
+ },
+ {
+  "id": "correction-105",
+  "kind": "correction",
+  "text": "Na verdade foram 3 colheres de sopa de aveia em flocos, não 2.",
+  "context": "No café da manhã comi 2 colheres de sopa de aveia em flocos, 2 ovos cozidos e 1 fatia de abacate.",
+  "setup": [
+   {
+    "meal": "breakfast",
+    "food": "Aveia em flocos",
+    "amount": 30,
+    "kcal": 115.2,
+    "protein_g": 4.8,
+    "carbs_g": 20.1,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 90,
+    "kcal": 139.5,
+    "protein_g": 11.3,
+    "carbs_g": 1,
+    "fat_g": 9.5
+   },
+   {
+    "meal": "breakfast",
+    "food": "Abacate",
+    "amount": 90,
+    "kcal": 108,
+    "protein_g": 2,
+    "carbs_g": 7,
+    "fat_g": 9.1
+   }
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Aveia em flocos",
+    "amount": 45,
+    "kcal": 172.8,
+    "protein_g": 7.2,
+    "carbs_g": 30.2,
+    "fat_g": 2.8
+   },
+   {
+    "meal": "breakfast",
+    "food": "Ovo de galinha Cozido(a)",
+    "amount": 90,
+    "kcal": 139.5,
+    "protein_g": 11.3,
+    "carbs_g": 1,
+    "fat_g": 9.5
+   },
+   {
+    "meal": "breakfast",
+    "food": "Abacate",
+    "amount": 90,
+    "kcal": 108,
+    "protein_g": 2,
+    "carbs_g": 7,
+    "fat_g": 9.1
+   }
+  ]
+ },
+ {
+  "id": "correction-106",
+  "kind": "correction",
+  "text": "Na verdade foram 4 salsichas, não 3.",
+  "context": "No almoço comi 3 salsichas, 1 concha de lentilha e 2 colheres de sopa de azeite.",
+  "setup": [
+   {
+    "meal": "lunch",
+    "food": "Salsicha em conserva",
+    "amount": 93,
+    "kcal": 250.2,
+    "protein_g": 7.7,
+    "carbs_g": 0.2,
+    "fat_g": 24
+   },
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 160,
+    "kcal": 218,
+    "protein_g": 14.4,
+    "carbs_g": 32.2,
+    "fat_g": 4.3
+   },
+   {
+    "meal": "lunch",
+    "food": "Azeite de oliva",
+    "amount": 16,
+    "kcal": 142,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 16.1
+   }
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Salsicha em conserva",
+    "amount": 124,
+    "kcal": 333.7,
+    "protein_g": 10.3,
+    "carbs_g": 0.3,
+    "fat_g": 32
+   },
+   {
+    "meal": "lunch",
+    "food": "Lentilha",
+    "amount": 160,
+    "kcal": 218,
+    "protein_g": 14.4,
+    "carbs_g": 32.2,
+    "fat_g": 4.3
+   },
+   {
+    "meal": "lunch",
+    "food": "Azeite de oliva",
+    "amount": 16,
+    "kcal": 142,
+    "protein_g": 0,
+    "carbs_g": 0,
+    "fat_g": 16.1
+   }
+  ]
+ },
+ {
+  "id": "correction-107",
+  "kind": "correction",
+  "text": "Na verdade foram 1 fatia de melancia, não 2.",
+  "context": "No lanche da tarde comi 3 fatias de presunto, 2 fatias de melancia e 1 copo de leite integral.",
+  "setup": [
+   {
+    "meal": "snack",
+    "food": "Presunto",
+    "amount": 45,
+    "kcal": 101.7,
+    "protein_g": 9.2,
+    "carbs_g": 0.2,
+    "fat_g": 6.8
+   },
+   {
+    "meal": "snack",
+    "food": "Melancia",
+    "amount": 400,
+    "kcal": 120,
+    "protein_g": 2.4,
+    "carbs_g": 30.2,
+    "fat_g": 0.6
+   },
+   {
+    "meal": "snack",
+    "food": "Leite de vaca integral",
+    "amount": 240,
+    "kcal": 144.1,
+    "protein_g": 7.7,
+    "carbs_g": 10.9,
+    "fat_g": 7.8
+   }
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Presunto",
+    "amount": 45,
+    "kcal": 101.7,
+    "protein_g": 9.2,
+    "carbs_g": 0.2,
+    "fat_g": 6.8
+   },
+   {
+    "meal": "snack",
+    "food": "Melancia",
+    "amount": 200,
+    "kcal": 60,
+    "protein_g": 1.2,
+    "carbs_g": 15.1,
+    "fat_g": 0.3
+   },
+   {
+    "meal": "snack",
+    "food": "Leite de vaca integral",
+    "amount": 240,
+    "kcal": 144.1,
+    "protein_g": 7.7,
+    "carbs_g": 10.9,
+    "fat_g": 7.8
+   }
+  ]
+ },
+ {
+  "id": "correction-108",
+  "kind": "correction",
+  "text": "Na verdade foram 2 tomates, não 1.",
+  "context": "No jantar comi 1 concha de lentilha, 1 tomate e 4 colheres de servir de arroz.",
+  "setup": [
+   {
+    "meal": "dinner",
+    "food": "Lentilha",
+    "amount": 160,
+    "kcal": 218,
+    "protein_g": 14.4,
+    "carbs_g": 32.2,
+    "fat_g": 4.3
+   },
+   {
+    "meal": "dinner",
+    "food": "Tomate",
+    "amount": 100,
+    "kcal": 18,
+    "protein_g": 0.9,
+    "carbs_g": 3.9,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "dinner",
+    "food": "Arroz (polido, parboilizado, agulha, agulhinha, etc.)",
+    "amount": 180,
+    "kcal": 244.1,
+    "protein_g": 4.5,
+    "carbs_g": 50,
+    "fat_g": 2.2
+   }
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Lentilha",
+    "amount": 160,
+    "kcal": 218,
+    "protein_g": 14.4,
+    "carbs_g": 32.2,
+    "fat_g": 4.3
+   },
+   {
+    "meal": "dinner",
+    "food": "Tomate",
+    "amount": 200,
+    "kcal": 36,
+    "protein_g": 1.8,
+    "carbs_g": 7.8,
+    "fat_g": 0.4
+   },
+   {
+    "meal": "dinner",
+    "food": "Arroz (polido, parboilizado, agulha, agulhinha, etc.)",
+    "amount": 180,
+    "kcal": 244.1,
+    "protein_g": 4.5,
+    "carbs_g": 50,
+    "fat_g": 2.2
+   }
+  ]
+ },
+ {
+  "id": "correction-109",
+  "kind": "correction",
+  "text": "Na verdade foram 3 fatias de abacate, não 2.",
+  "context": "No café da manhã comi 2 colheres de sopa de aveia em flocos, 2 fatias de abacate e 2 xícaras de café com leite.",
+  "setup": [
+   {
+    "meal": "breakfast",
+    "food": "Aveia em flocos",
+    "amount": 30,
+    "kcal": 115.2,
+    "protein_g": 4.8,
+    "carbs_g": 20.1,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "breakfast",
+    "food": "Abacate",
+    "amount": 180,
+    "kcal": 216,
+    "protein_g": 4,
+    "carbs_g": 14.1,
+    "fat_g": 18.1
+   },
+   {
+    "meal": "breakfast",
+    "food": "Café com leite",
+    "amount": 400,
+    "kcal": 125.8,
+    "protein_g": 6.9,
+    "carbs_g": 10.3,
+    "fat_g": 6.7
+   }
+  ],
+  "expected": [
+   {
+    "meal": "breakfast",
+    "food": "Aveia em flocos",
+    "amount": 30,
+    "kcal": 115.2,
+    "protein_g": 4.8,
+    "carbs_g": 20.1,
+    "fat_g": 1.9
+   },
+   {
+    "meal": "breakfast",
+    "food": "Abacate",
+    "amount": 270,
+    "kcal": 324,
+    "protein_g": 6,
+    "carbs_g": 21.1,
+    "fat_g": 27.2
+   },
+   {
+    "meal": "breakfast",
+    "food": "Café com leite",
+    "amount": 400,
+    "kcal": 125.8,
+    "protein_g": 6.9,
+    "carbs_g": 10.3,
+    "fat_g": 6.7
+   }
+  ]
+ },
+ {
+  "id": "correction-110",
+  "kind": "correction",
+  "text": "Na verdade foram 2 pratos rasos de macarrão cozido, não 1.",
+  "context": "No almoço comi 2 colheres de servir de brócolis cozido e 1 prato raso de macarrão cozido.",
+  "setup": [
+   {
+    "meal": "lunch",
+    "food": "Brócolis Cozido(a)",
+    "amount": 40,
+    "kcal": 14,
+    "protein_g": 1,
+    "carbs_g": 2.9,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "lunch",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 320,
+    "kcal": 505.6,
+    "protein_g": 18.6,
+    "carbs_g": 98.8,
+    "fat_g": 3
+   }
+  ],
+  "expected": [
+   {
+    "meal": "lunch",
+    "food": "Brócolis Cozido(a)",
+    "amount": 40,
+    "kcal": 14,
+    "protein_g": 1,
+    "carbs_g": 2.9,
+    "fat_g": 0.2
+   },
+   {
+    "meal": "lunch",
+    "food": "Macarrão  Cozido(a)",
+    "amount": 640,
+    "kcal": 1011.2,
+    "protein_g": 37.1,
+    "carbs_g": 197.5,
+    "fat_g": 6
+   }
+  ]
+ },
+ {
+  "id": "correction-111",
+  "kind": "correction",
+  "text": "Na verdade foram 3 copos de leite integral, não 2.",
+  "context": "No lanche da tarde comi 2 copos de leite integral, 1 fatia de melancia e 1 fatia de abacate.",
+  "setup": [
+   {
+    "meal": "snack",
+    "food": "Leite de vaca integral",
+    "amount": 480,
+    "kcal": 288.1,
+    "protein_g": 15.5,
+    "carbs_g": 21.7,
+    "fat_g": 15.6
+   },
+   {
+    "meal": "snack",
+    "food": "Melancia",
+    "amount": 200,
+    "kcal": 60,
+    "protein_g": 1.2,
+    "carbs_g": 15.1,
+    "fat_g": 0.3
+   },
+   {
+    "meal": "snack",
+    "food": "Abacate",
+    "amount": 90,
+    "kcal": 108,
+    "protein_g": 2,
+    "carbs_g": 7,
+    "fat_g": 9.1
+   }
+  ],
+  "expected": [
+   {
+    "meal": "snack",
+    "food": "Leite de vaca integral",
+    "amount": 720,
+    "kcal": 432.2,
+    "protein_g": 23.2,
+    "carbs_g": 32.6,
+    "fat_g": 23.4
+   },
+   {
+    "meal": "snack",
+    "food": "Melancia",
+    "amount": 200,
+    "kcal": 60,
+    "protein_g": 1.2,
+    "carbs_g": 15.1,
+    "fat_g": 0.3
+   },
+   {
+    "meal": "snack",
+    "food": "Abacate",
+    "amount": 90,
+    "kcal": 108,
+    "protein_g": 2,
+    "carbs_g": 7,
+    "fat_g": 9.1
+   }
+  ]
+ },
+ {
+  "id": "correction-112",
+  "kind": "correction",
+  "text": "Na verdade foram 2 ovos fritos, não 1.",
+  "context": "No jantar comi 1 ovo frito, 100 g de peito de frango cozido e 3 colheres de servir de carne moída.",
+  "setup": [
+   {
+    "meal": "dinner",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 50,
+    "kcal": 111.3,
+    "protein_g": 6.8,
+    "carbs_g": 0.6,
+    "fat_g": 8.8
+   },
+   {
+    "meal": "dinner",
+    "food": "Peito de Frango Magro (cozido)",
+    "amount": 100,
+    "kcal": 157,
+    "protein_g": 32.1,
+    "carbs_g": 0,
+    "fat_g": 3.2
+   },
+   {
+    "meal": "dinner",
+    "food": "Carne moída Cozido(a)",
+    "amount": 180,
+    "kcal": 385.2,
+    "protein_g": 47.9,
+    "carbs_g": 0,
+    "fat_g": 20
+   }
+  ],
+  "expected": [
+   {
+    "meal": "dinner",
+    "food": "Ovo de galinha Frito(a)",
+    "amount": 100,
+    "kcal": 222.6,
+    "protein_g": 13.7,
+    "carbs_g": 1.2,
+    "fat_g": 17.7
+   },
+   {
+    "meal": "dinner",
+    "food": "Peito de Frango Magro (cozido)",
+    "amount": 100,
+    "kcal": 157,
+    "protein_g": 32.1,
+    "carbs_g": 0,
+    "fat_g": 3.2
+   },
+   {
+    "meal": "dinner",
+    "food": "Carne moída Cozido(a)",
+    "amount": 180,
+    "kcal": 385.2,
+    "protein_g": 47.9,
+    "carbs_g": 0,
+    "fat_g": 20
+   }
+  ]
+ }
+]

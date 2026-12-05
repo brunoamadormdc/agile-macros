@@ -9,7 +9,9 @@
     "import-taco": "node src/scripts/importTaco.js",
     "import-off": "node src/scripts/importOpenFoodFacts.js",
     "import-ibge-measures": "node src/scripts/importIbgeMeasures.js",
-    "backfill-food-search": "node src/scripts/backfillFoodSearch.js"
+    "backfill-food-search": "node src/scripts/backfillFoodSearch.js",
+    "eval-assistant": "node src/assistant/evals/run.js",
+    "build-eval-cases": "node src/assistant/evals/buildCases.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
