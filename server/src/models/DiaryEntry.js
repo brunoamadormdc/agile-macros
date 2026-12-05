@@ -15,6 +15,8 @@ const ItemSchema = new mongoose.Schema(
       enum: ["manual", "preset", "catalog", "ai"],
       required: true,
     },
+    // Itens do assistente cuja nutrição não veio do banco de alimentos.
+    estimated: { type: Boolean },
   },
   { _id: false },
 );

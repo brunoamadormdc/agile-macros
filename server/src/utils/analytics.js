@@ -4,7 +4,7 @@ const ANON_ID_PATTERN = /^[\w-]{8,64}$/;
 
 // Lê o identificador anônimo enviado pelo cliente (header X-Anon-Id).
 function getAnonId(req) {
-  const value = req.headers["x-anon-id"];
+  const value = req?.headers?.["x-anon-id"];
   return typeof value === "string" && ANON_ID_PATTERN.test(value)
     ? value
     : null;
