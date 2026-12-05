@@ -30,6 +30,8 @@
       <WeekSummaryCard :week-summary="weekStore.weekSummary" :is-current-week="isCurrentWeek"
         @edit-target="openSettings" />
 
+      <WeightCard :week-weight="weekStore.weekSummary.weight" :is-current-week="isCurrentWeek" />
+
       <section ref="settingsCard" class="card settings">
         <header class="settings-head">
           <div>
@@ -99,11 +101,13 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { useWeightStore } from '../stores/weight';
 import { useToast } from 'vue-toastification';
 import { RouterLink } from 'vue-router';
 import { useWeekStore } from '../stores/week';
 import WeekSummaryCard from '../components/WeekSummaryCard.vue';
+import WeightCard from '../components/WeightCard.vue';
 import { shiftISODate, toISODateLocal } from '../utils/date';
 import { getWeeklyTarget, setWeeklyTarget } from '../services/api';
 
@@ -180,6 +184,10 @@ async function openSettings() {
   await nextTick();
   settingsCard.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+
+// Média e variação da semana vêm do servidor: recarrega quando o peso muda.
+const weightStore = useWeightStore();
+watch(() => weightStore.version, () => loadWeek(viewDate.value));
 
 onMounted(() => {
   loadWeek(toISODateLocal());

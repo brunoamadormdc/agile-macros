@@ -47,6 +47,23 @@ export function searchFoods(query) {
     .then((res) => res.data.items);
 }
 
+// Peso corporal: histórico, registro por dia e meta de peso.
+export function getWeights(days = 90) {
+  return api.get("/api/weight", { params: { days } }).then((res) => res.data);
+}
+
+export function saveWeight(date, weightKg) {
+  return api.put(`/api/weight/${date}`, { weightKg }).then((res) => res.data);
+}
+
+export function deleteWeight(date) {
+  return api.delete(`/api/weight/${date}`).then((res) => res.data);
+}
+
+export function setWeightGoal(goalWeightKg) {
+  return api.put("/api/weight-goal", { goalWeightKg }).then((res) => res.data);
+}
+
 // Primeiros passos: progresso do checklist e ações do fluxo guiado.
 export function getOnboarding() {
   return api.get("/api/onboarding").then((res) => res.data);

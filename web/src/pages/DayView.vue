@@ -50,6 +50,8 @@
           :compensation="weekStore.weekSummary?.compensation || null" />
       </section>
 
+      <WeightQuickLog :date="props.date" />
+
       <!-- Main Content Tabs -->
       <section class="today-diary">
         <header class="diary-head">
@@ -151,6 +153,8 @@ import ItemsList from '../components/ItemsList.vue';
 import UndoToast from '../components/UndoToast.vue';
 import AddFoodSheet from '../components/AddFoodSheet.vue';
 import OnboardingChecklist from '../components/OnboardingChecklist.vue';
+import WeightQuickLog from '../components/WeightQuickLog.vue';
+import { useWeightStore } from '../stores/weight';
 import EmptyDayCard from '../components/EmptyDayCard.vue';
 import { formatDateBR, shiftISODate, toISODateLocal } from '../utils/date';
 import { getDiary } from '../services/api';
@@ -167,6 +171,7 @@ const route = useRoute();
 const checklist = ref(null);
 const diaryStore = useDiaryStore();
 const weekStore = useWeekStore();
+const weightStore = useWeightStore();
 const toast = useToast();
 
 const currentDate = computed(() => props.date);
@@ -392,6 +397,7 @@ async function repeatYesterday(meal) {
 }
 
 onMounted(() => {
+  if (!weightStore.loaded) weightStore.load(90);
   loadAll(props.date);
   loadPreviousDay(props.date);
   // Vindo do onboarding ("Adicionar alimento"): abre a busca direto.

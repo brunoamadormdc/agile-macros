@@ -148,6 +148,7 @@
               <tr><td>Logins</td><td class="num">{{ data.actions.login || 0 }}</td></tr>
               <tr><td>Itens adicionados</td><td class="num">{{ data.actions.item_added || 0 }}</td></tr>
               <tr><td>Metas salvas</td><td class="num">{{ data.actions.target_set || 0 }}</td></tr>
+              <tr><td>Pesos registrados</td><td class="num">{{ data.actions.weight_logged || 0 }}</td></tr>
             </tbody>
           </table>
         </section>
