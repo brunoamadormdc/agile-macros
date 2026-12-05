@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const path = require("path");
 const fs = require("fs");
 const FoodItem = require("../models/FoodItem");
+const { buildSearchFields } = require("../utils/foodSearch");
 const env = require("../config/env");
 
 // Assuming the taco file exports an array named 'taco_table'
@@ -81,6 +82,7 @@ async function importData() {
               fat: parseFloat(item.gorduras) || 0,
               portion: 100, // TACO is usually per 100g
               source: "TACO",
+              ...buildSearchFields({ name: item.nome_do_alimento.trim() }),
             },
           },
           upsert: true,

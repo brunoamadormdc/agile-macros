@@ -1,0 +1,129 @@
+// Busca de alimentos: normalização de texto e montagem da consulta.
+//
+// Cada FoodItem guarda `searchKey` (nome normalizado) e `searchTokens` (palavras
+// do nome e da marca, normalizadas). A consulta exige que todas as palavras
+// digitadas sejam prefixo de alguma palavra do alimento, o que usa o índice
+// multikey de `searchTokens` e ignora acentos e maiúsculas.
+
+// Fontes de alimentos genéricos: aparecem antes de produtos de marca.
+const GENERIC_SOURCES = ["TACO"];
+
+const SEARCH_LIMIT = 40;
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normalizeText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+// Palavras de uma letra ("e", "c") não ajudam a achar nada e travariam a busca.
+function tokenize(value) {
+  return normalizeText(value)
+    .split(" ")
+    .filter((token) => token.length > 1);
+}
+
+function buildSearchFields({ name, brand }) {
+  return {
+    searchKey: normalizeText(name),
+    searchTokens: [...new Set(tokenize(`${name} ${brand || ""}`))],
+  };
+}
+
+// Pipeline de busca: filtra pelo índice e ordena por relevância (ver faixas).
+function buildSearchPipeline(query, limit = SEARCH_LIMIT) {
+  const tokens = tokenize(query);
+  if (!tokens.length) return null;
+
+  const queryKey = normalizeText(query);
+
+  return [
+    {
+      $match: {
+        $and: tokens.map((token) => ({
+          searchTokens: { $regex: `^${escapeRegex(token)}` },
+        })),
+      },
+    },
+    {
+      $addFields: {
+        _rank: {
+          $switch: {
+            branches: [
+              { case: { $eq: ["$searchKey", queryKey] }, then: 0 },
+              {
+                case: {
+                  $regexMatch: {
+                    input: { $ifNull: ["$searchKey", ""] },
+                    regex: `^${escapeRegex(queryKey)}( |$)`,
+                  },
+                },
+                then: 1,
+              },
+            ],
+            default: 2,
+          },
+        },
+        _generic: { $in: ["$source", GENERIC_SOURCES] },
+        _scans: { $ifNull: ["$popularity", 0] },
+        _length: { $strLenCP: { $ifNull: ["$searchKey", ""] } },
+      },
+    },
+    // Faixas: genérico (que começa com a busca, ou qualquer um se a busca tem
+    // várias palavras) > nome igual > começa com > o resto. Dentro da faixa, mais populares e nomes mais curtos primeiro.
+    {
+      $addFields: {
+        _tier: {
+          $switch: {
+            branches: [
+              {
+                case: {
+                  $and: [
+                    "$_generic",
+                    tokens.length > 1 ? true : { $lte: ["$_rank", 1] },
+                  ],
+                },
+                then: 0,
+              },
+              { case: { $eq: ["$_rank", 0] }, then: 1 },
+              { case: { $eq: ["$_rank", 1] }, then: 2 },
+            ],
+            default: 3,
+          },
+        },
+      },
+    },
+    { $sort: { _tier: 1, _scans: -1, _length: 1, name: 1 } },
+    { $limit: limit },
+    {
+      $project: {
+        name: 1,
+        brand: 1,
+        barcode: 1,
+        unit: 1,
+        calories: 1,
+        protein: 1,
+        carbs: 1,
+        fat: 1,
+        portion: 1,
+        source: 1,
+      },
+    },
+  ];
+}
+
+module.exports = {
+  GENERIC_SOURCES,
+  buildSearchFields,
+  buildSearchPipeline,
+  escapeRegex,
+  normalizeText,
+  tokenize,
+};

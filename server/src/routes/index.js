@@ -26,6 +26,7 @@ const {
   JWT_SECRET,
 } = require("../middlewares/auth");
 const { track } = require("../utils/analytics");
+const { buildSearchPipeline } = require("../utils/foodSearch");
 const { seedPresetsIfEmpty } = require("../utils/seed");
 const { sendEmail } = require("../utils/mailer");
 const crypto = require("crypto");
@@ -53,24 +54,14 @@ function normalizeNumber(value) {
   return numberValue;
 }
 
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function getSearchRelevance(name, query) {
-  const normalizedName = name.trim().toLocaleLowerCase("pt-BR");
-  const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
-
-  if (normalizedName === normalizedQuery) return 0;
-  if (normalizedName.startsWith(normalizedQuery)) return 1;
-  if (new RegExp(`\\b${escapeRegex(normalizedQuery)}`, "i").test(normalizedName)) {
-    return 2;
-  }
-  return 3;
-}
-
+// Alimentos criados pelo usuário viram sugestão para os demais. O catálogo
+// guarda macros por 100 g/ml, então só entram itens medidos em g ou ml.
 function saveManualFoodInCatalog(item) {
   const name = item.label.trim();
+  const unit = String(item.unit || "").toLowerCase();
+  if ((unit !== "g" && unit !== "ml") || !(item.qty > 0)) return;
+
+  const per100 = (value) => round2((value * 100) / item.qty);
 
   // This is intentionally non-blocking: adding food to the diary must not
   // depend on maintaining the shared autocomplete catalog.
@@ -84,11 +75,12 @@ function saveManualFoodInCatalog(item) {
 
     await FoodItem.create({
       name,
-      calories: item.kcal,
-      protein: item.protein_g,
-      carbs: item.carbs_g,
-      fat: item.fat_g,
-      portion: item.qty,
+      calories: per100(item.kcal),
+      protein: per100(item.protein_g),
+      carbs: per100(item.carbs_g),
+      fat: per100(item.fat_g),
+      portion: 100,
+      unit,
       source: "manual",
     });
   })().catch((error) => {
@@ -438,29 +430,13 @@ router.post("/leads", requireAuth, async (req, res, next) => {
 
 router.get("/food-items/search", requireAuth, async (req, res, next) => {
   try {
-    const { q } = req.query;
-    if (!q || q.length < 2) {
+    const pipeline = buildSearchPipeline(String(req.query.q || ""));
+    if (!pipeline) {
       return res.json({ items: [] });
     }
 
-    const query = q.trim();
-    if (query.length < 2) {
-      return res.json({ items: [] });
-    }
-
-    const items = await FoodItem.find({
-      name: { $regex: escapeRegex(query), $options: "i" },
-    });
-
-    items.sort((first, second) => {
-      const relevance =
-        getSearchRelevance(first.name, query) -
-        getSearchRelevance(second.name, query);
-
-      return relevance || first.name.localeCompare(second.name, "pt-BR");
-    });
-
-    return res.json({ items: items.slice(0, 40) });
+    const items = await FoodItem.aggregate(pipeline);
+    return res.json({ items });
   } catch (error) {
     return next(error);
   }
