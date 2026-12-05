@@ -68,6 +68,17 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       host: true,
+      // Acesso pelo celular via túnel (Cloudflare): a API vai pelo mesmo endereço
+      // do app (VITE_API_URL=/), evitando CORS e uma segunda URL pública.
+      allowedHosts: [".trycloudflare.com"],
+      proxy: {
+        "/api": {
+          target: "http://localhost:4000",
+          // O navegador envia Origin do túnel; a API só aceita as origens do app.
+          // Pelo proxy a chamada é de servidor para servidor, então o Origin sai.
+          configure: (proxy) => proxy.on("proxyReq", (req) => req.removeHeader("origin")),
+        },
+      },
     },
   };
 });
