@@ -15,12 +15,18 @@ const PRICING = {
   "gpt-4.1": [2, 8],
   "gpt-4o-mini": [0.15, 0.6],
   "gpt-4o": [2.5, 10],
+  "mimo-v2.6-flash": [0.14, 0.28, 0.0028],
+  "mimo-v2.6-pro": [0.435, 0.87, 0.0036],
 };
 
-const REPLY_SCHEMA = {
-  name: "assistant_reply",
-  strict: true,
-  schema: {
+// A resposta final é uma chamada de ferramenta ("reply"), não response_format:
+// vários provedores compatíveis com a OpenAI ignoram as ferramentas quando há
+// response_format. Assim o mesmo laço serve a qualquer um.
+const REPLY_TOOL = {
+  name: "reply",
+  description:
+    "Encerra a rodada respondendo ao usuário. Chame SEMPRE como última ação, depois de create_draft/consultas. Não responda com texto solto.",
+  parameters: {
     type: "object",
     properties: {
       message: { type: "string", description: "Resposta ao usuário, em português, curta." },
@@ -37,7 +43,6 @@ const REPLY_SCHEMA = {
       },
     },
     required: ["message", "status", "quick_replies"],
-    additionalProperties: false,
   },
 };
 
@@ -66,66 +71,44 @@ COMO TRABALHAR
 - Peso ("pesei 79,4"): create_draft com weight_kg.
 - Perguntas sobre saldo, quanto ainda cabe ou o que comer para fechar a meta: use get_week_balance (e suggest_foods/search_food para sugerir porções concretas). Sugira alimentos comuns no Brasil e quantidades práticas.
 - Não dê conselho médico nem diagnóstico. Assuntos fora de alimentação, peso e metas: diga educadamente que não é a sua função.
-- Responda em português do Brasil, direto e sem enrolação.${
+- Responda em português do Brasil, direto e sem enrolação. TODA rodada termina chamando a ferramenta reply (nunca texto solto, nunca em inglês).${
     limitReached
       ? `\n\nATENÇÃO: você já fez ${clarifications} rodadas de perguntas. Não pergunte de novo: crie o rascunho agora usando suposições razoáveis e declare-as na resposta.`
       : ""
   }`;
 }
 
-// Com ferramentas + saída estruturada, o modelo às vezes emite o objeto duas
-// vezes seguidas. Vale o primeiro objeto JSON completo.
-function parseReply(content) {
-  try {
-    return JSON.parse(content);
-  } catch {
-    let depth = 0;
-    let inString = false;
-    let escaped = false;
-    const start = content.indexOf("{");
-    for (let i = start; start >= 0 && i < content.length; i += 1) {
-      const char = content[i];
-      if (inString) {
-        if (escaped) escaped = false;
-        else if (char === "\\") escaped = true;
-        else if (char === '"') inString = false;
-      } else if (char === '"') inString = true;
-      else if (char === "{") depth += 1;
-      else if (char === "}" && --depth === 0) return JSON.parse(content.slice(start, i + 1));
-    }
-    throw new Error("sem objeto JSON");
-  }
-}
-
 function costUsd(model, usage) {
-  const [input, output] = PRICING[model] || PRICING["gpt-4.1-mini"];
+  const [input, output, cachedRate] = PRICING[model] || PRICING["gpt-4.1-mini"];
   const cached = usage.prompt_tokens_details?.cached_tokens || 0;
   const fresh = (usage.prompt_tokens || 0) - cached;
-  return (fresh * input + cached * input * 0.25 + (usage.completion_tokens || 0) * output) / 1e6;
+  // Entrada em cache: 25% do preço (OpenAI) ou a tarifa própria do modelo.
+  const cachedPrice = cachedRate ?? input * 0.25;
+  return (fresh * input + cached * cachedPrice + (usage.completion_tokens || 0) * output) / 1e6;
 }
 
 async function callModel(model, messages) {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await fetch(`${env.assistantBaseUrl}/chat/completions`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.openaiApiKey}`,
+      Authorization: `Bearer ${env.assistantApiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       model,
       temperature: 0.1,
-      max_completion_tokens: 1200,
+      max_completion_tokens: 4000,
       messages,
-      tools: definitions
-        .filter((tool) => AGENT_TOOLS.includes(tool.name))
-        .map((tool) => ({ type: "function", function: tool })),
-      response_format: { type: "json_schema", json_schema: REPLY_SCHEMA },
+      tools: [...definitions.filter((tool) => AGENT_TOOLS.includes(tool.name)), REPLY_TOOL].map((tool) => ({
+        type: "function",
+        function: tool,
+      })),
     }),
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
-    console.error("OpenAI assistant call failed with status", response.status, detail.slice(0, 400));
+    console.error("Assistant model call failed with status", response.status, detail.slice(0, 400));
     const err = new Error("O assistente não conseguiu responder agora. Tente novamente.");
     err.status = 502;
     throw err;
@@ -144,7 +127,7 @@ async function runTurn({
   model = env.assistantModel,
   maxClarifications = env.assistantMaxClarifications,
 }) {
-  if (!env.openaiApiKey) {
+  if (!env.assistantApiKey) {
     const err = new Error("Assistente indisponível no momento.");
     err.status = 503;
     throw err;
@@ -174,6 +157,7 @@ async function runTurn({
   let draft = null;
   let reply = null;
   let corrected = false;
+  let nudged = false;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS && !reply; round += 1) {
     const system = {
@@ -195,42 +179,62 @@ async function runTurn({
     // Só o que a API aceita de volta (content nunca nulo).
     const stored = { role: "assistant", content: message.content || "" };
     if (message.tool_calls?.length) stored.tool_calls = message.tool_calls;
+    // Provedores com raciocínio (MiMo) pedem o raciocínio de volta nas rodadas de ferramentas.
+    if (message.reasoning_content) stored.reasoning_content = message.reasoning_content;
     history.push(stored);
     turnMessages.push(stored);
 
+    let parsed = null;
     if (message.tool_calls?.length) {
-      for (const call of message.tool_calls) {
-        totals.toolCalls += 1;
+      // Consultas e rascunho primeiro; "reply" por último, para a conferência de draft_ready.
+      const calls = [...message.tool_calls].sort(
+        (x, y) => (x.function.name === "reply") - (y.function.name === "reply"),
+      );
+      for (const call of calls) {
         let args = {};
         try {
           args = JSON.parse(call.function.arguments || "{}");
         } catch {
           // argumentos ilegíveis: a ferramenta devolve o erro de validação
         }
-        const allowed = AGENT_TOOLS.includes(call.function.name);
-        const result = allowed
-          ? await callTool(call.function.name, args, ctx)
-          : { error: "Ferramenta indisponível." };
-        if (call.function.name === "create_draft" && !result.error) draft = result;
+        let result;
+        if (call.function.name === "reply") {
+          if (typeof args.message === "string" && args.message.trim()) {
+            parsed = args;
+            result = { ok: true };
+          } else {
+            result = { error: "reply precisa de message (texto)." };
+          }
+        } else {
+          totals.toolCalls += 1;
+          result = AGENT_TOOLS.includes(call.function.name)
+            ? await callTool(call.function.name, args, ctx)
+            : { error: "Ferramenta indisponível." };
+          if (call.function.name === "create_draft" && !result.error) draft = result;
+        }
         const toolMessage = { role: "tool", tool_call_id: call.id, content: JSON.stringify(result) };
         history.push(toolMessage);
         turnMessages.push(toolMessage);
       }
-      continue;
-    }
-
-    let parsed;
-    try {
-      parsed = parseReply(message.content);
-    } catch {
-      console.error("Assistant reply is not JSON; finish_reason:", data.choices[0].finish_reason, String(message.content).slice(0, 200));
-      throw Object.assign(new Error("O assistente respondeu em formato inválido."), { status: 502 });
+      if (!parsed) continue;
+    } else {
+      // Texto solto em vez de "reply": pede uma vez para usar a ferramenta; depois aceita o texto.
+      const text = String(message.content || "").trim();
+      if (!text) throw Object.assign(new Error("Resposta vazia do modelo."), { status: 502 });
+      if (!corrected) {
+        corrected = true;
+        const nudge = { role: "user", content: "[sistema] Responda chamando a ferramenta reply." };
+        history.push(nudge);
+        turnMessages.push(nudge);
+        continue;
+      }
+      parsed = { message: text, status: "answer", quick_replies: [] };
     }
 
     // O modelo declarou um rascunho que não criou: devolve o erro uma vez para ele corrigir.
     if (parsed.status === "draft_ready" && !draft) {
-      if (corrected) throw Object.assign(new Error("O assistente não conseguiu montar o rascunho."), { status: 502 });
-      corrected = true;
+      if (nudged) throw Object.assign(new Error("O assistente não conseguiu montar o rascunho."), { status: 502 });
+      nudged = true;
       const nudge = {
         role: "user",
         content:
@@ -268,4 +272,4 @@ async function runTurn({
   };
 }
 
-module.exports = { runTurn, costUsd, parseReply };
+module.exports = { runTurn, costUsd };

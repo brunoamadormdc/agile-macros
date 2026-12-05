@@ -19,6 +19,10 @@ const env = {
     ? Number(process.env.LABEL_SCANS_PER_DAY)
     : 10,
   // Assistente de registro por conversa (agente com ferramentas).
+  // Qualquer provedor compatível com a API de chat da OpenAI. Sem chave própria,
+  // usa a da OpenAI.
+  assistantApiKey: process.env.ASSISTANT_API_KEY || process.env.OPENAI_API_KEY,
+  assistantBaseUrl: (process.env.ASSISTANT_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, ""),
   assistantModel: process.env.OPENAI_ASSISTANT_MODEL || "gpt-4.1-mini",
   assistantMessagesPerDay: process.env.ASSISTANT_MESSAGES_PER_DAY
     ? Number(process.env.ASSISTANT_MESSAGES_PER_DAY)

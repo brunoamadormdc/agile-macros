@@ -147,6 +147,11 @@ OPENAI_MODEL=gpt-3.5-turbo
 OPENAI_LABEL_MODEL=gpt-4.1-mini
 LABEL_SCANS_PER_DAY=10
 # assistente de registro por conversa: modelo, mensagens/dia por usuário e rodadas de perguntas
+# provedor do assistente: qualquer API compatível com chat completions + tools.
+# Sem ASSISTANT_API_KEY/ASSISTANT_BASE_URL usa OPENAI_API_KEY e a OpenAI.
+# Use chave pay-as-you-go: o "Token Plan" do MiMo proíbe backends de aplicação.
+ASSISTANT_API_KEY=
+ASSISTANT_BASE_URL=
 OPENAI_ASSISTANT_MODEL=gpt-4.1-mini
 ASSISTANT_MESSAGES_PER_DAY=30
 ASSISTANT_MAX_CLARIFICATIONS=3

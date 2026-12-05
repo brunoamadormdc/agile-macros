@@ -23,6 +23,10 @@ mensagem ─► agente (OpenAI, tool calling, saída estruturada)
 - **Ferramentas são o contrato.** `tools.js` define as ferramentas e suas regras
   (escopo do usuário, validação, rascunho); o chat do app e o futuro servidor MCP
   usam as mesmas.
+- **Provedor intercambiável.** `ASSISTANT_BASE_URL`/`ASSISTANT_API_KEY`/`OPENAI_ASSISTANT_MODEL`
+  apontam para qualquer API compatível com chat completions e tools. A resposta
+  final é a ferramenta `reply` (não `response_format`), porque o MiMo ignora as
+  ferramentas quando há `response_format`.
 - **Verificar o que o modelo declara.** A resposta traz `status`
   (`needs_input | draft_ready | answer`). Se declara `draft_ready` sem ter
   criado o rascunho, o servidor devolve o erro ao modelo uma vez.
@@ -40,7 +44,8 @@ mensagem ─► agente (OpenAI, tool calling, saída estruturada)
 simula o usuário (resposta do caso, depois "assuma o mais comum") e mede, entre
 outras coisas, erro de kcal (por refeição), perguntas desnecessárias, perguntas
 quando o relato é vago, custo e latência. Resultado de referência em
-`evals/reports/baseline-gpt-4.1-mini.json`.
+`evals/reports/baseline-gpt-4.1-mini.json` (medido com `response_format`, antes da
+ferramenta `reply`; refazer ao recarregar crédito).
 
 Cada mudança de prompt, ferramenta ou modelo deve ser comparada com esse
 baseline antes de publicada.
