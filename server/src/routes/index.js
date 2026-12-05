@@ -513,6 +513,7 @@ router.use(requireAuth);
 
 router.use("/admin", requireAdmin, adminRoutes);
 router.use("/assistant", assistantRoutes);
+router.use("/oauth", require("../mcp/consent"));
 
 // Route /foods/search deprecated and removed.
 router.get("/foods/search", (req, res) => {

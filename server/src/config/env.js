@@ -31,6 +31,9 @@ const env = {
   assistantMaxClarifications: process.env.ASSISTANT_MAX_CLARIFICATIONS
     ? Number(process.env.ASSISTANT_MAX_CLARIFICATIONS)
     : 3,
+  // URLs públicas: o MCP/OAuth precisa declará-las nos metadados e redirecionar para a tela de consentimento.
+  publicApiUrl: (process.env.PUBLIC_API_URL || "http://localhost:4000").replace(/\/+$/, ""),
+  publicAppUrl: (process.env.PUBLIC_APP_URL || process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, ""),
   clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
   // E-mails (contas já cadastradas) com acesso ao painel /admin.
   adminEmails: (process.env.ADMIN_EMAILS || "")

@@ -8,6 +8,8 @@ const routes = require("./routes");
 const { errorHandler, notFoundHandler } = require("./middlewares/error");
 const env = require("./config/env");
 const paymentController = require("./controllers/paymentController");
+const { oauthRouter } = require("./mcp/oauth");
+const { mcpRouter } = require("./mcp/server");
 
 const app = express();
 
@@ -15,6 +17,11 @@ app.set("trust proxy", 1); // Indispensável para pegar o IP real através do Ng
 
 // Security Headers
 app.use(helmet());
+
+// MCP e OAuth: clientes de IA (Claude, ChatGPT) chamam fora do navegador, sem cookies;
+// têm CORS e parsers próprios, por isso ficam antes do CORS restrito e do sanitizador de XSS.
+app.use(oauthRouter);
+app.use(mcpRouter);
 
 // CORS - Restricted to known origins
 const allowedOrigins = [

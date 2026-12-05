@@ -1,0 +1,187 @@
+// Servidor MCP remoto (Streamable HTTP, sem sessão) em POST /mcp.
+//
+// O modelo e a conversa são do cliente (Claude, ChatGPT): aqui só expomos as
+// ferramentas do diário, as mesmas do assistente do app (assistant/tools.js), e
+// nenhuma delas chama um modelo nosso, então o MCP não gera custo de IA.
+// Autenticação: access token OAuth (ver oauth.js).
+
+const express = require("express");
+const cors = require("cors");
+const rateLimit = require("express-rate-limit");
+const env = require("../config/env");
+const Event = require("../models/Event");
+const { definitions, callTool } = require("../assistant/tools");
+const { authenticateAccessToken } = require("./oauth");
+
+const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SERVER_INFO = { name: "macroweek", title: "MacroWeek", version: "1.0.0" };
+
+const INSTRUCTIONS = `MacroWeek é um diário alimentar brasileiro baseado em saldo semanal (a semana vai de segunda a domingo).
+Use estas ferramentas para registrar o que a pessoa comeu e consultar o saldo.
+
+Como trabalhar:
+- Chame get_today para saber a data de hoje antes de lidar com datas.
+- Os números vêm do banco de alimentos: use search_food para cada alimento e envie food_id + quantity + unit ao create_draft (g, ml ou uma medida caseira listada). Só estime kcal/macros por conta própria (item sem food_id) quando a busca não achar nada razoável.
+- Pergunte antes ao usuário o que muda muito o número (quantidade, preparo, tipo). Não peça peso em gramas: use medidas caseiras (copo, colher, fatia, unidade).
+- create_draft apenas propõe o registro e devolve os valores calculados. Mostre-os ao usuário e peça confirmação. Só chame confirm_draft depois que o usuário confirmar de forma explícita, e nunca no mesmo passo do create_draft.
+- Para corrigir algo já registrado, use get_day e crie um rascunho com remove_items (índices de get_day) e o item corrigido.
+- Não dê conselho médico.`;
+
+const TODAY_TOOL = {
+  name: "get_today",
+  description: "Data de hoje (America/Sao_Paulo) e o dia da semana. Use antes de registrar ou consultar por data.",
+  parameters: { type: "object", properties: {} },
+};
+
+const OVERRIDES = {
+  create_draft: {
+    description:
+      "Cria um RASCUNHO de registro: NÃO grava no diário. Cada item vem do banco (food_id + quantity + unit, onde unit é g, ml ou uma medida de search_food) ou é uma estimativa (label + quantity + unit + kcal + macros totais do item) quando nada no banco serve. remove_items remove itens já registrados (índices de get_day); weight_kg registra o peso do dia. Devolve os valores calculados pelo servidor, que você deve mostrar ao usuário antes de pedir confirmação.",
+  },
+  confirm_draft: {
+    description:
+      "Aplica um rascunho ao diário. Só chame depois de mostrar o rascunho ao usuário e ele confirmar explicitamente nesta conversa; nunca no mesmo passo em que criou o rascunho.",
+  },
+};
+
+const ANNOTATIONS = {
+  get_today: { readOnlyHint: true },
+  search_food: { readOnlyHint: true },
+  suggest_foods: { readOnlyHint: true },
+  get_day: { readOnlyHint: true },
+  get_week_balance: { readOnlyHint: true },
+  create_draft: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+  confirm_draft: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+  discard_draft: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+};
+
+const tools = [...definitions, TODAY_TOOL].map((tool) => ({
+  name: tool.name,
+  description: OVERRIDES[tool.name]?.description || tool.description,
+  inputSchema: tool.parameters,
+  annotations: ANNOTATIONS[tool.name] || {},
+}));
+const toolNames = new Set(tools.map((tool) => tool.name));
+
+function today() {
+  const now = new Date();
+  const date = now.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const weekday = now.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long" });
+  return { date, weekday, timezone: "America/Sao_Paulo" };
+}
+
+const rpcError = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+const rpcResult = (id, result) => ({ jsonrpc: "2.0", id, result });
+
+async function runTool(name, args, grant) {
+  const started = Date.now();
+  let result;
+  let ok = true;
+  try {
+    result = name === "get_today" ? today() : await callTool(name, args, { userId: grant.userId, channel: "mcp" });
+    ok = !result?.error;
+  } catch (error) {
+    console.error("MCP tool failed:", name, error);
+    result = { error: "Falha interna ao executar a ferramenta. Tente de novo." };
+    ok = false;
+  }
+  // Sem conteúdo do diário: só qual ferramenta, quem chamou e quanto demorou.
+  void Event.create({
+    name: "mcp_call",
+    userId: grant.userId,
+    props: { tool: name, clientId: grant.clientId, ok, ms: Date.now() - started },
+  }).catch(() => {});
+  return { content: [{ type: "text", text: JSON.stringify(result) }], isError: !ok };
+}
+
+async function handleMessage(message, grant) {
+  if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
+    return rpcError(message?.id, -32600, "Requisição JSON-RPC inválida.");
+  }
+  const { id, method, params } = message;
+  const isNotification = id === undefined || id === null;
+  if (isNotification) return null; // notifications/initialized etc.: nada a responder
+
+  switch (method) {
+    case "initialize": {
+      const asked = params?.protocolVersion;
+      return rpcResult(id, {
+        protocolVersion: SUPPORTED_VERSIONS.includes(asked) ? asked : SUPPORTED_VERSIONS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: SERVER_INFO,
+        instructions: INSTRUCTIONS,
+      });
+    }
+    case "ping":
+      return rpcResult(id, {});
+    case "tools/list":
+      return rpcResult(id, { tools });
+    case "tools/call": {
+      const name = params?.name;
+      if (typeof name !== "string" || !toolNames.has(name)) {
+        return rpcError(id, -32602, `Ferramenta desconhecida: ${name}`);
+      }
+      return rpcResult(id, await runTool(name, params.arguments || {}, grant));
+    }
+    default:
+      return rpcError(id, -32601, `Método não suportado: ${method}`);
+  }
+}
+
+const router = express.Router();
+const mcpCors = cors({
+  origin: "*",
+  credentials: false,
+  allowedHeaders: ["Authorization", "Content-Type", "Accept", "MCP-Protocol-Version", "Mcp-Session-Id"],
+  exposedHeaders: ["WWW-Authenticate"],
+});
+
+function unauthorized(res) {
+  return res
+    .status(401)
+    .set("WWW-Authenticate", `Bearer resource_metadata="${env.publicApiUrl}/.well-known/oauth-protected-resource"`)
+    .json({ error: "unauthorized", error_description: "Token de acesso ausente, inválido ou revogado." });
+}
+
+async function requireGrant(req, res, next) {
+  try {
+    const header = req.headers.authorization || "";
+    const grant = header.startsWith("Bearer ") ? await authenticateAccessToken(header.slice(7)) : null;
+    if (!grant) return unauthorized(res);
+    req.grant = grant;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Limite técnico por usuário (proteção contra clientes em laço, não cobrança).
+const limiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `mcp:${req.grant.userId}`,
+  message: { error: "rate_limited", error_description: "Muitas chamadas por minuto. Aguarde um pouco." },
+});
+
+router.options("/mcp", mcpCors);
+router.get("/mcp", mcpCors, (req, res) => res.status(405).set("Allow", "POST").json({ error: "method_not_allowed" }));
+router.delete("/mcp", mcpCors, (req, res) => res.status(405).set("Allow", "POST").json({ error: "method_not_allowed" }));
+
+router.post("/mcp", mcpCors, requireGrant, limiter, express.json({ limit: "200kb" }), async (req, res, next) => {
+  try {
+    const body = req.body;
+    if (Array.isArray(body)) {
+      if (!body.length || body.length > 20) return res.status(400).json(rpcError(null, -32600, "Lote inválido."));
+      const responses = (await Promise.all(body.map((message) => handleMessage(message, req.grant)))).filter(Boolean);
+      return responses.length ? res.json(responses) : res.status(202).end();
+    }
+    const response = await handleMessage(body, req.grant);
+    return response ? res.json(response) : res.status(202).end();
+  } catch (error) {
+    return next(error);
+  }
+});
+
+module.exports = { mcpRouter: router, tools };

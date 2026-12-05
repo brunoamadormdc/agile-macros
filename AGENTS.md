@@ -67,6 +67,15 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
    `ASSISTANT_MESSAGES_PER_DAY` por usuário vale só para o chat do app (o MCP, em
    que o modelo é do cliente, não consome cota). Conversas expiram em 30 dias e
    não vão para analytics.
+9. O MCP (`server/src/mcp/`) expõe essas mesmas ferramentas em `POST /mcp`
+   (Streamable HTTP sem sessão) para Claude e ChatGPT, liberado para todos os
+   planos: o modelo e o custo de IA são do cliente, nenhuma ferramenta chama um
+   modelo nosso. A autenticação é OAuth 2.1 próprio (`mcp/oauth.js`): registro
+   dinâmico de clientes públicos, PKCE S256 obrigatório, tokens opacos guardados
+   como hash (access 1 h, refresh 30 dias com rotação) e revogação imediata em
+   `/connections`. O consentimento acontece na SPA (`/connect`). Metadados em
+   `/.well-known/*`; `mcp/` e `/oauth` ficam montados antes do CORS restrito e
+   do `xss-clean` em `app.js`. Se adicionar ferramenta, ela vale também para o MCP.
 
 ## Analytics e painel admin
 
@@ -155,6 +164,9 @@ ASSISTANT_BASE_URL=
 OPENAI_ASSISTANT_MODEL=gpt-4.1-mini
 ASSISTANT_MESSAGES_PER_DAY=30
 ASSISTANT_MAX_CLARIFICATIONS=3
+# URLs públicas (metadados do OAuth/MCP e tela de consentimento)
+PUBLIC_API_URL=https://api.macroweek.com.br
+PUBLIC_APP_URL=https://app.macroweek.com.br
 WEEKLY_TARGET_KCAL=14000
 CLIENT_URL=http://localhost:5173
 SMTP_HOST=
