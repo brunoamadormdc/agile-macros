@@ -18,7 +18,7 @@
         <!-- Hero Section -->
         <section class="hero text-center">
             <div class="container narrow">
-                <div class="scarcity-pill">🔒 Vagas Limitadas para o Beta</div>
+                <div class="scarcity-pill"><Lock :size="14" class="ico" aria-hidden="true" /> Vagas Limitadas para o Beta</div>
                 <h1 class="hero-title">
                     Tenha o Corpo que Você Quer.<br>
                     <span class="gradient-text">Sem a Culpa de um Dia Ruim.</span>
@@ -30,7 +30,7 @@
 
                 <div class="hero-ctas">
                     <a :href="`${appUrl}/register`" class="btn primary big pulse">Começar Agora (Grátis)</a>
-                    <p class="microcopy">⚡ Sem cartão de crédito. Leva 30 segundos.</p>
+                    <p class="microcopy"><Zap :size="14" class="ico" aria-hidden="true" /> Sem cartão de crédito. Leva 30 segundos.</p>
                 </div>
 
                 <div class="hero-visual-card">
@@ -62,8 +62,8 @@
                             </div>
                         </div>
                         <div class="wb-message">
-                            <span>⚠️ Você passou 200kcal na Segunda.</span>
-                            <strong>Ajustamos -50kcal/dia no resto da semana pra você. 😉</strong>
+                            <span><TriangleAlert :size="14" class="ico" aria-hidden="true" /> Você passou 200kcal na Segunda.</span>
+                            <strong>Ajustamos -50kcal/dia no resto da semana pra você.</strong>
                         </div>
                     </div>
                 </div>
@@ -79,17 +79,17 @@
                 </div>
                 <div class="grid-3">
                     <div class="card-problem">
-                        <div class="emoji">😫</div>
+                        <div class="emoji"><Frown :size="40" aria-hidden="true" /></div>
                         <h3>O Tédio de Registrar</h3>
                         <p>Digitar "100g de arroz" todo dia cansa. Apps lentos matam sua constância.</p>
                     </div>
                     <div class="card-problem">
-                        <div class="emoji">📉</div>
+                        <div class="emoji"><TrendingDown :size="40" aria-hidden="true" /></div>
                         <h3>A Culpa do "Dia do Lixo"</h3>
                         <p>Comeu uma pizza e o app ficou vermelho? Você desanima, chuta o balde e desiste.</p>
                     </div>
                     <div class="card-problem">
-                        <div class="emoji">🤖</div>
+                        <div class="emoji"><Bot :size="40" aria-hidden="true" /></div>
                         <h3>Apps Burros</h3>
                         <p>Eles não entendem que sua vida muda. A meta fixa diária é uma armadilha para falhar.</p>
                     </div>
@@ -106,15 +106,15 @@
                         <h2>O Jogo é Semanal,<br>não Diário.</h2>
                         <ul class="concept-list">
                             <li>
-                                <strong>🔄 A vida não é linear:</strong> Tem dias que você tem mais fome, tem dias que
+                                <strong><RefreshCw :size="16" class="ico" aria-hidden="true" /> A vida não é linear:</strong> Tem dias que você tem mais fome, tem dias que
                                 tem festa. Tudo bem.
                             </li>
                             <li>
-                                <strong>⚖️ Compensação Automática:</strong> Se você comer mais hoje, o app dilui esse
+                                <strong><Scale :size="16" class="ico" aria-hidden="true" /> Compensação Automática:</strong> Se você comer mais hoje, o app dilui esse
                                 excesso levemente nos próximos dias.
                             </li>
                             <li>
-                                <strong>🎯 Foco no Longo Prazo:</strong> O único número que importa é a média da semana.
+                                <strong><Target :size="16" class="ico" aria-hidden="true" /> Foco no Longo Prazo:</strong> O único número que importa é a média da semana.
                             </li>
                         </ul>
                         <div class="quote-box">
@@ -180,11 +180,11 @@
                 <div class="trust-box">
                     <h3>O que você ganha nos primeiros 2 minutos:</h3>
                     <ul class="check-grid">
-                        <li>✅ Cálculo de TMB e GET preciso</li>
-                        <li>✅ Definição de Macros (Prot/Carb/Gord)</li>
-                        <li>✅ Registro manual ilimitado</li>
-                        <li>✅ Acesso à base TACO Brasileira</li>
-                        <li>✅ Zero necessidade de Cartão de Crédito</li>
+                        <li><Check :size="16" class="ico" aria-hidden="true" /> Cálculo de TMB e GET preciso</li>
+                        <li><Check :size="16" class="ico" aria-hidden="true" /> Definição de Macros (Prot/Carb/Gord)</li>
+                        <li><Check :size="16" class="ico" aria-hidden="true" /> Registro manual ilimitado</li>
+                        <li><Check :size="16" class="ico" aria-hidden="true" /> Acesso à base TACO Brasileira</li>
+                        <li><Check :size="16" class="ico" aria-hidden="true" /> Zero necessidade de Cartão de Crédito</li>
                     </ul>
                 </div>
             </div>
@@ -241,6 +241,7 @@
 
 <script setup>
 import { onMounted, useHead, useRuntimeConfig } from '#imports'
+import { Lock, Zap, TriangleAlert, Frown, TrendingDown, Bot, RefreshCw, Scale, Target, Check } from '@lucide/vue'
 
 const { public: { appUrl, apiUrl } } = useRuntimeConfig()
 
@@ -677,8 +678,14 @@ a {
 }
 
 .emoji {
-    font-size: 2.5rem;
+    color: var(--success);
     margin-bottom: 1rem;
+}
+
+.ico {
+    display: inline-block;
+    vertical-align: -0.15em;
+    flex-shrink: 0;
 }
 
 .card-problem h3 {
