@@ -71,14 +71,18 @@ export default defineConfig(({ mode }) => {
       // Acesso pelo celular via túnel (Cloudflare): a API vai pelo mesmo endereço
       // do app (VITE_API_URL=/), evitando CORS e uma segunda URL pública.
       allowedHosts: [".trycloudflare.com"],
-      proxy: {
-        "/api": {
-          target: "http://localhost:4000",
-          // O navegador envia Origin do túnel; a API só aceita as origens do app.
-          // Pelo proxy a chamada é de servidor para servidor, então o Origin sai.
-          configure: (proxy) => proxy.on("proxyReq", (req) => req.removeHeader("origin")),
-        },
-      },
+      proxy: Object.fromEntries(
+        // /mcp, /oauth e /.well-known: o conector MCP (Claude/ChatGPT) usa o mesmo endereço do túnel.
+        ["/api", "/mcp", "/oauth", "/.well-known"].map((path) => [
+          path,
+          {
+            target: "http://localhost:4000",
+            // O navegador envia Origin do túnel; a API só aceita as origens do app.
+            // Pelo proxy a chamada é de servidor para servidor, então o Origin sai.
+            configure: (proxy) => proxy.on("proxyReq", (req) => req.removeHeader("origin")),
+          },
+        ]),
+      ),
     },
   };
 });
