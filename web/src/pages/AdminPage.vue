@@ -249,6 +249,7 @@ const kpiCards = computed(() => {
 
 const funnelSteps = computed(() => {
   const f = data.value.funnel;
+  const o = f.onboarding || {};
   const max = Math.max(f.visitors, f.ctaClicks, f.registerViews, f.signups, f.activated, 1);
   const step = (label, value, previous) => ({
     label,
@@ -261,6 +262,10 @@ const funnelSteps = computed(() => {
     step("Clicaram em um CTA", f.ctaClicks, f.visitors),
     step("Abriram o cadastro", f.registerViews, f.ctaClicks),
     step("Criaram conta", f.signups, f.registerViews),
+    step("Viram a meta (onboarding)", o.goal || 0, f.signups),
+    step("Viram \"Sua semana\"", o.week || 0, o.goal || 0),
+    step("Viram \"Como registrar\"", o.record || 0, o.week || 0),
+    step("Chegaram à 1ª refeição", o.first || 0, o.record || 0),
     step("Registraram o 1º item", f.activated, f.signups),
   ];
 });

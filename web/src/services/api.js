@@ -47,6 +47,16 @@ export function searchFoods(query) {
     .then((res) => res.data.items);
 }
 
+// Primeiros passos: progresso do checklist e ações do fluxo guiado.
+export function getOnboarding() {
+  return api.get("/api/onboarding").then((res) => res.data);
+}
+
+// action: "complete" | "skip" | "dismiss_checklist"
+export function updateOnboarding(action, step) {
+  return api.post("/api/onboarding", { action, step }).then((res) => res.data);
+}
+
 // Produto por código de barras (catálogo ou Open Food Facts). 404 se não existir.
 export function lookupBarcode(code) {
   return api.get(`/api/foods/barcode/${code}`).then((res) => res.data.item);

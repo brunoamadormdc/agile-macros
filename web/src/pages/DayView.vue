@@ -39,6 +39,8 @@
       {{ diaryStore.error || weekStore.error }}
     </div>
     <div v-else class="stack">
+      <OnboardingChecklist v-if="isToday" ref="checklist" @add-food="openSheet()" />
+
       <section class="today-overview">
         <DayTotalsCard :totals="diaryTotals"
           :target="weekStore.weekSummary?.compensation?.rawDailyTargetKcal ?? weekStore.weekSummary?.dailyTargetKcal ?? 0"
@@ -63,16 +65,7 @@
           </div>
         </header>
 
-        <div v-if="isFirstRun" class="first-run">
-          <div>
-            <h3>Registre a sua primeira refeição</h3>
-            <p class="muted">
-              Busque entre mais de 14 mil alimentos brasileiros. Depois do primeiro registro, o saldo da sua semana
-              começa a funcionar.
-            </p>
-          </div>
-          <button class="btn first-run-btn" type="button" @click="openSheet()">+ Adicionar alimento</button>
-        </div>
+        <EmptyDayCard v-if="isFirstRun" @add="openSheet()" />
 
         <!-- Copy / Tools Section -->
         <div v-show="mainTab === 'copy'" class="copy-panel">
@@ -147,7 +140,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useToast } from 'vue-toastification';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useDiaryStore } from '../stores/diary';
 import { formatUnit } from '../utils/units';
 import { useWeekStore } from '../stores/week';
@@ -157,7 +150,9 @@ import DayTotalsCard from '../components/DayTotalsCard.vue';
 import ItemsList from '../components/ItemsList.vue';
 import UndoToast from '../components/UndoToast.vue';
 import AddFoodSheet from '../components/AddFoodSheet.vue';
-import { formatDateBR, shiftISODate } from '../utils/date';
+import OnboardingChecklist from '../components/OnboardingChecklist.vue';
+import EmptyDayCard from '../components/EmptyDayCard.vue';
+import { formatDateBR, shiftISODate, toISODateLocal } from '../utils/date';
 import { getDiary } from '../services/api';
 
 const props = defineProps({
@@ -168,6 +163,8 @@ const props = defineProps({
 });
 
 const router = useRouter();
+const route = useRoute();
+const checklist = ref(null);
 const diaryStore = useDiaryStore();
 const weekStore = useWeekStore();
 const toast = useToast();
@@ -341,6 +338,7 @@ async function submitItem(payload, index = null) {
   } else if (ok && editing) {
     toast.success('Item atualizado!');
   }
+  if (ok && !editing) checklist.value?.reload();
   return ok;
 }
 
@@ -357,6 +355,7 @@ async function loadPreviousDay(date) {
   }
 }
 
+const isToday = computed(() => props.date === toISODateLocal());
 const yesterdayMeals = computed(() => {
   const meals = {};
   for (const item of previousDay.value?.items || []) {
@@ -395,6 +394,11 @@ async function repeatYesterday(meal) {
 onMounted(() => {
   loadAll(props.date);
   loadPreviousDay(props.date);
+  // Vindo do onboarding ("Adicionar alimento"): abre a busca direto.
+  if (route.query.add) {
+    openSheet();
+    router.replace({ path: route.path });
+  }
 });
 watch(
   () => props.date,
@@ -882,43 +886,4 @@ watch(
   }
 }
 
-.first-run {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-lg);
-  background: var(--color-primary-light);
-}
-
-.first-run h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1rem;
-}
-
-.first-run p {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.btn.first-run-btn {
-  flex-shrink: 0;
-  width: auto;
-  min-height: 44px;
-  margin: 0;
-}
-
-@media (max-width: 640px) {
-  .first-run {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .btn.first-run-btn {
-    width: 100%;
-  }
-}
 </style>
