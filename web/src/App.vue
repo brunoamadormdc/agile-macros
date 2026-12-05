@@ -75,6 +75,8 @@
         <span class="nav-label">Calculadora</span>
       </RouterLink>
     </nav>
+
+    <InstallPrompt v-if="authStore.isAuthenticated" />
   </div>
 </template>
 
@@ -83,6 +85,7 @@ import { Sun, Moon } from '@lucide/vue';
 import { RouterLink, RouterView, useRouter } from 'vue-router';
 import { useAuthStore } from './stores/auth';
 import { useTheme } from './composables/useTheme';
+import InstallPrompt from './components/InstallPrompt.vue';
 import logoHor from '@/assets/logo_hor.png';
 import logoHorWhite from '@/assets/logo_hor_white.png';
 

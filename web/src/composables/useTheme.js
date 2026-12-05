@@ -10,6 +10,10 @@ export function useTheme() {
 
   function updateTheme() {
     const root = document.documentElement;
+    // Barra de status do navegador/PWA acompanha o tema.
+    const color = isDark.value ? "#0f172a" : "#f8fafc";
+    root.style.backgroundColor = color;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
     if (isDark.value) {
       root.classList.add("dark-mode");
       localStorage.setItem("theme", "dark");

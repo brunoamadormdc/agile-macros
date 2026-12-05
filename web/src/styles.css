@@ -79,6 +79,8 @@
 
 body {
   margin: 0;
+  /* PWA instalado: conteúdo abaixo do notch/barra de status */
+  padding-top: env(safe-area-inset-top, 0px);
   min-height: 100vh;
   overflow-x: hidden;
   font-family: var(--font-sans);
