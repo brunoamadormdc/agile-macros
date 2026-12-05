@@ -36,7 +36,7 @@ async function copyDays(ctx, rawArgs) {
   if (args.start_date || args.end_date) {
     if (!args.start_date || !args.end_date) throw new ToolError("Informe start_date e end_date juntos.");
     if (args.end_date < args.start_date) throw new ToolError("end_date vem antes de start_date.");
-    targets = [...targets, ...listDateRange(args.start_date, args.end_date)];
+    targets = [...targets, ...listDateRange(args.start_date, args.end_date, 14)];
   }
   if (!targets.length) throw new ToolError("Informe target_dates ou start_date e end_date.");
   return createCopyDraft(ctx, {

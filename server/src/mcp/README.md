@@ -137,3 +137,22 @@ separado de `FoodPreset`. Só no MCP por enquanto (a SPA não tem tela para elas
 | `log_meal` | Gera um RASCUNHO em `date`/`dates` (até 14); `meal` troca a refeição do dia, `portions` (0,25–10) escala. Grava só com `confirm_draft`. |
 
 O nome é achado sem acento/caixa; parte do nome vale se for única, senão o erro lista as candidatas.
+
+### Segurança do consentimento (OAuth)
+
+- O registro de clientes é aberto, então o **nome do cliente não prova nada**. `mcp/clients.js` classifica o cliente pelo host
+  do `redirect_uri`: `claude.ai`/`claude.com` e `chatgpt.com`/`platform.openai.com` (https) são **verificados** e mostram o
+  nome da marca; `localhost` é **local**; o resto é **não verificado**. Para os dois últimos, o servidor exige
+  `acknowledgeUnverified: true` no `decision` e a tela mostra aviso com o host de retorno.
+- O pedido (`OAuthRequest`) tem `rid` aleatório de 128 bits e fica **ligado ao navegador** que abriu `/oauth/authorize`: um cookie
+  `mw_ob_<rid>` (HttpOnly, SameSite=Lax, restrito a `/api/oauth/requests/<rid>`, 10 min) carrega um nonce cujo hash fica no
+  pedido. Sem o cookie, `GET` e `decision` respondem 403: quem só recebe o link `/connect?request=...` não consegue aprovar.
+  O cookie é do domínio da API; a SPA chama com `withCredentials` (mesmo site, então SameSite=Lax vale).
+- Para incluir outro cliente conhecido, adicione o host em `KNOWN_HOSTS` (`mcp/clients.js`).
+
+### Autenticação (limites)
+
+`middlewares/authLimits.js`: login 8 falhas/15 min por e-mail e 40 falhas/15 min por IP; recuperação de senha 3/h por e-mail e
+10/h por IP. O login de e-mail inexistente executa um bcrypt com hash falso (tempo uniforme); a recuperação responde igual
+antes de consultar a conta; e-mails de `ADMIN_EMAILS` não se cadastram pela API (a conta de admin precisa já existir:
+`npm --prefix server run check-admins`, cuidado: usa o `MONGODB_URI` do ambiente).

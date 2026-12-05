@@ -1,6 +1,7 @@
 // API usada pela SPA: tela de consentimento do OAuth e lista de conexões do usuário.
 // Montada em /api depois de requireAuth.
 
+const crypto = require("crypto");
 const express = require("express");
 const OAuthClient = require("../models/OAuthClient");
 const OAuthRequest = require("../models/OAuthRequest");
@@ -9,17 +10,32 @@ const { track } = require("../utils/analytics");
 const User = require("../models/User");
 const { LEGAL_VERSION } = require("../config/legal");
 const { createAuthorizationCode, redirectUriWith, resourceUrl } = require("./oauth");
+const { clientTrust, bindingCookieName, readCookie } = require("./clients");
 
 const router = express.Router();
-const ID = /^[a-f\d]{24}$/i;
+const RID = /^[a-f\d]{32}$/;
 
 function httpError(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
-async function loadRequest(id) {
-  const request = ID.test(id) ? await OAuthRequest.findById(id) : null;
-  if (!request) throw httpError(404, "Pedido de conexão não encontrado ou expirado. Volte ao app e tente de novo.");
+// Carrega o pedido e confere que quem decide é o navegador que abriu o /oauth/authorize.
+async function loadRequest(req) {
+  const rid = String(req.params.id || "");
+  const request = RID.test(rid) ? await OAuthRequest.findOne({ rid }) : null;
+  if (!request) throw httpError(404, "Pedido de conexão não encontrado ou expirado. Volte ao assistente e tente de novo.");
+  const nonce = readCookie(req, bindingCookieName(rid));
+  const given = crypto.createHash("sha256").update(nonce).digest("hex");
+  const ok =
+    nonce &&
+    given.length === request.browserHash.length &&
+    crypto.timingSafeEqual(Buffer.from(given), Buffer.from(request.browserHash));
+  if (!ok) {
+    throw httpError(
+      403,
+      "Este pedido de conexão não foi iniciado neste navegador. Abra a conexão de novo a partir do seu assistente (Claude, ChatGPT).",
+    );
+  }
   const client = await OAuthClient.findOne({ clientId: request.clientId });
   if (!client) throw httpError(404, "Aplicativo desconhecido.");
   return { request, client };
@@ -27,8 +43,9 @@ async function loadRequest(id) {
 
 router.get("/requests/:id", async (req, res, next) => {
   try {
-    const { client, request } = await loadRequest(req.params.id);
-    return res.json({ clientName: client.name, redirectHost: new URL(request.redirectUri).host });
+    const { client, request } = await loadRequest(req);
+    const { trust, displayName, host } = clientTrust(request.redirectUri, client.name);
+    return res.json({ clientName: displayName, redirectHost: host, trust });
   } catch (error) {
     return next(error);
   }
@@ -36,12 +53,16 @@ router.get("/requests/:id", async (req, res, next) => {
 
 router.post("/requests/:id/decision", async (req, res, next) => {
   try {
-    const { request, client } = await loadRequest(req.params.id);
+    const { request, client } = await loadRequest(req);
+    const { trust } = clientTrust(request.redirectUri, client.name);
     if (req.body?.approve === true) {
       // Conectar um assistente externo é compartilhar dados de saúde: exige o aceite vigente.
       const user = await User.findById(req.user.id).select("consent").lean();
       if (user?.consent?.version !== LEGAL_VERSION) {
         throw httpError(403, "Aceite os Termos de Uso e a Política de Privacidade no app antes de conectar um assistente.");
+      }
+      if (trust !== "verified" && req.body?.acknowledgeUnverified !== true) {
+        throw httpError(400, "Este aplicativo não é verificado: confirme que você iniciou a conexão e conhece o aplicativo.");
       }
     }
     // Uso único: apaga o pedido antes de responder.

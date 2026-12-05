@@ -62,7 +62,9 @@ function shiftISODate(dateISO, days) {
   return formatISODateLocal(date);
 }
 
-function listDateRange(startISO, endISO) {
+// `maxDays`: teto de dias do intervalo, conferido ANTES de montar a lista (intervalos de séculos
+// não podem gerar milhões de datas).
+function listDateRange(startISO, endISO, maxDays = 366) {
   ensureISODate(startISO);
   ensureISODate(endISO);
   if (startISO > endISO) {
@@ -72,6 +74,12 @@ function listDateRange(startISO, endISO) {
   }
   const start = parseISODateLocal(startISO);
   const end = parseISODateLocal(endISO);
+  const days = Math.round((Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86400000) + 1;
+  if (days > maxDays) {
+    const error = new Error(`O intervalo tem ${days} dias; o máximo é ${maxDays}.`);
+    error.status = 400;
+    throw error;
+  }
   const dates = [];
 
   for (let current = new Date(start); current <= end; current.setDate(current.getDate() + 1)) {

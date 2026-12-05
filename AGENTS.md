@@ -85,7 +85,7 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
    `get_body_fat_history`, `delete_body_fat`; a foto nunca vai ao servidor, só o percentual)
    e `get_guide` (orientação passo a passo,
    dinâmica pelo estado da conta). Repetição e produtos: `copy_days` (rascunho, usa
-   `createCopyDraft` em `drafts.js`), `recent_foods` e `lookup_barcode`. Rascunhos aceitam `update_items` e `remove_items` por `item_id` (id persistente `iid` dos itens do diário), `confirm_draft` é idempotente e reverte em falha, `undo_draft` desfaz o último confirmado; detalhes em `server/src/mcp/README.md`. Refeições salvas (`models/SavedMeal.js`, `assistant/mealTools.js`): `list_meals`, `save_meal`, `update_meal`, `delete_meal` e `log_meal` (esta gera rascunho via `createMealDraft`). Testes: `npm --prefix server test` (mongod local). Ao criar
+   `createCopyDraft` em `drafts.js`), `recent_foods` e `lookup_barcode`. Rascunhos aceitam `update_items` e `remove_items` por `item_id` (id persistente `iid` dos itens do diário), `confirm_draft` é idempotente e reverte em falha, `undo_draft` desfaz o último confirmado; detalhes em `server/src/mcp/README.md`. Refeições salvas (`models/SavedMeal.js`, `assistant/mealTools.js`): `list_meals`, `save_meal`, `update_meal`, `delete_meal` e `log_meal` (esta gera rascunho via `createMealDraft`). Consentimento OAuth: o pedido fica ligado ao navegador por cookie e clientes fora de `mcp/clients.js` (`KNOWN_HOSTS`) são "não verificados". Cabeçalhos do app/site: `scripts/nginx/` e `scripts/check-headers.sh`. Ao criar
    ferramenta MCP, atualize os tópicos de `guide.js`. Cadastro/login, pagamento e conexões continuam só na SPA.
    Alimento ausente da base: o modelo do cliente chama `propose_food` (macros por
    100 g + medidas caseiras + origem); o servidor valida (`checkMacros`, nome sem
@@ -132,7 +132,7 @@ npm --prefix landing_page run dev
 npm --prefix web run build
 npm --prefix landing_page run build
 
-# validação sintática do backend (não há script de teste)
+# validação sintática do backend
 find server/src -name '*.js' -print0 | xargs -0 -n1 node --check
 
 # avaliação do assistente (chama a OpenAI, ~US$ 0,005 por caso; use Mongo local com alimentos)
@@ -146,11 +146,11 @@ npm --prefix server run import-taco
 Portas locais usuais: API `4000`, Vite `5173` e Nuxt `3000`. A SPA usa
 `VITE_API_URL` ou, se ausente, `http://localhost:4000`.
 
-Não há testes automatizados neste repositório e eles não são uma exigência no
-estado atual do projeto. Para mudanças de comportamento, execute os builds
-afetados e faça validação manual do fluxo relevante quando o ambiente e as
-credenciais necessários estiverem disponíveis. Não faça chamadas reais para
-OpenAI, SMTP ou Stripe sem autorização explícita.
+Há testes `node:test` só para as partes críticas (confirmação de rascunhos, refeições salvas e
+regressões de segurança): `npm --prefix server test`. Eles precisam de um `mongod` local
+descartável (`127.0.0.1:27018` por padrão, `MONGODB_URI_TEST` para mudar) e recusam rodar fora
+do localhost. Fora disso, execute os builds afetados e faça validação manual do fluxo relevante.
+Não faça chamadas reais para OpenAI, SMTP ou Stripe sem autorização explícita.
 
 ## Configuração e segredos
 

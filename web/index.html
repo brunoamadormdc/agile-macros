@@ -12,16 +12,7 @@
     <meta name="apple-mobile-web-app-title" content="MacroWeek" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="Controle sua alimentação com saldo semanal." />
-    <script>
-      // Aplica o tema salvo antes da primeira pintura (evita flash de cor).
-      (function () {
-        var light = localStorage.getItem("theme") === "light";
-        var root = document.documentElement;
-        root.classList.toggle("dark-mode", !light);
-        root.style.backgroundColor = light ? "#f8fafc" : "#0f172a";
-        document.querySelector('meta[name="theme-color"]').setAttribute("content", light ? "#f8fafc" : "#0f172a");
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <title>MacroWeek</title>

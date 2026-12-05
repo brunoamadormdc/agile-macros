@@ -22,6 +22,12 @@ const { validateOrThrow } = require("../utils/validation");
 const env = require("../config/env");
 const { LEGAL_VERSION } = require("../config/legal");
 const {
+  authIpLimiter,
+  loginEmailLimiter,
+  forgotEmailLimiter,
+  forgotIpLimiter,
+} = require("../middlewares/authLimits");
+const {
   requireAuth,
   requireAdmin,
   isAdminEmail,
@@ -182,18 +188,24 @@ async function checkAndRenewCredits(user) {
   return user;
 }
 
-router.post("/auth/register", async (req, res, next) => {
+// Hash falso para igualar o tempo de resposta quando o e-mail não existe (evita enumeração por tempo).
+const DUMMY_HASH = bcrypt.hashSync("macroweek-dummy-password", 10);
+
+router.post("/auth/register", authIpLimiter, async (req, res, next) => {
   try {
     const payload = validateOrThrow(registerSchema, req.body, "Invalid payload");
     const email = payload.email.toLowerCase();
-    const existing = await User.findOne({ email });
+    // O hash roda sempre, antes de saber se o e-mail existe: o tempo não revela a conta.
+    const passwordHash = await bcrypt.hash(payload.password, 10);
+    // E-mails de administrador não se cadastram pela API: a conta de admin precisa já existir
+    // (senão o primeiro a registrar o e-mail viraria admin, pois o cadastro não verifica o e-mail).
+    const existing = (await User.findOne({ email })) || isAdminEmail(email);
     if (existing) {
       return res
         .status(409)
         .json({ error: { message: "Email already in use" } });
     }
 
-    const passwordHash = await bcrypt.hash(payload.password, 10);
     const user = await User.create({
       email,
       passwordHash,
@@ -220,12 +232,13 @@ router.post("/auth/register", async (req, res, next) => {
   }
 });
 
-router.post("/auth/login", async (req, res, next) => {
+router.post("/auth/login", authIpLimiter, loginEmailLimiter, async (req, res, next) => {
   try {
     const payload = validateOrThrow(authSchema, req.body, "Invalid payload");
     const email = payload.email.toLowerCase();
     const user = await User.findOne({ email });
     if (!user) {
+      await bcrypt.compare(payload.password, DUMMY_HASH);
       return res
         .status(401)
         .json({ error: { message: "Invalid credentials" } });
@@ -258,16 +271,18 @@ router.post("/auth/login", async (req, res, next) => {
   }
 });
 
-router.post("/auth/forgot-password", async (req, res, next) => {
-  try {
-    const { email } = req.body;
-    if (!email) throw new Error("Email required");
+const forgotSchema = z.object({ email: z.string().email().max(254) });
+const FORGOT_MESSAGE = "If email exists, an email was sent.";
 
-    const user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
-      // Don't reveal user existence
-      return res.json({ message: "If email exists, an email was sent." });
-    }
+router.post("/auth/forgot-password", forgotIpLimiter, forgotEmailLimiter, async (req, res, next) => {
+  try {
+    const parsed = forgotSchema.safeParse(req.body);
+    // Mesma resposta, no mesmo instante, exista a conta ou não (e para entrada inválida).
+    res.json({ message: FORGOT_MESSAGE });
+    if (!parsed.success) return undefined;
+
+    const user = await User.findOne({ email: parsed.data.email.toLowerCase() });
+    if (!user) return undefined;
 
     const token = crypto.randomBytes(32).toString("hex");
     user.resetPasswordToken = token;
@@ -283,9 +298,13 @@ router.post("/auth/forgot-password", async (req, res, next) => {
          <p>Clique no link para redefinir: <a href="${resetLink}">${resetLink}</a></p>
          <p>O link expira em 1 hora.</p>`,
     );
-
-    return res.json({ message: "If email exists, an email was sent." });
+    return undefined;
   } catch (error) {
+    // A resposta já foi enviada: só registra, sem expor o motivo (SMTP fora do ar etc.).
+    if (res.headersSent) {
+      console.error("Falha ao processar a recuperação de senha:", error.message);
+      return undefined;
+    }
     return next(error);
   }
 });
@@ -1072,7 +1091,7 @@ router.post("/diary/:date/copy-range", async (req, res, next) => {
       throw err;
     }
 
-    const dates = listDateRange(payload.startDate, payload.endDate).filter(
+    const dates = listDateRange(payload.startDate, payload.endDate, 31).filter(
       (date) => date !== sourceDate,
     );
 

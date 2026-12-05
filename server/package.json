@@ -12,7 +12,8 @@
     "backfill-food-search": "node src/scripts/backfillFoodSearch.js",
     "eval-assistant": "node src/assistant/evals/run.js",
     "build-eval-cases": "node src/assistant/evals/buildCases.js",
-    "test": "node --test src/tests/"
+    "test": "node --test src/tests/",
+    "check-admins": "node src/scripts/checkAdminEmails.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -26,7 +27,6 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.10.0",
     "nodemailer": "^7.0.12",
-    "sharp": "^0.34.5",
     "stripe": "^20.3.0",
     "xss-clean": "^0.1.4",
     "zod": "^3.23.8"

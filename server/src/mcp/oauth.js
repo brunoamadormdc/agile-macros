@@ -16,6 +16,7 @@ const OAuthClient = require("../models/OAuthClient");
 const OAuthRequest = require("../models/OAuthRequest");
 const OAuthCode = require("../models/OAuthCode");
 const OAuthToken = require("../models/OAuthToken");
+const { bindingCookieName } = require("./clients");
 
 const ACCESS_TTL_S = 60 * 60;
 const REFRESH_TTL_S = 30 * 24 * 60 * 60;
@@ -206,14 +207,26 @@ router.get("/oauth/authorize", async (req, res, next) => {
       return fail("invalid_target", "resource desconhecido.");
     }
 
-    const request = await OAuthRequest.create({
+    // O pedido fica ligado ao navegador que abriu esta URL (cookie HttpOnly): quem recebe só o
+    // link da tela de consentimento, em outro navegador, não consegue decidir.
+    const rid = crypto.randomBytes(16).toString("hex");
+    const nonce = crypto.randomBytes(16).toString("base64url");
+    await OAuthRequest.create({
+      rid,
+      browserHash: hash(nonce),
       clientId: client.clientId,
       redirectUri: q.redirect_uri,
       state,
       codeChallenge: q.code_challenge,
       resource: resourceUrl(),
     });
-    return res.redirect(302, `${env.publicAppUrl}/connect?request=${request._id}`);
+    res.append(
+      "Set-Cookie",
+      `${bindingCookieName(rid)}=${nonce}; Path=/api/oauth/requests/${rid}; Max-Age=600; HttpOnly; SameSite=Lax${
+        env.publicApiUrl.startsWith("https:") ? "; Secure" : ""
+      }`,
+    );
+    return res.redirect(302, `${env.publicAppUrl}/connect?request=${rid}`);
   } catch (error) {
     return next(error);
   }

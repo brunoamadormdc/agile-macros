@@ -17,19 +17,39 @@
         <h2>Conectar o {{ info.clientName }} ao MacroWeek?</h2>
         <p class="who">Você está conectado como <strong>{{ auth.user?.email }}</strong>.</p>
 
-        <p class="can-title">O {{ info.clientName }} poderá:</p>
+        <div v-if="info.trust !== 'verified'" class="warning" role="alert">
+          <ShieldAlert :size="20" aria-hidden="true" />
+          <div>
+            <strong v-if="info.trust === 'local'">Aplicativo no seu computador, não verificado.</strong>
+            <strong v-else>Aplicativo não verificado.</strong>
+            <p>
+              O MacroWeek não reconhece este aplicativo e o nome dele pode ser qualquer um.
+              Ele receberá o acesso em <strong>{{ info.redirectHost }}</strong>.
+              Só continue se foi <strong>você</strong> quem pediu esta conexão agora, em um assistente que você usa.
+              Se alguém mandou este link, cancele.
+            </p>
+            <label class="ack">
+              <input v-model="acknowledged" type="checkbox" />
+              <span>Fui eu que iniciei esta conexão e confio em {{ info.redirectHost }}.</span>
+            </label>
+          </div>
+        </div>
+
+        <p class="can-title">O {{ info.clientName }} poderá, em seu nome:</p>
         <ul class="can">
-          <li><Check :size="16" aria-hidden="true" /> Ver o seu diário e o saldo semanal</li>
-          <li><Check :size="16" aria-hidden="true" /> Buscar alimentos no banco do MacroWeek</li>
-          <li><Check :size="16" aria-hidden="true" /> Propor registros de refeições e de peso, que só entram no diário depois da sua confirmação na conversa</li>
+          <li><Check :size="16" aria-hidden="true" /> Ler o seu diário, o saldo semanal, as metas, o peso e a gordura corporal</li>
+          <li><Check :size="16" aria-hidden="true" /> Registrar e alterar refeições (o MacroWeek mostra um rascunho e o assistente deve pedir a sua confirmação)</li>
+          <li><Check :size="16" aria-hidden="true" /> Registrar o seu peso e gordura corporal, definir metas e criar refeições salvas</li>
+          <li><Check :size="16" aria-hidden="true" /> Apagar registros de peso, de gordura corporal e refeições salvas</li>
         </ul>
         <p class="note">
-          Você pode desconectar a qualquer momento em <RouterLink to="/connections">Conexões</RouterLink>.
-          O acesso termina de imediato.
+          O assistente age por conta própria durante a conversa: confira o que ele propõe antes de confirmar.
+          Você pode desconectar a qualquer momento em <RouterLink to="/connections">Conexões</RouterLink>;
+          o acesso termina de imediato.
         </p>
 
         <div class="actions">
-          <button type="button" class="btn" :disabled="busy" @click="decide(true)">Permitir</button>
+          <button type="button" class="btn" :disabled="busy || (info.trust !== 'verified' && !acknowledged)" @click="decide(true)">Permitir</button>
           <button type="button" class="btn ghost" :disabled="busy" @click="decide(false)">Cancelar</button>
         </div>
         <p class="host">Você voltará para {{ info.redirectHost }}.</p>
@@ -51,6 +71,7 @@ const info = ref(null);
 const loading = ref(true);
 const busy = ref(false);
 const error = ref('');
+const acknowledged = ref(false);
 
 onMounted(async () => {
   const id = String(route.query.request || '');
@@ -67,7 +88,7 @@ async function decide(approve) {
   busy.value = true;
   try {
     // O servidor devolve o endereço do aplicativo com o código (ou o erro) e o estado.
-    window.location.href = await decideOAuthRequest(String(route.query.request), approve);
+    window.location.href = await decideOAuthRequest(String(route.query.request), approve, acknowledged.value);
   } catch (err) {
     busy.value = false;
     error.value = err?.response?.data?.error?.message || 'Não foi possível concluir. Tente de novo.';
@@ -137,5 +158,30 @@ h2 {
 
 .actions .btn {
   flex: 1;
+}
+
+.warning {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-warning, #d99a00);
+  background: rgba(217, 154, 0, 0.12);
+  font-size: 0.9rem;
+}
+
+.warning p {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.warning svg {
+  flex-shrink: 0;
+  color: var(--color-warning, #d99a00);
+}
+
+.ack {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
 }
 </style>

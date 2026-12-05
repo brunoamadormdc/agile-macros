@@ -174,12 +174,15 @@ export function discardAssistantDraft(id) {
 }
 
 // Conector MCP (Claude, ChatGPT): consentimento OAuth e conexões ativas.
+// Cookies: o pedido está ligado ao navegador que abriu o /oauth/authorize (cookie HttpOnly).
 export function getOAuthRequest(id) {
-  return api.get(`/api/oauth/requests/${id}`).then((res) => res.data);
+  return api.get(`/api/oauth/requests/${id}`, { withCredentials: true }).then((res) => res.data);
 }
 
-export function decideOAuthRequest(id, approve) {
-  return api.post(`/api/oauth/requests/${id}/decision`, { approve }).then((res) => res.data.redirectTo);
+export function decideOAuthRequest(id, approve, acknowledgeUnverified = false) {
+  return api
+    .post(`/api/oauth/requests/${id}/decision`, { approve, acknowledgeUnverified }, { withCredentials: true })
+    .then((res) => res.data.redirectTo);
 }
 
 export function getConnections() {
