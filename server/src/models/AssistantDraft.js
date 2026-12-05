@@ -15,6 +15,8 @@ const DraftItemSchema = new mongoose.Schema(
     carbs_g: { type: Number, required: true },
     fat_g: { type: Number, required: true },
     foodId: { type: String },
+    // Origem original do item quando copiado de outro dia (senão vale "ai").
+    source: { type: String, enum: ["manual", "preset", "catalog", "ai"] },
     // Data do item quando o rascunho cobre vários dias (senão vale a data do rascunho).
     date: { type: String },
     // true quando a nutrição veio de estimativa e não do banco de alimentos.

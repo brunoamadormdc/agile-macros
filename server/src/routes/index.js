@@ -29,16 +29,13 @@ const {
 const { track } = require("../utils/analytics");
 const { buildSearchPipeline, buildSearchFields } = require("../utils/foodSearch");
 const { checkMacros } = require("../utils/macroChecks");
-const {
-  mapProduct,
-  cleanName,
-  cleanBrand,
-  fetchProductByBarcode,
-} = require("../utils/openFoodFacts");
+const { cleanName, cleanBrand } = require("../utils/openFoodFacts");
 const { assertLabelRequest, readFoodLabel } = require("../utils/foodLabel");
 const Event = require("../models/Event");
 const { getOnboardingSummary, getOnboardingState } = require("../utils/onboarding");
 const { buildTargetFields } = require("../utils/targets");
+const { findFoodByBarcode } = require("../utils/barcode");
+const { getRecentFoods } = require("../utils/recentFoods");
 const { seedPresetsIfEmpty } = require("../utils/seed");
 const { sendEmail } = require("../utils/mailer");
 const crypto = require("crypto");
@@ -621,31 +618,7 @@ router.get("/foods/barcode/:code", foodWriteLimiter, async (req, res, next) => {
       "Código de barras inválido",
     );
 
-    let food = await FoodItem.findOne({ barcode })
-      .select(FOOD_PUBLIC_FIELDS)
-      .lean();
-    let origin = "catalog";
-    let reason = null;
-
-    if (!food) {
-      const product = await fetchProductByBarcode(barcode).catch((error) => {
-        console.error("Barcode lookup failed", error.message);
-        const err = new Error("Não foi possível consultar o produto agora.");
-        err.status = 502;
-        throw err;
-      });
-      const mapped = product ? mapProduct({ ...product, code: barcode }) : null;
-      if (mapped && mapped.doc) {
-        food = await FoodItem.findOneAndUpdate(
-          { barcode },
-          { $set: mapped.doc },
-          { upsert: true, new: true, lean: true, projection: FOOD_PUBLIC_FIELDS },
-        );
-        origin = "off";
-      } else {
-        reason = product ? "sem_dados_nutricionais" : "nao_encontrado";
-      }
-    }
+    const { food, origin, reason } = await findFoodByBarcode(barcode);
 
     track(req, "barcode_scan", {
       userId: req.user.id,
@@ -666,6 +639,7 @@ router.get("/foods/barcode/:code", foodWriteLimiter, async (req, res, next) => {
     return next(error);
   }
 });
+
 
 // Leitura da tabela nutricional por foto (IA de visão). Só devolve uma
 // proposta; o alimento é criado depois, por POST /food-items, após o usuário
@@ -761,43 +735,7 @@ router.post("/food-items", foodWriteLimiter, async (req, res, next) => {
 // repetir o alimento com um toque.
 router.get("/foods/recent", async (req, res, next) => {
   try {
-    const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
-
-    const foods = await DiaryEntry.aggregate([
-      { $match: { userId: req.user.id, date: { $gte: since } } },
-      { $unwind: "$items" },
-      { $sort: { date: -1 } },
-      {
-        $group: {
-          _id: { $toLower: "$items.label" },
-          label: { $first: "$items.label" },
-          qty: { $first: "$items.qty" },
-          unit: { $first: "$items.unit" },
-          kcal: { $first: "$items.kcal" },
-          protein_g: { $first: "$items.protein_g" },
-          carbs_g: { $first: "$items.carbs_g" },
-          fat_g: { $first: "$items.fat_g" },
-          count: { $sum: 1 },
-          lastDate: { $first: "$date" },
-        },
-      },
-      { $project: { _id: 0 } },
-      { $sort: { lastDate: -1, count: -1 } },
-      { $limit: 200 },
-    ]);
-
-    const recent = foods.slice(0, 10);
-    const frequent = foods
-      .filter((food) => food.count >= 2)
-      .sort(
-        (a, b) =>
-          b.count - a.count || (a.lastDate < b.lastDate ? 1 : -1),
-      )
-      .slice(0, 10);
-
-    return res.json({ recent, frequent });
+    return res.json(await getRecentFoods(req.user.id));
   } catch (error) {
     return next(error);
   }

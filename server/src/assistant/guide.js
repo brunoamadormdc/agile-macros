@@ -134,9 +134,48 @@ const TOPICS = {
       { n: 2, do: "Se quiser ideias de alimentos comuns (por proteína, kcal, categoria), use suggest_foods.", tool: "suggest_foods" },
       { n: 3, do: "Persistindo, estime os valores por 100 g (de preferência do rótulo ou de um equivalente) e chame propose_food com medidas caseiras. Ele devolve um food_id para usar no create_draft.", tool: "propose_food" },
       { n: 4, do: "Avise o usuário que o alimento é estimado pela IA (estimated_by_ai) e que os números são aproximados." },
+      { n: 5, do: "Produto embalado com código de barras ou rótulo: use o tópico barcode_and_label (lookup_barcode e propose_food com barcode)." },
     ],
     rules: ["Não cadastre alimento duplicado: busque antes.", "Limite diário de propostas; nomes e macros passam por validação."],
     related: ["daily_logging"],
+  },
+
+  repeat_meals: {
+    title: "Repetir refeições e dias (o de sempre)",
+    when_to_use: "A pessoa come igual a outro dia, quer repetir uma refeição, copiar o dia de ontem ou lançar \"o de sempre\".",
+    goal: "Registrar rápido o que já foi registrado antes, sem digitar tudo de novo.",
+    steps: [
+      { n: 1, do: "Identifique o que repetir: um dia inteiro, uma refeição ou alimentos específicos, e para quais dias (get_today ajuda com datas relativas).", tool: "get_today", wait_for_user: true },
+      { n: 2, do: "Se não souber qual dia copiar, use get_day para ver os itens (e os índices) do dia de origem, ou recent_foods para ver o que a pessoa mais come.", tool: "get_day" },
+      { n: 3, do: "Dia ou refeição inteira: copy_days com source_date, target_dates (ou start_date+end_date), meals se for só uma refeição e indices se forem itens específicos. Por padrão ADICIONA; use replace=true só se o usuário quiser trocar o que já está nos dias de destino.", tool: "copy_days" },
+      { n: 4, do: "Alimento solto que ele costuma comer: recent_foods devolve os valores da última vez; use-os em create_draft (item com label, quantity, unit, kcal e macros).", tool: "recent_foods" },
+      { n: 5, do: "Mostre o rascunho por dia (efeito na semana e, com replace, o que sai) e peça confirmação. Só então confirm_draft.", tool: "confirm_draft", wait_for_user: true },
+    ],
+    rules: [
+      "copy_days copia os itens como estavam: se a porção mudou, ajuste depois com remove_items + create_draft.",
+      "Com replace=true deixe claro quais itens serão removidos antes de pedir confirmação.",
+      "Para completar só os dias vazios com os mesmos alimentos use fill_empty_days (não mexe nos dias já preenchidos).",
+    ],
+    related: ["daily_logging", "multi_day", "week_review"],
+  },
+
+  barcode_and_label: {
+    title: "Produto de mercado: código de barras e rótulo",
+    when_to_use: "A pessoa comeu um produto embalado, mandou o código de barras ou a foto do rótulo nutricional.",
+    goal: "Registrar o produto com os valores certos do rótulo.",
+    steps: [
+      { n: 1, do: "Com o número do código de barras (digitado ou lido da foto da embalagem), chame lookup_barcode.", tool: "lookup_barcode" },
+      { n: 2, do: "found=true: use o food_id em create_draft com a porção (g, ml ou medida). Confira o nome e a marca com o usuário.", tool: "create_draft" },
+      { n: 3, do: "found=false ou sem foto do código: peça a foto da tabela nutricional (ou os valores). Leia a tabela com atenção: converta tudo para POR 100 g (ou 100 ml); se a tabela for por porção (ex.: porção de 30 g), multiplique por 100/porção_em_gramas.", wait_for_user: true },
+      { n: 4, do: "Chame propose_food com name, brand, barcode (se souber), unit, per_100, measures (a porção da embalagem com o peso em gramas) e basis=rotulo. Use o food_id devolvido em create_draft.", tool: "propose_food" },
+      { n: 5, do: "Avise o usuário que o produto foi cadastrado a partir do rótulo (aparece como estimado até a revisão).", say_to_user: "Cadastrei o produto pelo rótulo e já usei os valores no rascunho." },
+    ],
+    rules: [
+      "Não invente valores ilegíveis: se a foto estiver ruim, peça outra.",
+      "As calorias precisam bater com os macros (4/4/9 kcal por grama); o servidor recusa valores incoerentes.",
+      "Nunca peça nem guarde a foto: você lê na conversa e envia só os números.",
+    ],
+    related: ["find_foods", "daily_logging"],
   },
 
   corrections: {
@@ -267,7 +306,7 @@ const TOPICS = {
     steps: [
       { n: 1, do: "get_account devolve plano e links úteis (app, calculadora, planos, conexões).", tool: "get_account" },
       { n: 2, do: "O MCP é gratuito em todos os planos. O assistente de registro dentro do app é do plano Plus." },
-      { n: 3, do: `Só no app (${env.publicAppUrl}): criar conta e login, assinar o Plus (pagamento), recuperar senha, ver e revogar conexões (/connections), ler rótulo por foto, ler código de barras, refeições salvas.` },
+      { n: 3, do: `Só no app (${env.publicAppUrl}): criar conta e login, assinar o Plus (pagamento), recuperar senha e ver ou revogar conexões (/connections). Rótulo e código de barras funcionam por aqui (topic barcode_and_label); refeições salvas (presets) ainda não existem pelo chat: use copy_days ou recent_foods.` },
     ],
     rules: ["Nunca peça senha, token ou dados de cartão no chat."],
     related: ["troubleshooting"],
@@ -293,8 +332,8 @@ const TOOL_MAP = {
   conta_e_meta: ["get_account", "plan_target", "set_target"],
   gordura_corporal: ["log_body_fat", "get_body_fat_history", "delete_body_fat"],
   peso: ["log_weight", "get_weight_history", "delete_weight", "set_weight_goal"],
-  alimentos: ["search_food", "suggest_foods", "propose_food"],
-  registro: ["get_today", "get_day", "create_draft", "confirm_draft", "discard_draft", "create_days_draft", "fill_empty_days"],
+  alimentos: ["search_food", "suggest_foods", "propose_food", "lookup_barcode"],
+  registro: ["get_today", "get_day", "create_draft", "confirm_draft", "discard_draft", "create_days_draft", "fill_empty_days", "copy_days", "recent_foods"],
   semana: ["get_week_balance", "get_week_stats", "get_week_projection", "plan_week_finish"],
   lixo_e_eventos: ["plan_treat", "plan_event_meal"],
   ajuda: ["get_guide", "list_tools"],
@@ -372,13 +411,13 @@ const definitions = [
   {
     name: "get_guide",
     description:
-      "Guia de orientação do MacroWeek: diz o que fazer agora, passo a passo, conforme o estado da conta (sem meta, sem registros, sem peso...). Sem argumentos devolve o resumo da jornada, as regras de conversa, o índice de temas, o mapa de ferramentas e a próxima ação recomendada. Com topic devolve o passo a passo detalhado (onboarding, body_fat_photo, first_day, daily_logging, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting) ou all para todos. CHAME NO INÍCIO de uma conversa nova, quando o usuário não souber o que fazer, pedir ajuda ou quiser começar.",
+      "Guia de orientação do MacroWeek: diz o que fazer agora, passo a passo, conforme o estado da conta (sem meta, sem registros, sem peso...). Sem argumentos devolve o resumo da jornada, as regras de conversa, o índice de temas, o mapa de ferramentas e a próxima ação recomendada. Com topic devolve o passo a passo detalhado (onboarding, body_fat_photo, first_day, daily_logging, repeat_meals, barcode_and_label, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting) ou all para todos. CHAME NO INÍCIO de uma conversa nova, quando o usuário não souber o que fazer, pedir ajuda ou quiser começar.",
     parameters: {
       type: "object",
       properties: {
         topic: {
           type: "string",
-          description: "Tema do guia: overview (padrão), all, onboarding, body_fat_photo, first_day, daily_logging, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting.",
+          description: "Tema do guia: overview (padrão), all, onboarding, body_fat_photo, first_day, daily_logging, repeat_meals, barcode_and_label, find_foods, corrections, multi_day, week_review, treat_and_events, weight, target_change, safety_and_limits, account_and_plans, troubleshooting.",
         },
       },
     },

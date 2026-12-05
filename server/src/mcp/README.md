@@ -94,3 +94,15 @@ Regras: só maiores de 18 anos (`adult_confirmed`), foto exige faixa `low/high` 
 confiança máxima `medium`, grava só com `confirm: true`, não recalcula a meta existente. O protocolo
 para o modelo (consentimento, fotos, referências, limites) fica em `assistant/bodyFatProtocol.js` e no
 tema `body_fat_photo` do `get_guide`. `get_body_fat_history` e `delete_body_fat` completam o conjunto.
+
+### Repetir, recentes e produtos
+
+| Ferramenta | Faz |
+|---|---|
+| `copy_days` | Copia um dia, refeições (`meals`) ou itens (`indices`) para outros dias (`target_dates` ou intervalo, até 14). Adiciona por padrão; `replace=true` inclui no mesmo rascunho a remoção do que o destino já tinha. Só grava com `confirm_draft`. Os itens vão como estavam (`source` original preservado). |
+| `recent_foods` | Mais recentes e mais frequentes dos últimos 60 dias, com a última quantidade e os valores. Mesma consulta da SPA (`utils/recentFoods.js`). |
+| `lookup_barcode` | Catálogo e depois Open Food Facts (`utils/barcode.js`, compartilhado com `/api/foods/barcode`). Sem dado confiável, o fluxo é ler o rótulo e usar `propose_food` com `barcode`. |
+
+Rótulo por foto: o modelo do cliente lê a imagem e envia só os números (`propose_food`, por 100 g/ml,
+`basis=rotulo`); o servidor não recebe a foto nem chama modelo de visão. Refeições salvas (presets) existem
+na API mas a SPA não as usa, por isso não há ferramenta MCP para elas.

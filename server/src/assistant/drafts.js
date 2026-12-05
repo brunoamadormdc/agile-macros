@@ -154,7 +154,7 @@ function summarizeDraft(draft, dayBefore, dayItems = [], entriesByDate = null) {
     .filter((r) => r.date === draft.date)
     .reduce((sum, r) => sum + r.kcal, 0);
   const dates = [...new Set(draft.items.map((item) => item.date || draft.date))].sort();
-  const multi = dates.length > 1 || draft.onlyEmptyDays;
+  const multi = dates.length > 1 || draft.onlyEmptyDays || draft.removals.some((r) => r.date !== draft.date);
 
   // Vários dias: um bloco por data, com o que o dia já tinha.
   const days = multi
@@ -167,7 +167,7 @@ function summarizeDraft(draft, dayBefore, dayItems = [], entriesByDate = null) {
           items: list.length,
           totals: macros(totals),
           day_kcal_before: round1(before.kcal),
-          day_kcal_after: round1(before.kcal + totals.kcal),
+          day_kcal_after: round1(before.kcal + totals.kcal - draft.removals.filter((r) => r.date === date).reduce((sum, r) => sum + r.kcal, 0)),
         };
       })
     : undefined;
@@ -293,6 +293,71 @@ async function createMultiDayDraft(ctx, { days, onlyEmptyDays = false }) {
   return { ...summarizeDraft(draft, { kcal: 0 }, [], entriesByDate), skipped_days: skipped };
 }
 
+// Copia itens de um dia para outros dias. Os itens vão como estão (já validados quando
+// foram registrados). Com `replace`, o que os dias de destino já tinham sai no mesmo rascunho
+// (só as refeições copiadas, se `meals` for informado).
+async function createCopyDraft(ctx, { sourceDate, targetDates, meals, indices, replace = false }) {
+  const source = parseDate(sourceDate, "source_date");
+  const dates = [...new Set(targetDates.map((date) => parseDate(date, "target_dates")))].filter((date) => date !== source).sort();
+  if (!dates.length) throw new ToolError("Informe ao menos um dia de destino diferente do dia de origem.");
+  if (dates.length > MAX_DAYS) throw new ToolError(`No máximo ${MAX_DAYS} dias de destino por rascunho.`);
+
+  const sourceEntry = await DiaryEntry.findOne({ userId: ctx.userId, date: source }).lean();
+  let picked = (sourceEntry?.items || []).map((item, index) => ({ item, index }));
+  if (!picked.length) throw new ToolError(`O dia ${source} não tem itens para copiar.`);
+  if (indices?.length) {
+    const missing = indices.find((index) => !picked.some((entry) => entry.index === index));
+    if (missing !== undefined) throw new ToolError(`Não há item no índice ${missing} do dia ${source}. Use get_day.`);
+    picked = picked.filter((entry) => indices.includes(entry.index));
+  }
+  if (meals?.length) picked = picked.filter(({ item }) => meals.includes(item.meal || "other"));
+  if (!picked.length) throw new ToolError("Nenhum item corresponde aos filtros informados.");
+  if (picked.length * dates.length > MAX_TOTAL_ITEMS) throw new ToolError(`No máximo ${MAX_TOTAL_ITEMS} itens no total.`);
+
+  const entries = await DiaryEntry.find({ userId: ctx.userId, date: { $in: dates } }).lean();
+  const entriesByDate = Object.fromEntries(entries.map((entry) => [entry.date, entry]));
+
+  const items = [];
+  const removals = [];
+  for (const date of dates) {
+    for (const { item } of picked) {
+      items.push({
+        meal: MEALS.includes(item.meal) ? item.meal : "other",
+        label: item.label,
+        qty: item.qty,
+        unit: item.unit,
+        kcal: item.kcal,
+        protein_g: item.protein_g,
+        carbs_g: item.carbs_g,
+        fat_g: item.fat_g,
+        source: item.source,
+        estimated: Boolean(item.estimated),
+        date,
+      });
+    }
+    if (replace) {
+      (entriesByDate[date]?.items || []).forEach((existing, index) => {
+        if (meals?.length && !meals.includes(existing.meal || "other")) return;
+        removals.push({ date, index, label: existing.label, kcal: existing.kcal });
+      });
+    }
+  }
+
+  const draft = await AssistantDraft.create({
+    userId: ctx.userId,
+    channel: ctx.channel || "mcp",
+    date: dates[0],
+    items,
+    removals,
+    expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
+  });
+  const summary =
+    dates.length === 1
+      ? summarizeDraft(draft, calcTotals(entriesByDate[dates[0]]?.items || []), entriesByDate[dates[0]]?.items || [])
+      : summarizeDraft(draft, { kcal: 0 }, [], entriesByDate);
+  return { ...summary, copied_from: { date: source, items: picked.length }, replace };
+}
+
 async function loadPendingDraft(userId, draftId) {
   const draft = await AssistantDraft.findOne({
     _id: draftId,
@@ -380,7 +445,7 @@ async function confirmDraft(userId, draftId) {
         protein_g: round2(item.protein_g),
         carbs_g: round2(item.carbs_g),
         fat_g: round2(item.fat_g),
-        source: "ai",
+        source: item.source || "ai",
         estimated: item.estimated || undefined,
       });
       track(null, "item_added", { userId, props: { source: "ai", meal: item.meal } });
@@ -444,6 +509,7 @@ module.exports = {
   MEALS,
   createDraft,
   createMultiDayDraft,
+  createCopyDraft,
   confirmDraft,
   discardDraft,
   summarizeDraft,

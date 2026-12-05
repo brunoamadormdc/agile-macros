@@ -16,6 +16,7 @@ const { loadWeek, weekStats, weekProjection, weekPlans, macroTotals } = require(
 const { planTreat, planEventMeal } = require("./treatPlan");
 const account = require("./account");
 const guide = require("./guide");
+const diaryTools = require("./diaryTools");
 
 const round1 = (value) => Math.round(value * 10) / 10;
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -216,6 +217,14 @@ async function proposeFood(ctx, args) {
   }
   if (!measures.length) throw new ToolError("Informe ao menos uma medida caseira válida (ex.: { unit: 'fatia', grams: 25 }).");
 
+  if (args.barcode && !/^\d{8,14}$/.test(args.barcode)) throw new ToolError("barcode deve ter de 8 a 14 dígitos.");
+  if (args.barcode) {
+    const byBarcode = await FoodItem.findOne({ barcode: args.barcode }).lean();
+    if (byBarcode) {
+      return { already_exists: true, food: foodView(byBarcode), message: "Este código de barras já está na base. Use este food_id em create_draft." };
+    }
+  }
+
   // Já existe? Devolve o existente em vez de duplicar.
   const key = normalizeText(`${name} ${brand || ""}`);
   const candidates = await FoodItem.aggregate(buildSearchPipeline(`${name} ${brand || ""}`, 10));
@@ -239,6 +248,7 @@ async function proposeFood(ctx, args) {
   const food = await FoodItem.create({
     name,
     brand,
+    ...(args.barcode && { barcode: args.barcode }),
     calories: round(kcal),
     protein: round(protein_g),
     carbs: round(carbs_g),
@@ -388,6 +398,7 @@ const definitions = [
       properties: {
         name: { type: "string", description: "Nome do alimento, sem marca (ex.: 'Pão de queijo congelado')." },
         brand: { type: "string", description: "Marca, se for produto de mercado." },
+        barcode: { type: "string", description: "Código de barras (8 a 14 dígitos) do produto, se conhecido; permite achá-lo depois por lookup_barcode." },
         unit: { type: "string", enum: ["g", "ml"], description: "g para sólidos, ml para líquidos." },
         per_100: {
           type: "object",
@@ -654,6 +665,7 @@ const handlers = {
         z.object({
           name: z.string().min(1).max(120),
           brand: z.string().max(80).optional(),
+          barcode: z.string().max(20).optional(),
           unit: z.enum(["g", "ml"]),
           per_100: z.object({
             kcal: z.number().min(0).max(1000),
@@ -691,9 +703,9 @@ const handlers = {
 
 // Executa uma ferramenta. Erros do modelo viram `{ error }` para ele corrigir;
 // os demais (falha de banco etc.) sobem.
-// Conta, onboarding, meta, peso e guia: só no MCP (fora de AGENT_TOOLS).
-definitions.push(...account.definitions, ...guide.definitions);
-Object.assign(handlers, account.handlers, guide.handlers);
+// Conta, onboarding, meta, peso, guia, copiar dias, recentes e código de barras: só no MCP (fora de AGENT_TOOLS).
+definitions.push(...account.definitions, ...guide.definitions, ...diaryTools.definitions);
+Object.assign(handlers, account.handlers, guide.handlers, diaryTools.handlers);
 
 async function callTool(name, args, ctx) {
   const handler = handlers[name];
@@ -709,4 +721,4 @@ async function callTool(name, args, ctx) {
 // O agente do app não confirma sozinho: a confirmação é uma ação do usuário na interface.
 const AGENT_TOOLS = ["search_food", "suggest_foods", "get_day", "get_week_balance", "create_draft"];
 
-module.exports = { definitions, callTool, AGENT_TOOLS };
+module.exports = { definitions, callTool, AGENT_TOOLS, foodView };

@@ -84,8 +84,9 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
    `delete_weight`, `set_weight_goal`), gordura corporal opcional por foto (`log_body_fat`,
    `get_body_fat_history`, `delete_body_fat`; a foto nunca vai ao servidor, só o percentual)
    e `get_guide` (orientação passo a passo,
-   dinâmica pelo estado da conta). Ao criar ferramenta MCP, atualize os tópicos de
-   `guide.js`. Cadastro/login, pagamento e conexões continuam só na SPA.
+   dinâmica pelo estado da conta). Repetição e produtos: `copy_days` (rascunho, usa
+   `createCopyDraft` em `drafts.js`), `recent_foods` e `lookup_barcode`. Ao criar
+   ferramenta MCP, atualize os tópicos de `guide.js`. Cadastro/login, pagamento e conexões continuam só na SPA.
    Alimento ausente da base: o modelo do cliente chama `propose_food` (macros por
    100 g + medidas caseiras + origem); o servidor valida (`checkMacros`, nome sem
    dado pessoal, sem duplicata, 100/dia por usuário) e cria um `FoodItem`
