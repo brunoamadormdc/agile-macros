@@ -4,7 +4,7 @@ const DiaryEntry = require("../models/DiaryEntry");
 const Event = require("../models/Event");
 const FoodItem = require("../models/FoodItem");
 const { checkMacros } = require("../utils/macroChecks");
-const { buildSearchFields } = require("../utils/foodSearch");
+const { buildSearchFields, USER_SOURCES } = require("../utils/foodSearch");
 const env = require("../config/env");
 
 // Montado em /api/admin atrás de requireAuth + requireAdmin.
@@ -315,13 +315,15 @@ const foodView = (food) => ({
 router.get("/food-candidates", async (req, res, next) => {
   try {
     const status = ["pending", "approved", "rejected"].includes(req.query.status) ? req.query.status : "pending";
-    const foods = await FoodItem.find({ source: "ai_mcp", review: status })
+    // Fila: alimentos de usuários (IA, rótulo, manual) ainda sem decisão contam como pendentes.
+    const reviewMatch = status === "pending" ? { $in: ["pending", null] } : status;
+    const foods = await FoodItem.find({ source: { $in: USER_SOURCES }, review: reviewMatch })
       .sort({ uses: -1, createdAt: -1 })
       .limit(100)
       .lean();
     const counts = await FoodItem.aggregate([
-      { $match: { source: "ai_mcp" } },
-      { $group: { _id: "$review", n: { $sum: 1 } } },
+      { $match: { source: { $in: USER_SOURCES } } },
+      { $group: { _id: { $ifNull: ["$review", "pending"] }, n: { $sum: 1 } } },
     ]);
     return res.json({
       status,
@@ -337,7 +339,7 @@ router.get("/food-candidates", async (req, res, next) => {
 router.post("/food-candidates/:id", async (req, res, next) => {
   try {
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) return res.status(404).json({ error: { message: "Alimento não encontrado." } });
-    const food = await FoodItem.findOne({ _id: req.params.id, source: "ai_mcp" });
+    const food = await FoodItem.findOne({ _id: req.params.id, source: { $in: USER_SOURCES } });
     if (!food) return res.status(404).json({ error: { message: "Alimento não encontrado." } });
 
     const { action, edits } = req.body || {};

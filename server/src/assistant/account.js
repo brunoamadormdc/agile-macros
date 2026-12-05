@@ -12,15 +12,16 @@ const env = require("../config/env");
 const { track } = require("../utils/analytics");
 const { getOnboardingState } = require("../utils/onboarding");
 const { buildTargetFields } = require("../utils/targets");
-const { shiftISODate } = require("../utils/dates");
+const { shiftISODate, isValidISODate } = require("../utils/dates");
 const { ACTIVITY_LEVELS, BODY_FAT_REFERENCE, PACES, calculatePlan, paceOptions, safetyFloor } = require("../utils/targetPlan");
 const { ToolError } = require("./drafts");
+const { issueConfirmToken, requireConfirmToken } = require("./confirmToken");
 const { PHOTO_PROTOCOL } = require("./bodyFatProtocol");
 const { loadWeek, nowInBrazil } = require("./weekPlan");
 
 const round1 = (value) => Math.round(value * 10) / 10;
 const round0 = (value) => Math.round(value);
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dateSchema = z.string().refine(isValidISODate, "data inválida (use YYYY-MM-DD, entre 2000 e um ano à frente)");
 const KCAL_PER_KG = 7700;
 const MIN_ADULT_AGE = 18;
 const MAX_DAILY_KCAL = 6000;
@@ -469,6 +470,7 @@ const setTargetSchema = z.object({
     .object({ protein_g: z.number().min(0).max(1000), carbs_g: z.number().min(0).max(2000), fat_g: z.number().min(0).max(1000) })
     .optional(),
   confirm: z.boolean().optional(),
+  confirm_token: z.string().max(200).optional(),
 });
 
 async function setTarget(ctx, rawArgs) {
@@ -562,9 +564,11 @@ async function setTarget(ctx, rawArgs) {
     return {
       status: "needs_confirmation",
       will_save: preview,
-      next: "Mostre a meta ao usuário e pergunte se pode salvar. Só depois que ele confirmar de forma explícita, chame set_target de novo com os mesmos dados e confirm=true.",
+      confirm_token: issueConfirmToken(ctx.userId, "set_target", args),
+      next: "Mostre a meta ao usuário e pergunte se pode salvar. Só depois que ele confirmar de forma explícita, chame set_target de novo com os MESMOS dados, confirm=true e este confirm_token.",
     };
   }
+  requireConfirmToken(ctx.userId, "set_target", args, args.confirm_token);
 
   const update = { userId: ctx.userId, ...fields };
   if (profile) update.profile = profile;
@@ -623,12 +627,26 @@ function weightSummary(entries, goalKg) {
 }
 
 async function logWeight(ctx, rawArgs) {
-  const args = parse(logWeightSchema, rawArgs);
+  const args = parse(z.object({ weight_kg: z.number().min(30).max(300), date: dateSchema.optional(), confirm_token: z.string().max(200).optional() }), rawArgs);
   const today = nowInBrazil().date;
   const date = args.date || today;
   if (date > shiftISODate(today, 1)) throw new ToolError("Não dá para registrar o peso de um dia futuro.");
   const previous = await WeightEntry.findOne({ userId: ctx.userId, date: { $lt: date } }).sort({ date: -1 }).select("date weightKg -_id").lean();
   const kg = round1(args.weight_kg);
+  // Sobrescrever um peso já registrado (com outro valor) passa pela prévia; registrar um dia novo grava na hora.
+  const existing = await WeightEntry.findOne({ userId: ctx.userId, date }).select("weightKg -_id").lean();
+  if (existing && existing.weightKg !== kg) {
+    const payload = { date, weight_kg: kg };
+    if (!args.confirm_token) {
+      return {
+        status: "needs_confirmation",
+        will_replace: { date, current_kg: existing.weightKg, new_kg: kg },
+        confirm_token: issueConfirmToken(ctx.userId, "log_weight", payload),
+        next: "Já existe um peso nesta data. Pergunte ao usuário se quer substituir e, só depois do \"sim\", chame log_weight de novo com os mesmos dados e o confirm_token.",
+      };
+    }
+    requireConfirmToken(ctx.userId, "log_weight", payload, args.confirm_token);
+  }
   await WeightEntry.findOneAndUpdate({ userId: ctx.userId, date }, { $set: { weightKg: kg } }, { upsert: true, setDefaultsOnInsert: true });
   track(null, "weight_logged", { userId: ctx.userId, props: { channel: "mcp" } });
   const user = await User.findById(ctx.userId).select("goalWeightKg").lean();
@@ -661,9 +679,20 @@ async function getWeightHistory(ctx, rawArgs) {
 }
 
 async function deleteWeight(ctx, rawArgs) {
-  const { date } = parse(z.object({ date: dateSchema }), rawArgs);
-  const result = await WeightEntry.deleteOne({ userId: ctx.userId, date });
-  return { status: result.deletedCount ? "deleted" : "not_found", date };
+  const { date, confirm_token: token } = parse(z.object({ date: dateSchema, confirm_token: z.string().max(200).optional() }), rawArgs);
+  const existing = await WeightEntry.findOne({ userId: ctx.userId, date }).select("weightKg -_id").lean();
+  if (!existing) return { status: "not_found", date };
+  if (!token) {
+    return {
+      status: "needs_confirmation",
+      will_delete: { date, weight_kg: existing.weightKg },
+      confirm_token: issueConfirmToken(ctx.userId, "delete_weight", { date }),
+      next: "Pergunte ao usuário se pode apagar este peso. Só depois do \"sim\" explícito chame delete_weight de novo com o mesmo date e o confirm_token.",
+    };
+  }
+  requireConfirmToken(ctx.userId, "delete_weight", { date }, token);
+  await WeightEntry.deleteOne({ userId: ctx.userId, date });
+  return { status: "deleted", date };
 }
 
 async function setWeightGoal(ctx, rawArgs) {
@@ -696,6 +725,7 @@ const logBodyFatSchema = z.object({
   date: dateSchema.optional(),
   adult_confirmed: z.boolean().optional(),
   confirm: z.boolean().optional(),
+  confirm_token: z.string().max(200).optional(),
 });
 
 async function logBodyFat(ctx, rawArgs) {
@@ -739,9 +769,11 @@ async function logBodyFat(ctx, rawArgs) {
       status: "needs_confirmation",
       will_save: preview,
       warning,
-      next: "Mostre o valor (e a faixa) ao usuário e pergunte se concorda ou quer corrigir. Só depois do \"sim\" explícito chame log_body_fat de novo com os mesmos dados e confirm=true.",
+      confirm_token: issueConfirmToken(ctx.userId, "log_body_fat", args),
+      next: "Mostre o valor (e a faixa) ao usuário e pergunte se concorda ou quer corrigir. Só depois do \"sim\" explícito chame log_body_fat de novo com os MESMOS dados, confirm=true e este confirm_token.",
     };
   }
+  requireConfirmToken(ctx.userId, "log_body_fat", args, args.confirm_token);
 
   await BodyFatEntry.findOneAndUpdate(
     { userId: ctx.userId, date },
@@ -785,15 +817,26 @@ async function getBodyFatHistory(ctx, rawArgs) {
 }
 
 async function deleteBodyFat(ctx, rawArgs) {
-  const { date } = parse(z.object({ date: dateSchema }), rawArgs);
-  const result = await BodyFatEntry.deleteOne({ userId: ctx.userId, date });
+  const { date, confirm_token: token } = parse(z.object({ date: dateSchema, confirm_token: z.string().max(200).optional() }), rawArgs);
+  const existing = await BodyFatEntry.findOne({ userId: ctx.userId, date }).select("pct -_id").lean();
+  if (!existing) return { status: "not_found", date };
+  if (!token) {
+    return {
+      status: "needs_confirmation",
+      will_delete: { date, pct: existing.pct },
+      confirm_token: issueConfirmToken(ctx.userId, "delete_body_fat", { date }),
+      next: "Pergunte ao usuário se pode apagar este registro. Só depois do \"sim\" explícito chame delete_body_fat de novo com o mesmo date e o confirm_token.",
+    };
+  }
+  requireConfirmToken(ctx.userId, "delete_body_fat", { date }, token);
+  await BodyFatEntry.deleteOne({ userId: ctx.userId, date });
   // Se era a medida usada no perfil, o perfil passa a usar a anterior (ou nenhuma).
   const latest = await BodyFatEntry.findOne({ userId: ctx.userId }).sort({ date: -1 }).select("pct").lean();
   await UserSettings.updateOne(
     { userId: ctx.userId, "profile.goal": { $exists: true } },
     latest ? { $set: { "profile.bodyFatPct": latest.pct } } : { $unset: { "profile.bodyFatPct": "" } },
   );
-  return { status: result.deletedCount ? "deleted" : "not_found", date };
+  return { status: "deleted", date };
 }
 
 // ---------------------------------------------------------- definições
@@ -847,7 +890,7 @@ const definitions = [
   {
     name: "set_target",
     description:
-      "Salva a meta semanal. Sem confirm=true só mostra a PRÉVIA (status needs_confirmation, com a meta atual que seria substituída). Só chame com confirm=true depois que o usuário confirmar de forma explícita. Duas formas: (1) pelo perfil, com os mesmos dados de plan_target (goal_intent) + pace (gentle|moderate|fast; omita em maintain) + track_macros (padrão true: acompanha macros; false: só kcal); o servidor recalcula, nunca confie em números do cliente; (2) manual, com weekly_kcal OU daily_macros {protein_g, carbs_g, fat_g} por dia. Recusa metas abaixo do mínimo de segurança (1.200 kcal/dia mulher, 1.500 homem ou perfil desconhecido). Ao salvar pela primeira vez, conclui o onboarding.",
+      "Salva a meta semanal em DOIS passos. Passo 1, sem confirm: devolve a PRÉVIA (status needs_confirmation, com a meta atual que seria substituída) e um confirm_token. Passo 2: só depois que o usuário confirmar de forma explícita, chame de novo com os MESMOS dados, confirm=true e o confirm_token (sem ele, ou com dados diferentes, o servidor recusa). Duas formas: (1) pelo perfil, com os mesmos dados de plan_target (goal_intent) + pace (gentle|moderate|fast; omita em maintain) + track_macros (padrão true: acompanha macros; false: só kcal); o servidor recalcula, nunca confie em números do cliente; (2) manual, com weekly_kcal OU daily_macros {protein_g, carbs_g, fat_g} por dia. Recusa metas abaixo do mínimo de segurança (1.200 kcal/dia mulher, 1.500 homem ou perfil desconhecido). Ao salvar pela primeira vez, conclui o onboarding.",
     parameters: {
       type: "object",
       properties: {
@@ -862,13 +905,14 @@ const definitions = [
           required: ["protein_g", "carbs_g", "fat_g"],
         },
         confirm: { type: "boolean", description: "true só depois da confirmação explícita do usuário." },
+        confirm_token: { type: "string", description: "Token devolvido pela prévia (obrigatório com confirm=true)." },
       },
     },
   },
   {
     name: "log_body_fat",
     description:
-      "Registra o percentual de gordura corporal (3–60%) e o aplica ao perfil usado no cálculo da meta. A foto NUNCA é enviada ao servidor: o modelo olha a imagem na conversa e envia só o número. Sem confirm=true devolve a prévia; só chame com confirm=true depois que o usuário confirmar o valor. source: photo_estimate (exige faixa low/high, adult_confirmed=true e só vale para maiores de 18; confiança máxima medium), bioimpedance, dexa, calipers ou manual. Não recalcula a meta existente: ofereça plan_target com use_saved_profile.",
+      "Registra o percentual de gordura corporal (3–60%) e o aplica ao perfil usado no cálculo da meta, em DOIS passos: sem confirm devolve a prévia e um confirm_token; só depois que o usuário confirmar o valor, chame de novo com os MESMOS dados, confirm=true e o confirm_token. A foto NUNCA é enviada ao servidor: o modelo olha a imagem na conversa e envia só o número. source: photo_estimate (exige faixa low/high, adult_confirmed=true e só vale para maiores de 18; confiança máxima medium), bioimpedance, dexa, calipers ou manual. Não recalcula a meta existente: ofereça plan_target com use_saved_profile.",
     parameters: {
       type: "object",
       properties: {
@@ -880,6 +924,7 @@ const definitions = [
         date: { ...DATE_PROP, description: "Data da medida; padrão hoje." },
         adult_confirmed: { type: "boolean", description: "O usuário confirmou ter 18 anos ou mais (obrigatório em photo_estimate sem idade no perfil)." },
         confirm: { type: "boolean", description: "true só depois da confirmação explícita do usuário." },
+        confirm_token: { type: "string", description: "Token devolvido pela prévia (obrigatório com confirm=true)." },
       },
       required: ["pct", "source"],
     },
@@ -891,16 +936,16 @@ const definitions = [
   },
   {
     name: "delete_body_fat",
-    description: "Remove o registro de gordura corporal de uma data (o perfil volta a usar a medida anterior, se houver).",
-    parameters: { type: "object", properties: { date: DATE_PROP }, required: ["date"] },
+    description: "Remove o registro de gordura corporal de uma data, em dois passos: a primeira chamada devolve o que será apagado e um confirm_token; só depois do \"sim\" explícito do usuário chame de novo com o mesmo date e o confirm_token. O perfil volta a usar a medida anterior, se houver.",
+    parameters: { type: "object", properties: { date: DATE_PROP, confirm_token: { type: "string" } }, required: ["date"] },
   },
   {
     name: "log_weight",
     description:
-      "Registra (ou atualiza) o peso de um dia, 30–300 kg, padrão hoje. Grava na hora, é reversível (log_weight de novo na mesma data corrige; delete_weight remove). Devolve a variação desde o registro anterior, 7 e 30 dias e quanto falta para o peso-meta.",
+      "Registra o peso de um dia, 30–300 kg, padrão hoje. Dia sem registro: grava na hora. Dia que JÁ tem outro peso: devolve a prévia da substituição e um confirm_token; só depois do \"sim\" do usuário chame de novo com os mesmos dados e o confirm_token. Devolve a variação desde o registro anterior, 7 e 30 dias e quanto falta para o peso-meta.",
     parameters: {
       type: "object",
-      properties: { weight_kg: { type: "number", description: "Peso em kg." }, date: { ...DATE_PROP, description: "Data da pesagem; padrão hoje." } },
+      properties: { weight_kg: { type: "number", description: "Peso em kg." }, date: { ...DATE_PROP, description: "Data da pesagem; padrão hoje." }, confirm_token: { type: "string", description: "Só para substituir um peso existente." } },
       required: ["weight_kg"],
     },
   },
@@ -911,8 +956,8 @@ const definitions = [
   },
   {
     name: "delete_weight",
-    description: "Remove o registro de peso de uma data (para corrigir um lançamento errado).",
-    parameters: { type: "object", properties: { date: DATE_PROP }, required: ["date"] },
+    description: "Remove o registro de peso de uma data, em dois passos: a primeira chamada devolve o que será apagado e um confirm_token; só depois do \"sim\" explícito do usuário chame de novo com o mesmo date e o confirm_token.",
+    parameters: { type: "object", properties: { date: DATE_PROP, confirm_token: { type: "string" } }, required: ["date"] },
   },
   {
     name: "set_weight_goal",

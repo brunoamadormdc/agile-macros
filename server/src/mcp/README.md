@@ -156,3 +156,23 @@ O nome é achado sem acento/caixa; parte do nome vale se for única, senão o er
 10/h por IP. O login de e-mail inexistente executa um bcrypt com hash falso (tempo uniforme); a recuperação responde igual
 antes de consultar a conta; e-mails de `ADMIN_EMAILS` não se cadastram pela API (a conta de admin precisa já existir:
 `npm --prefix server run check-admins`, cuidado: usa o `MONGODB_URI` do ambiente).
+
+### Proteções de dados e de confirmação (P1 da auditoria)
+
+- **Confirmação em dois passos com `confirm_token`** (`assistant/confirmToken.js`): HMAC (chave derivada de `JWT_SECRET`) sobre
+  usuário + ação + argumentos canônicos, válido por 15 min. A prévia devolve o token; a gravação exige os MESMOS dados e o token.
+  Vale para `set_target`, `log_body_fat`, `log_weight` (só ao substituir valor diferente), `delete_weight`, `delete_body_fat`,
+  `delete_meal` (nome exato ou `meal_id`) e `save_meal replace:true`.
+- `confirm_draft` pelo MCP é recusado nos primeiros `MCP_MIN_REVIEW_MS` (padrão 4000 ms) depois de `create_draft`: é uma trava
+  contra encadeamento no mesmo passo, não prova de aprovação humana.
+- **Catálogo**: alimentos de usuários (`manual`, `label`) e propostos por IA (`ai_mcp`) só aparecem para os demais depois de
+  aprovados no `/admin`; o autor os vê sempre (`createdBy`/`proposedBy`; `visibleFoodFilter` em `utils/foodSearch.js`). Nome/marca
+  passam por `validUserFoodText` (80/60 caracteres, sem e-mail, link, telefone ou texto de instrução). Item de usuário não
+  "reserva" código de barras: o Open Food Facts o substitui, e outro usuário que envie o rótulo o troca (rejeitado continua rejeitado).
+- **Limite do `/mcp`**: 60 mensagens JSON-RPC por minuto por usuário (um lote de N mensagens consome N; lote processado em sequência).
+- Contas: JWT com `iss`/`aud`/`tv` (versão em `User.tokenVersion`; redefinir senha invalida JWTs e tokens OAuth); tokens antigos
+  sem esses campos valem até expirar. Redefinição guarda só o hash do token. Exportar/excluir conta: `GET /api/account/export`,
+  `DELETE /api/account`.
+- Validação: datas só de 2000-01-01 até um ano à frente (`ensureISODate`); item/meta REST com limites de domínio
+  (`utils/validators.js`; meta mínima 1.200/1.500 kcal por dia, máx. 6.000; idade ≥ 18); corpo JSON 100 kb (8 MB só em `/api/foods/label`).
+

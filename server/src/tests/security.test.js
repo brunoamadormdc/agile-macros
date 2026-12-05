@@ -209,7 +209,7 @@ test("cadastro: e-mail repetido e e-mail de administrador não cadastrado recebe
 
 test("listDateRange recusa intervalos gigantes antes de montar a lista", () => {
   const started = performance.now();
-  assert.throws(() => listDateRange("1000-01-01", "9999-12-31", 31), /máximo é 31/);
+  assert.throws(() => listDateRange("2001-01-01", "2026-12-31", 31), /máximo é 31/);
   assert.ok(performance.now() - started < 50);
   assert.equal(listDateRange("2026-01-01", "2026-01-31", 31).length, 31);
   assert.throws(() => listDateRange("2026-01-01", "2026-02-01", 31), /32 dias/);
@@ -224,7 +224,7 @@ test("copy-range: intervalo gigante é recusado sem criar documentos; 31 dias pa
   assert.equal(added.status, 200);
   const before = await DiaryEntry.countDocuments({});
 
-  const huge = await json("POST", "/api/diary/2026-03-02/copy-range", { token: user.token, body: { startDate: "1000-01-01", endDate: "9999-12-31" } });
+  const huge = await json("POST", "/api/diary/2026-03-02/copy-range", { token: user.token, body: { startDate: "2001-01-01", endDate: "2026-12-31" } });
   assert.equal(huge.status, 400);
   assert.match(huge.data.error.message, /máximo é 31/);
   assert.equal(await DiaryEntry.countDocuments({}), before);
@@ -235,6 +235,6 @@ test("copy-range: intervalo gigante é recusado sem criar documentos; 31 dias pa
 });
 
 test("MCP copy_days: intervalo acima de 14 dias é recusado antes de gerar as datas", async () => {
-  const reply = await callTool("copy_days", { source_date: "2026-03-02", start_date: "1000-01-01", end_date: "9999-12-31" }, { userId: "qualquer", channel: "mcp" });
+  const reply = await callTool("copy_days", { source_date: "2026-03-02", start_date: "2001-01-01", end_date: "2026-12-31" }, { userId: "qualquer", channel: "mcp" });
   assert.match(reply.error, /máximo é 14/);
 });

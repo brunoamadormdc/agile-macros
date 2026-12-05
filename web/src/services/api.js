@@ -192,3 +192,14 @@ export function getConnections() {
 export function revokeConnection(id) {
   return api.delete(`/api/oauth/connections/${id}`);
 }
+
+// Conta (LGPD): baixar uma cópia dos dados e excluir a conta definitivamente.
+export function exportAccount() {
+  return api.get("/api/account/export", { responseType: "blob" }).then((res) => res.data);
+}
+
+export function deleteAccount(password) {
+  return api
+    .delete("/api/account", { data: { password, confirm: "EXCLUIR" } })
+    .then((res) => res.data);
+}

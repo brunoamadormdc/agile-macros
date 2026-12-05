@@ -57,7 +57,7 @@ async function handleSubmit() {
         await resetPassword(token, password.value);
         success.value = true;
     } catch (err) {
-        error.value = err.response?.data?.error?.message || 'Erro ao redefinir senha';
+        error.value = err.response?.data?.error?.details?.[0]?.message || err.response?.data?.error?.message || 'Erro ao redefinir senha';
     } finally {
         loading.value = false;
     }

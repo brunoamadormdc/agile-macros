@@ -7,7 +7,7 @@ const FoodItem = require("../models/FoodItem");
 const WeightEntry = require("../models/WeightEntry");
 const { ensureISODate, shiftISODate } = require("../utils/dates");
 const { calcTotals } = require("../utils/totals");
-const { normalizeText } = require("../utils/foodSearch");
+const { normalizeText, visibleFoodFilter } = require("../utils/foodSearch");
 const { track } = require("../utils/analytics");
 const { newItemId, dayRev, loadEntriesWithIds } = require("../utils/itemIds");
 
@@ -97,11 +97,11 @@ function portionFromEstimate(item) {
   return { label, qty: quantity, unit, kcal, protein_g, carbs_g, fat_g, estimated: true };
 }
 
-async function buildItems(inputs) {
+async function buildItems(inputs, userId) {
   const ids = [...new Set(inputs.map((i) => i.food_id).filter(Boolean))];
   const invalid = ids.find((id) => !/^[a-f\d]{24}$/i.test(id));
   if (invalid) throw new ToolError(`food_id "${invalid}" é inválido. Copie o food_id de search_food sem alterar.`);
-  const foods = ids.length ? await FoodItem.find({ _id: { $in: ids } }).lean() : [];
+  const foods = ids.length ? await FoodItem.find({ _id: { $in: ids }, ...visibleFoodFilter(userId) }).lean() : [];
   const byId = new Map(foods.map((food) => [String(food._id), food]));
 
   return inputs.map((input) => {
@@ -302,7 +302,7 @@ async function createDraft(ctx, args) {
   const inputs = args.items || [];
   if (inputs.length > MAX_ITEMS) throw new ToolError(`No máximo ${MAX_ITEMS} itens por rascunho.`);
 
-  const items = await buildItems(inputs);
+  const items = await buildItems(inputs, ctx.userId);
   const ops = await buildOps(ctx.userId, args.remove_items || [], args.update_items || []);
 
   let weight;
@@ -379,7 +379,7 @@ async function createMultiDayDraft(ctx, { days = [], onlyEmptyDays = false, remo
     throw new ToolError("Todos esses dias já têm registro, então não há nada a preencher.");
   }
 
-  const built = await buildItems(kept.flatMap((day) => day.items));
+  const built = await buildItems(kept.flatMap((day) => day.items), ctx.userId);
   const items = [];
   let cursor = 0;
   for (const day of kept) {

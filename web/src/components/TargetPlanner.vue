@@ -35,7 +35,7 @@
         <div class="field-row">
           <label class="field">
             Idade
-            <input v-model.number="form.age" type="number" inputmode="numeric" min="14" max="100" placeholder="anos" />
+            <input v-model.number="form.age" type="number" inputmode="numeric" min="18" max="100" placeholder="anos" />
           </label>
           <label class="field">
             Peso
@@ -277,7 +277,8 @@ async function save() {
     );
     emit('saved', { weeklyKcal: weeklyTarget.value });
   } catch (error) {
-    toast.error('Não foi possível salvar a meta. Tente de novo.');
+    // O servidor explica o motivo (ex.: meta abaixo do mínimo de segurança, idade abaixo de 18).
+    toast.error(error?.response?.data?.error?.details?.[0]?.message || 'Não foi possível salvar a meta. Tente de novo.');
   } finally {
     saving.value = false;
   }

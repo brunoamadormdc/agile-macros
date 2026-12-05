@@ -1,5 +1,13 @@
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
+// Janela plausível para qualquer data de registro: de 2000-01-01 até um ano à frente.
+const MIN_PLAUSIBLE_DATE = '2000-01-01';
+function maxPlausibleDate() {
+  const limit = new Date();
+  limit.setUTCFullYear(limit.getUTCFullYear() + 1);
+  return limit.toISOString().slice(0, 10);
+}
+
 function ensureISODate(input) {
   if (!ISO_DATE_REGEX.test(input)) {
     const error = new Error('Invalid date format. Use YYYY-MM-DD.');
@@ -17,7 +25,22 @@ function ensureISODate(input) {
     throw error;
   }
 
+  if (iso < MIN_PLAUSIBLE_DATE || iso > maxPlausibleDate()) {
+    const error = new Error(`Date out of range (${MIN_PLAUSIBLE_DATE} to one year ahead).`);
+    error.status = 400;
+    throw error;
+  }
+
   return input;
+}
+
+function isValidISODate(input) {
+  try {
+    ensureISODate(input);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function formatISODateLocal(date) {
@@ -89,4 +112,4 @@ function listDateRange(startISO, endISO, maxDays = 366) {
   return dates;
 }
 
-module.exports = { ensureISODate, getWeekStart, listWeekDates, listDateRange, shiftISODate };
+module.exports = { ensureISODate, isValidISODate, getWeekStart, listWeekDates, listDateRange, shiftISODate };

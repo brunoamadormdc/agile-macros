@@ -2,7 +2,6 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const mongoSanitize = require("express-mongo-sanitize");
-const xss = require("xss-clean");
 const rateLimit = require("express-rate-limit");
 const routes = require("./routes");
 const { errorHandler, notFoundHandler } = require("./middlewares/error");
@@ -50,14 +49,16 @@ app.post(
   paymentController.handleWebhook,
 );
 
-// Body parser
-app.use(express.json({ limit: "10mb" })); // Increased limit for image uploads
+// Body parser: 100 kb por padrão (todas as rotas, inclusive antes do login); só a leitura de
+// rótulo por foto aceita imagem (até ~8 MB em base64).
+const smallJson = express.json({ limit: "100kb" });
+const imageJson = express.json({ limit: "8mb" });
+app.use((req, res, next) => (req.path === "/api/foods/label" ? imageJson : smallJson)(req, res, next));
 
 // Data sanitization against NoSQL query injection
 app.use(mongoSanitize());
-
-// Data sanitization against XSS
-app.use(xss());
+// (xss-clean removido: obsoleto, e o texto é sempre exibido escapado pelo Vue; a validação de
+// tamanho e formato fica nos schemas das rotas.)
 
 // Global Rate Limiting - Basic protection against DDoS / Brute Force
 const globalLimiter = rateLimit({

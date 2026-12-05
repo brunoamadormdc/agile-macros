@@ -5,12 +5,16 @@
 const { z } = require("zod");
 const DiaryEntry = require("../models/DiaryEntry");
 const FoodItem = require("../models/FoodItem");
-const { GENERIC_SOURCES, buildSearchPipeline, normalizeText } = require("../utils/foodSearch");
+const AssistantDraft = require("../models/AssistantDraft");
+const env = require("../config/env");
+const { GENERIC_SOURCES, buildSearchPipeline, normalizeText, visibleFoodFilter } = require("../utils/foodSearch");
 const { buildWeekSummary } = require("../utils/weekSummary");
 const { calcTotals } = require("../utils/totals");
+const { isValidISODate } = require("../utils/dates");
 const Event = require("../models/Event");
 const { checkMacros } = require("../utils/macroChecks");
 const { cleanName, cleanBrand } = require("../utils/openFoodFacts");
+const { PERSONAL, validUserFoodText, saveUserFood } = require("../utils/foodCatalog");
 const { ToolError, MEALS, createDraft, createMultiDayDraft, confirmDraft, undoDraft, discardDraft } = require("./drafts");
 const { loadEntriesWithIds } = require("../utils/itemIds");
 const { loadWeek, weekStats, weekProjection, weekPlans, macroTotals } = require("./weekPlan");
@@ -21,7 +25,7 @@ const diaryTools = require("./diaryTools");
 const mealTools = require("./mealTools");
 
 const round1 = (value) => Math.round(value * 10) / 10;
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dateSchema = z.string().refine(isValidISODate, "data inválida (use YYYY-MM-DD, entre 2000 e um ano à frente)");
 
 function foodView(food) {
   return {
@@ -46,7 +50,7 @@ function foodView(food) {
 async function searchFood(ctx, { query, measure }) {
   const wanted = measure ? normalizeText(measure) : null;
   // Com `measure`, busca mais e reordena (ver `rank`).
-  const pipeline = buildSearchPipeline(String(query || ""), wanted ? 25 : 8);
+  const pipeline = buildSearchPipeline(String(query || ""), wanted ? 25 : 8, { userId: ctx?.userId });
   if (!pipeline) throw new ToolError("Consulta vazia.");
   let foods = await FoodItem.aggregate(pipeline);
   if (wanted) {
@@ -189,14 +193,11 @@ async function fillEmptyDays(ctx, { date, items, scope }) {
 }
 
 const PROPOSALS_PER_DAY = 100;
-// Nome sem e-mail, link, telefone ou texto de pessoa: vira dado público da base.
-const PERSONAL = /@|https?:|www\.|\.com\b|\d{7,}|\d{3}[\s.-]\d{3}/i;
-
 async function proposeFood(ctx, args) {
   const name = cleanName(args.name);
   const brand = args.brand ? cleanBrand(args.brand) : undefined;
-  if (name.length < 3 || name.length > 80 || (brand && brand.length > 60) || PERSONAL.test(`${name} ${brand || ""}`)) {
-    throw new ToolError("Nome inválido: use o nome do alimento (3 a 80 caracteres), sem e-mail, link ou telefone.");
+  if (!validUserFoodText(name, brand)) {
+    throw new ToolError("Nome inválido: use o nome do alimento (3 a 80 caracteres), sem e-mail, link, telefone ou instruções.");
   }
 
   const { kcal, protein_g, carbs_g, fat_g } = args.per_100;
@@ -222,7 +223,7 @@ async function proposeFood(ctx, args) {
 
   if (args.barcode && !/^\d{8,14}$/.test(args.barcode)) throw new ToolError("barcode deve ter de 8 a 14 dígitos.");
   if (args.barcode) {
-    const byBarcode = await FoodItem.findOne({ barcode: args.barcode }).lean();
+    const byBarcode = await FoodItem.findOne({ barcode: args.barcode, ...visibleFoodFilter(ctx.userId) }).lean();
     if (byBarcode) {
       return { already_exists: true, food: foodView(byBarcode), message: "Este código de barras já está na base. Use este food_id em create_draft." };
     }
@@ -230,7 +231,7 @@ async function proposeFood(ctx, args) {
 
   // Já existe? Devolve o existente em vez de duplicar.
   const key = normalizeText(`${name} ${brand || ""}`);
-  const candidates = await FoodItem.aggregate(buildSearchPipeline(`${name} ${brand || ""}`, 10));
+  const candidates = await FoodItem.aggregate(buildSearchPipeline(`${name} ${brand || ""}`, 10, { userId: ctx.userId }));
   const same = candidates.find((food) => normalizeText(`${food.name} ${food.brand || ""}`) === key);
   if (same) {
     return { already_exists: true, food: foodView(same), message: "Este alimento já está na base. Use este food_id em create_draft." };
@@ -248,7 +249,7 @@ async function proposeFood(ctx, args) {
   }
 
   const round = (value) => Math.round(value * 10) / 10;
-  const food = await FoodItem.create({
+  const { food, created } = await saveUserFood({
     name,
     brand,
     ...(args.barcode && { barcode: args.barcode }),
@@ -259,11 +260,13 @@ async function proposeFood(ctx, args) {
     portion: 100,
     unit: args.unit,
     source: "ai_mcp",
-    review: "pending",
     proposedBy: ctx.userId,
     basis: args.basis,
     measures,
-  });
+  }, ctx.userId);
+  if (!created) {
+    return { already_exists: true, food: foodView(food.toObject ? food.toObject() : food), message: "Este código de barras já está na base. Use este food_id em create_draft." };
+  }
   void Event.create({ name: "food_proposed", userId: ctx.userId, props: { basis: args.basis } }).catch(() => {});
 
   return {
@@ -750,7 +753,19 @@ const handlers = {
       ),
     ),
   create_draft: (ctx, args) => createDraft(ctx, parse(draftArgsSchema, args)),
-  confirm_draft: (ctx, args) => confirmDraft(ctx.userId, parse(z.object({ draft_id: z.string() }), args).draft_id),
+  confirm_draft: async (ctx, args) => {
+    const { draft_id: draftId } = parse(z.object({ draft_id: z.string() }), args);
+    // No MCP o rascunho precisa ser mostrado ao usuário antes da confirmação: um create_draft seguido
+    // de confirm_draft em instantes quase sempre é o modelo pulando a etapa do usuário. Barreira
+    // técnica de velocidade (não prova a aprovação humana); ajustável por MCP_MIN_REVIEW_MS.
+    if (ctx.channel === "mcp" && env.mcpMinReviewMs > 0 && /^[a-f\d]{24}$/i.test(draftId)) {
+      const draft = await AssistantDraft.findOne({ _id: draftId, userId: ctx.userId, status: "pending" }).select("createdAt").lean();
+      if (draft && Date.now() - draft.createdAt.getTime() < env.mcpMinReviewMs) {
+        throw new ToolError("Mostre o rascunho ao usuário e espere a resposta dele antes de confirmar: ele acabou de ser criado. Chame confirm_draft só depois do \"sim\" explícito.");
+      }
+    }
+    return confirmDraft(ctx.userId, draftId);
+  },
   discard_draft: (ctx, args) => discardDraft(ctx.userId, parse(z.object({ draft_id: z.string() }), args).draft_id),
   undo_draft: (ctx, args) => undoDraft(ctx.userId, parse(z.object({ draft_id: z.string().optional() }), args).draft_id),
 };

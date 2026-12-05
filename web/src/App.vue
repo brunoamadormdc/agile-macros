@@ -19,6 +19,7 @@
         </div> -->
 
         <RouterLink v-if="authStore.isAdmin" to="/admin" class="btn ghost small">Admin</RouterLink>
+        <RouterLink to="/account" class="btn ghost small">Conta</RouterLink>
 
         <button class="btn ghost small icon-only" type="button" @click="toggleTheme"
           :title="isDark ? 'Modo Claro' : 'Modo Escuro'">

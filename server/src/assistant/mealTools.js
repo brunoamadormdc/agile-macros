@@ -6,14 +6,16 @@ const { z } = require("zod");
 const SavedMeal = require("../models/SavedMeal");
 const DiaryEntry = require("../models/DiaryEntry");
 const { normalizeText } = require("../utils/foodSearch");
+const { isValidISODate } = require("../utils/dates");
 const { calcTotals } = require("../utils/totals");
 const { track } = require("../utils/analytics");
 const { ToolError, MEALS, buildItems, createMealDraft } = require("./drafts");
+const { issueConfirmToken, requireConfirmToken } = require("./confirmToken");
 
 const MAX_MEALS = 50;
 const MAX_ITEMS = 30;
 const round1 = (value) => Math.round(value * 10) / 10;
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dateSchema = z.string().refine(isValidISODate, "data inválida (use YYYY-MM-DD, entre 2000 e um ano à frente)");
 const nameSchema = z.string().trim().min(1).max(60);
 
 function parse(schema, args) {
@@ -70,10 +72,10 @@ function mealView(meal, full) {
 }
 
 // Itens de create_draft → itens guardados (valores calculados no servidor a partir do banco).
-async function storedFromInputs(inputs) {
+async function storedFromInputs(inputs, userId) {
   if (!inputs.length) throw new ToolError("Informe ao menos um item.");
   if (inputs.length > MAX_ITEMS) throw new ToolError(`No máximo ${MAX_ITEMS} itens por refeição.`);
-  const built = await buildItems(inputs);
+  const built = await buildItems(inputs, userId);
   return built.map((item) => ({
     meal: item.meal,
     label: item.label,
@@ -89,7 +91,8 @@ async function storedFromInputs(inputs) {
 }
 
 // Por meal_id ou por nome (exato; senão, parte do nome se for única).
-async function resolveMeal(userId, { meal_id: id, name }) {
+// `exact`: ações destrutivas aceitam só o nome exato ou o meal_id, nunca parte do nome.
+async function resolveMeal(userId, { meal_id: id, name }, { exact = false } = {}) {
   if (id) {
     if (!/^[a-f\d]{24}$/i.test(id)) throw new ToolError("meal_id inválido. Use list_meals.");
     const found = await SavedMeal.findOne({ _id: id, userId });
@@ -98,9 +101,14 @@ async function resolveMeal(userId, { meal_id: id, name }) {
   }
   if (!name) throw new ToolError("Informe name ou meal_id (de list_meals).");
   const key = nameKey(name);
-  const exact = await SavedMeal.findOne({ userId, nameKey: key });
-  if (exact) return exact;
+  const same = await SavedMeal.findOne({ userId, nameKey: key });
+  if (same) return same;
   const all = await SavedMeal.find({ userId });
+  if (exact) {
+    throw new ToolError(
+      `Não há refeição salva com o nome exato "${name}". Use o nome completo ou o meal_id de list_meals.${all.length ? ` As suas: ${all.map((meal) => meal.name).join(", ")}.` : ""}`,
+    );
+  }
   const partial = all.filter((meal) => meal.nameKey.includes(key) || key.includes(meal.nameKey));
   if (partial.length === 1) return partial[0];
   if (partial.length > 1) {
@@ -136,6 +144,7 @@ const saveSchema = z.object({
   indices: z.array(z.number().int().min(0)).max(60).optional(),
   items: z.array(itemSchema).max(MAX_ITEMS).optional(),
   replace: z.boolean().optional(),
+  confirm_token: z.string().max(200).optional(),
 });
 
 async function saveMeal(ctx, rawArgs) {
@@ -171,7 +180,7 @@ async function saveMeal(ctx, rawArgs) {
       source: item.source,
     }));
   } else {
-    items = await storedFromInputs(args.items);
+    items = await storedFromInputs(args.items, ctx.userId);
   }
 
   const existing = await SavedMeal.findOne({ userId: ctx.userId, nameKey: key });
@@ -180,6 +189,19 @@ async function saveMeal(ctx, rawArgs) {
   }
   if (!existing && (await SavedMeal.countDocuments({ userId: ctx.userId })) >= MAX_MEALS) {
     throw new ToolError(`Limite de ${MAX_MEALS} refeições salvas. Exclua alguma com delete_meal.`);
+  }
+
+  if (existing && args.replace) {
+    // Substituir apaga o conteúdo anterior: prévia e confirm_token antes de gravar.
+    if (!args.confirm_token) {
+      return {
+        status: "needs_confirmation",
+        will_replace: { name: existing.name, current_items: existing.items.length, current_kcal: totalsOf(existing.items).kcal, new_items: items.length, new_kcal: totalsOf(items).kcal },
+        confirm_token: issueConfirmToken(ctx.userId, "save_meal", args),
+        next: "Isto substitui a refeição salva atual. Pergunte ao usuário e, só depois do \"sim\" explícito, chame save_meal de novo com os MESMOS dados, replace=true e o confirm_token.",
+      };
+    }
+    requireConfirmToken(ctx.userId, "save_meal", args, args.confirm_token);
   }
 
   const saved = existing
@@ -210,7 +232,7 @@ async function updateMeal(ctx, rawArgs) {
     const drop = new Set(args.remove_indices);
     items = items.filter((_, index) => !drop.has(index));
   }
-  if (args.add_items?.length) items = [...items, ...(await storedFromInputs(args.add_items))];
+  if (args.add_items?.length) items = [...items, ...(await storedFromInputs(args.add_items, ctx.userId))];
   if (!items.length) throw new ToolError("A refeição ficaria sem itens. Para apagá-la use delete_meal.");
   if (items.length > MAX_ITEMS) throw new ToolError(`No máximo ${MAX_ITEMS} itens por refeição.`);
 
@@ -227,8 +249,18 @@ async function updateMeal(ctx, rawArgs) {
 }
 
 async function deleteMeal(ctx, rawArgs) {
-  const args = parse(z.object({ name: z.string().max(60).optional(), meal_id: z.string().optional() }), rawArgs);
-  const meal = await resolveMeal(ctx.userId, args);
+  const args = parse(z.object({ name: z.string().max(60).optional(), meal_id: z.string().optional(), confirm_token: z.string().max(200).optional() }), rawArgs);
+  const meal = await resolveMeal(ctx.userId, args, { exact: true });
+  const payload = { meal_id: String(meal._id) };
+  if (!args.confirm_token) {
+    return {
+      status: "needs_confirmation",
+      will_delete: { meal_id: String(meal._id), name: meal.name, items: meal.items.length, kcal: totalsOf(meal.items).kcal },
+      confirm_token: issueConfirmToken(ctx.userId, "delete_meal", payload),
+      next: "Pergunte ao usuário se pode excluir esta refeição salva (o diário não muda). Só depois do \"sim\" explícito chame delete_meal de novo com o mesmo name/meal_id e o confirm_token.",
+    };
+  }
+  requireConfirmToken(ctx.userId, "delete_meal", payload, args.confirm_token);
   await SavedMeal.deleteOne({ _id: meal._id, userId: ctx.userId });
   track(null, "saved_meal_deleted", { userId: ctx.userId, props: { channel: "mcp" } });
   return { deleted: true, name: meal.name, items: meal.items.length };
@@ -285,7 +317,7 @@ const definitions = [
   {
     name: "save_meal",
     description:
-      "Salva uma refeição com nome para repetir depois. Duas fontes (use UMA): source_date (+ meals e/ou indices de get_day) para salvar o que já foi registrado num dia, ou items no formato de create_draft (food_id + quantity + unit, ou estimativa). Os valores são os de agora e ficam guardados. Nome repetido exige replace=true. Limite de 50 refeições e 30 itens. Não mexe no diário.",
+      "Salva uma refeição com nome para repetir depois. Duas fontes (use UMA): source_date (+ meals e/ou indices de get_day) para salvar o que já foi registrado num dia, ou items no formato de create_draft (food_id + quantity + unit, ou estimativa). Os valores são os de agora e ficam guardados. Nome repetido exige replace=true, que SUBSTITUI a refeição existente em dois passos (a prévia devolve um confirm_token; só depois do \"sim\" do usuário chame de novo com os mesmos dados e o confirm_token). Limite de 50 refeições e 30 itens. Não mexe no diário.",
     parameters: {
       type: "object",
       properties: {
@@ -294,7 +326,8 @@ const definitions = [
         meals: { type: "array", items: MEAL_ENUM, description: "Com source_date: só estas refeições do dia." },
         indices: { type: "array", items: { type: "integer", minimum: 0 }, description: "Com source_date: só estes itens (índices de get_day)." },
         items: { type: "array", items: ITEM_SCHEMA, description: "Alternativa a source_date." },
-        replace: { type: "boolean", description: "Substituir uma refeição salva com o mesmo nome." },
+        replace: { type: "boolean", description: "Substituir uma refeição salva com o mesmo nome (em dois passos, com confirm_token)." },
+        confirm_token: { type: "string", description: "Token da prévia de substituição." },
       },
       required: ["name"],
     },
@@ -316,8 +349,8 @@ const definitions = [
   {
     name: "delete_meal",
     description:
-      "Exclui uma refeição salva (o diário não é afetado). Só chame se o usuário pediu para excluir e deixou claro qual.",
-    parameters: { type: "object", properties: REF_PROPS },
+      "Exclui uma refeição salva em DOIS passos (o diário não é afetado): a primeira chamada devolve o que será excluído e um confirm_token; só depois do \"sim\" explícito do usuário chame de novo com o mesmo name e o confirm_token. Aceita só o nome EXATO ou o meal_id, nunca parte do nome.",
+    parameters: { type: "object", properties: { ...REF_PROPS, confirm_token: { type: "string" } } },
   },
   {
     name: "log_meal",

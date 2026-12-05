@@ -2,7 +2,7 @@ const express = require("express");
 const { z } = require("zod");
 const rateLimit = require("express-rate-limit");
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+const OAuthToken = require("../models/OAuthToken");
 const DiaryEntry = require("../models/DiaryEntry");
 const FoodItem = require("../models/FoodItem");
 const FoodPreset = require("../models/FoodPreset");
@@ -31,7 +31,7 @@ const {
   requireAuth,
   requireAdmin,
   isAdminEmail,
-  JWT_SECRET,
+  signAuthToken,
 } = require("../middlewares/auth");
 const { track } = require("../utils/analytics");
 const { buildSearchPipeline, buildSearchFields } = require("../utils/foodSearch");
@@ -42,7 +42,9 @@ const { assertLabelRequest, readFoodLabel } = require("../utils/foodLabel");
 const Event = require("../models/Event");
 const { getOnboardingSummary, getOnboardingState } = require("../utils/onboarding");
 const { buildTargetFields } = require("../utils/targets");
+const { itemLabel, itemUnit, itemQty, itemMeal, itemMacros, targetSchema } = require("../utils/validators");
 const { findFoodByBarcode } = require("../utils/barcode");
+const { saveUserFood, validUserFoodText } = require("../utils/foodCatalog");
 const { getRecentFoods } = require("../utils/recentFoods");
 const { seedPresetsIfEmpty } = require("../utils/seed");
 const { sendEmail } = require("../utils/mailer");
@@ -74,12 +76,19 @@ function normalizeNumber(value) {
 
 // Alimentos criados pelo usuário viram sugestão para os demais. O catálogo
 // guarda macros por 100 g/ml, então só entram itens medidos em g ou ml.
-function saveManualFoodInCatalog(item) {
-  const name = item.label.trim();
+function saveManualFoodInCatalog(item, userId) {
+  const name = cleanName(item.label);
   const unit = String(item.unit || "").toLowerCase();
-  if ((unit !== "g" && unit !== "ml") || !(item.qty > 0)) return;
+  if ((unit !== "g" && unit !== "ml") || !(item.qty > 0) || !validUserFoodText(name)) return;
 
   const per100 = (value) => round2((value * 100) / item.qty);
+  const per100Macros = {
+    calories: per100(item.kcal),
+    protein: per100(item.protein_g),
+    carbs: per100(item.carbs_g),
+    fat: per100(item.fat_g),
+  };
+  if (checkMacros(per100Macros)) return; // valores incoerentes não viram sugestão
 
   // This is intentionally non-blocking: adding food to the diary must not
   // depend on maintaining the shared autocomplete catalog.
@@ -91,32 +100,27 @@ function saveManualFoodInCatalog(item) {
 
     if (existing) return;
 
-    await FoodItem.create({
-      name,
-      calories: per100(item.kcal),
-      protein: per100(item.protein_g),
-      carbs: per100(item.carbs_g),
-      fat: per100(item.fat_g),
-      portion: 100,
-      unit,
-      source: "manual",
-    });
+    await saveUserFood({ name, ...per100Macros, portion: 100, unit, source: "manual" }, userId);
   })().catch((error) => {
     console.error("Unable to save manual food in catalog", error);
   });
 }
 
+// Mesma política de senha no cadastro, no login e na redefinição.
+const passwordSchema = z
+  .string()
+  .min(8, "Senha deve ter no mínimo 8 caracteres")
+  .max(200, "Senha longa demais")
+  .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
+  .regex(/[0-9]/, "Deve conter pelo menos um número")
+  .regex(
+    /[^A-Za-z0-9]/,
+    "Deve conter pelo menos um símbolo especial (@, #, etc)",
+  );
+
 const authSchema = z.object({
-  email: z.string().email(),
-  password: z
-    .string()
-    .min(8, "Senha deve ter no mínimo 8 caracteres")
-    .regex(/[A-Z]/, "Deve conter pelo menos uma letra maiúscula")
-    .regex(/[0-9]/, "Deve conter pelo menos um número")
-    .regex(
-      /[^A-Za-z0-9]/,
-      "Deve conter pelo menos um símbolo especial (@, #, etc)",
-    ),
+  email: z.string().email().max(254),
+  password: passwordSchema,
 });
 
 // Cadastro exige o aceite dos Termos e da Política (inclui o consentimento para dados de saúde).
@@ -128,11 +132,7 @@ const registerSchema = authSchema.extend({
 const needsConsent = (user) => user.consent?.version !== LEGAL_VERSION;
 const consentRecord = () => ({ version: LEGAL_VERSION, acceptedAt: new Date() });
 
-function signToken(user) {
-  return jwt.sign({ sub: user._id.toString(), email: user.email }, JWT_SECRET, {
-    expiresIn: "7d",
-  });
-}
+const signToken = signAuthToken;
 
 const PLAN_CREDITS = {
   free: 0,
@@ -284,8 +284,9 @@ router.post("/auth/forgot-password", forgotIpLimiter, forgotEmailLimiter, async 
     const user = await User.findOne({ email: parsed.data.email.toLowerCase() });
     if (!user) return undefined;
 
+    // O e-mail leva o token; o banco guarda só o hash (um vazamento do banco não dá acesso às contas).
     const token = crypto.randomBytes(32).toString("hex");
-    user.resetPasswordToken = token;
+    user.resetPasswordToken = crypto.createHash("sha256").update(token).digest("hex");
     user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
     await user.save();
 
@@ -309,13 +310,18 @@ router.post("/auth/forgot-password", forgotIpLimiter, forgotEmailLimiter, async 
   }
 });
 
-router.post("/auth/reset-password", async (req, res, next) => {
+const resetSchema = z.object({
+  token: z.string().min(32).max(128),
+  password: passwordSchema,
+});
+
+router.post("/auth/reset-password", authIpLimiter, async (req, res, next) => {
   try {
-    const { token, password } = req.body;
-    if (!token || !password) throw new Error("Missing fields");
+    const { token, password } = validateOrThrow(resetSchema, req.body, "Invalid payload");
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
     const user = await User.findOne({
-      resetPasswordToken: token,
+      resetPasswordToken: tokenHash,
       resetPasswordExpires: { $gt: Date.now() },
     });
 
@@ -325,16 +331,16 @@ router.post("/auth/reset-password", async (req, res, next) => {
         .json({ error: { message: "Token invalid or expired" } });
     }
 
-    if (password.length < 8) {
-      return res.status(400).json({
-        error: { message: "Password needs to be at least 8 characters" },
-      });
-    }
-
     user.passwordHash = await bcrypt.hash(password, 10);
     user.resetPasswordToken = null;
     user.resetPasswordExpires = null;
+    // Trocar a senha encerra as sessões antigas e as conexões com assistentes de IA.
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
+    await OAuthToken.updateMany(
+      { userId: String(user._id), revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+    );
 
     return res.json({ message: "Password updated successfully" });
   } catch (error) {
@@ -541,7 +547,7 @@ router.post("/leads", requireAuth, async (req, res, next) => {
 
 router.get("/food-items/search", requireAuth, async (req, res, next) => {
   try {
-    const pipeline = buildSearchPipeline(String(req.query.q || ""));
+    const pipeline = buildSearchPipeline(String(req.query.q || ""), undefined, { userId: req.user.id });
     if (!pipeline) {
       return res.json({ items: [] });
     }
@@ -558,6 +564,7 @@ router.use(requireAuth);
 router.use("/admin", requireAdmin, adminRoutes);
 router.use("/assistant", assistantRoutes);
 router.use("/oauth", require("../mcp/consent"));
+router.use("/account", require("./account"));
 
 // Route /foods/search deprecated and removed.
 router.get("/foods/search", (req, res) => {
@@ -664,7 +671,7 @@ router.get("/foods/barcode/:code", foodWriteLimiter, async (req, res, next) => {
       "Código de barras inválido",
     );
 
-    const { food, origin, reason } = await findFoodByBarcode(barcode);
+    const { food, origin, reason } = await findFoodByBarcode(barcode, req.user.id);
 
     track(req, "barcode_scan", {
       userId: req.user.id,
@@ -722,14 +729,14 @@ router.post("/foods/label", foodWriteLimiter, async (req, res, next) => {
 });
 
 const foodItemSchema = z.object({
-  name: z.string().trim().min(2).max(150),
+  name: z.string().trim().min(2).max(120),
   brand: z.string().trim().max(80).optional(),
   barcode: z.string().regex(/^\d{8,14}$/).optional(),
   unit: z.enum(["g", "ml"]),
-  calories: z.number(),
-  protein: z.number(),
-  carbs: z.number(),
-  fat: z.number(),
+  calories: z.number().finite().min(0).max(1000),
+  protein: z.number().finite().min(0).max(100),
+  carbs: z.number().finite().min(0).max(100),
+  fat: z.number().finite().min(0).max(100),
 });
 
 // Alimento confirmado pelo usuário (leitura de rótulo). Macros por 100 g/ml.
@@ -746,9 +753,17 @@ router.post("/food-items", foodWriteLimiter, async (req, res, next) => {
       throw err;
     }
 
+    const name = cleanName(payload.name);
+    const brand = payload.brand ? cleanBrand(payload.brand) : undefined;
+    if (!validUserFoodText(name, brand)) {
+      const err = new Error("Nome inválido: use o nome do produto (3 a 80 caracteres), sem e-mail, link ou telefone.");
+      err.status = 400;
+      throw err;
+    }
+
     const doc = {
-      name: cleanName(payload.name),
-      brand: cleanBrand(payload.brand),
+      name,
+      brand,
       barcode: payload.barcode,
       unit: payload.unit,
       calories: round2(payload.calories),
@@ -758,18 +773,10 @@ router.post("/food-items", foodWriteLimiter, async (req, res, next) => {
       portion: 100,
       source: "label",
     };
-    Object.assign(doc, buildSearchFields(doc));
 
-    let food;
-    if (doc.barcode) {
-      food = await FoodItem.findOneAndUpdate(
-        { barcode: doc.barcode },
-        { $setOnInsert: doc },
-        { upsert: true, new: true, lean: true, projection: FOOD_PUBLIC_FIELDS },
-      );
-    } else {
-      food = (await FoodItem.create(doc)).toObject();
-    }
+    // Fica visível só para quem criou até a aprovação no /admin (ver utils/foodCatalog.js).
+    const saved = await saveUserFood(doc, req.user.id);
+    const food = await FoodItem.findById(saved.food._id).select(FOOD_PUBLIC_FIELDS).lean();
     return res.status(201).json({ item: food });
   } catch (error) {
     return next(error);
@@ -814,34 +821,21 @@ router.get("/diary/:date", async (req, res, next) => {
 
 const addItemSchema = z.object({
   type: z.enum(["catalog", "preset", "manual"]),
-  catalogKey: z.string().optional(),
-  presetId: z.string().optional(),
-  label: z.string().optional(),
-  qty: z.number().positive().optional(),
-  qty: z.number().positive().optional(),
-  unit: z.string().optional(),
-  meal: z.string().optional(), // breakfast, lunch, snack, dinner, supper, other
-  macros: z
-    .object({
-      kcal: z.number(),
-      protein_g: z.number(),
-      carbs_g: z.number(),
-      fat_g: z.number(),
-    })
-    .optional(),
+  catalogKey: z.string().max(100).optional(),
+  presetId: z.string().max(40).optional(),
+  label: itemLabel.optional(),
+  qty: itemQty.optional(),
+  unit: itemUnit.optional(),
+  meal: itemMeal.optional(), // breakfast, lunch, snack, dinner, supper, other
+  macros: itemMacros.optional(),
 });
 
 const editItemSchema = z.object({
-  label: z.string().min(1),
-  qty: z.number().positive(),
-  unit: z.string().min(1),
-  meal: z.string().optional(),
-  macros: z.object({
-    kcal: z.number().nonnegative(),
-    protein_g: z.number().nonnegative(),
-    carbs_g: z.number().nonnegative(),
-    fat_g: z.number().nonnegative(),
-  }),
+  label: itemLabel,
+  qty: itemQty,
+  unit: itemUnit,
+  meal: itemMeal.optional(),
+  macros: itemMacros,
 });
 
 const copyRangeSchema = z.object({
@@ -953,7 +947,7 @@ router.post("/diary/:date/items", async (req, res, next) => {
     await entry.save();
 
     if (newItem.source === "manual") {
-      saveManualFoodInCatalog(newItem);
+      saveManualFoodInCatalog(newItem, req.user.id);
     }
 
     // Primeiro item da conta: marco de ativação para o funil do /admin.
@@ -1156,29 +1150,7 @@ router.get("/presets", requireAuth, async (req, res, next) => {
   }
 });
 
-const settingsSchema = z.object({
-  strategy: z.enum(["fixed_kcal", "daily_macros"]).optional(),
-  kcal: z.number().nonnegative().optional(),
-  macros: z
-    .object({
-      protein_g: z.number().nonnegative(),
-      carbs_g: z.number().nonnegative(),
-      fat_g: z.number().nonnegative(),
-    })
-    .optional(),
-  profile: z
-    .object({
-      goal: z.enum(["lose", "maintain", "gain"]),
-      pace: z.enum(["gentle", "moderate", "fast"]).optional(),
-      gender: z.enum(["female", "male"]),
-      age: z.number().min(14).max(100),
-      weight: z.number().min(30).max(300),
-      height: z.number().min(120).max(230),
-      bodyFatPct: z.number().min(3).max(60).optional(),
-      activity: z.number().min(1.2).max(1.9),
-    })
-    .optional(),
-});
+const settingsSchema = targetSchema;
 
 router.get("/targets/weekly", requireAuth, async (req, res, next) => {
   try {

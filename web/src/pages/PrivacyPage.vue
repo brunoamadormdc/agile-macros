@@ -8,7 +8,8 @@
     <div class="callout">
       <strong>Resumo.</strong> Guardamos o que você registra (diário, peso, metas) para o app funcionar. Esses dados
       podem revelar informações sobre a sua saúde, por isso pedimos o seu consentimento específico. Não vendemos dados
-      nem mostramos anúncios. Você pode pedir acesso, correção, exportação ou exclusão a qualquer momento em
+      nem mostramos anúncios. Você pode baixar seus dados e excluir a conta a qualquer momento em
+      <RouterLink to="/account">Conta</RouterLink>, ou pedir acesso, correção, exportação ou exclusão por
       <a :href="`mailto:${LEGAL.contactEmail}`">{{ LEGAL.contactEmail }}</a>.
     </div>
 
@@ -34,7 +35,7 @@
         <tr><td>Conexões com assistentes de IA</td><td>Qual aplicativo foi autorizado, datas de conexão e de último uso, e as credenciais de acesso (tokens), que você pode revogar.</td><td>Você, ao autorizar</td></tr>
         <tr><td>Uso do serviço</td><td>Eventos como páginas vistas, cliques em botões do site, cadastro, login e quais ferramentas foram usadas, ligados a um identificador anônimo do navegador ou à sua conta. Não incluem o conteúdo do diário.</td><td>Automática</td></tr>
         <tr><td>Pagamento</td><td>Identificadores de cliente e assinatura e a situação do plano. Dados de cartão ficam com o processador de pagamentos e não passam por nós.</td><td>Processador de pagamentos</td></tr>
-        <tr><td>Contato comercial</td><td>Nome, e-mail, telefone e observação, se você enviar um formulário de interesse.</td><td>Você</td></tr>
+        <tr><td>Contato comercial</td><td>Nome, e-mail, telefone e observação, se você enviar um formulário de interesse. Apagados 12 meses após o envio.</td><td>Você</td></tr>
         <tr><td>Dados técnicos</td><td>Endereço IP, data e hora e rota acessada, em registros do servidor e para limitar abusos.</td><td>Automática</td></tr>
       </tbody>
     </table>
@@ -106,7 +107,7 @@
         <tr><th>Dado</th><th>Prazo</th></tr>
       </thead>
       <tbody>
-        <tr><td>Diário, peso, gordura corporal, metas, refeições salvas e conta</td><td>Enquanto a conta existir; apagados quando você pedir a exclusão</td></tr>
+        <tr><td>Diário, peso, gordura corporal, metas, refeições salvas e conta</td><td>Enquanto a conta existir; apagados do banco de dados na hora em que você exclui a conta no app (cópias em backups de rotina expiram com a rotação dos backups)</td></tr>
         <tr><td>Conversas do assistente do app</td><td>30 dias após a última mensagem</td></tr>
         <tr><td>Rascunhos de registro pendentes</td><td>24 horas</td></tr>
         <tr><td>Registro de alterações confirmadas (usado para desfazer)</td><td>7 dias</td></tr>
@@ -133,10 +134,14 @@
       <li>se opor a tratamento feito com base em legítimo interesse.</li>
     </ul>
     <p>
-      Para exercer qualquer direito, escreva para <a :href="`mailto:${LEGAL.contactEmail}`">{{ LEGAL.contactEmail }}</a>
-      a partir do e-mail da conta. Respondemos em até 15 dias. Peso e refeições também podem ser apagados dentro do app,
-      e conexões podem ser revogadas em <RouterLink to="/connections">Conexões</RouterLink>. Você também pode apresentar
-      reclamação à Autoridade Nacional de Proteção de Dados (ANPD).
+      Você pode exercer o acesso, a portabilidade e a eliminação por conta própria, no app, em
+      <RouterLink to="/account">Conta</RouterLink>: ali baixa uma cópia dos seus dados em arquivo JSON e exclui a conta.
+      Ao excluir, os dados são apagados do nosso banco de dados imediatamente; cópias em backups de rotina expiram com
+      a rotação dos backups. Para esses ou qualquer outro direito, você também pode escrever para
+      <a :href="`mailto:${LEGAL.contactEmail}`">{{ LEGAL.contactEmail }}</a> a partir do e-mail da conta; respondemos em
+      até 15 dias. Peso e refeições também podem ser apagados dentro do app, e conexões podem ser revogadas em
+      <RouterLink to="/connections">Conexões</RouterLink>. Você também pode apresentar reclamação à Autoridade Nacional
+      de Proteção de Dados (ANPD).
     </p>
 
     <h2>10. Segurança</h2>

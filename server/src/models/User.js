@@ -32,6 +32,8 @@ const UserSchema = new mongoose.Schema(
       skippedAt: { type: Date, default: null },
       checklistDismissedAt: { type: Date, default: null },
     },
+    // Sobe quando a senha é trocada: invalida os JWTs emitidos antes (claim `tv`).
+    tokenVersion: { type: Number, default: 0 },
     // Aceite dos Termos de Uso e da Política de Privacidade (inclui dados de saúde): versão e data.
     consent: {
       version: { type: String, default: null },

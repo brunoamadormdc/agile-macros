@@ -26,6 +26,8 @@ const FoodItemSchema = new mongoose.Schema(
     // com selo, abaixo dos verificados; o /admin aprova ou rejeita depois.
     review: { type: String, enum: ["pending", "approved", "rejected"] },
     proposedBy: { type: String },
+    // Quem criou o alimento (manual/label/ai_mcp): só o autor o vê até a aprovação no /admin.
+    createdBy: { type: String },
     basis: { type: String, enum: ["rotulo", "taco_similar", "estimativa"] },
     // Quantas vezes um rascunho confirmado usou o alimento (ajuda a priorizar a revisão).
     uses: { type: Number, default: 0 },

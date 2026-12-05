@@ -21,4 +21,7 @@ const LeadSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Retenção: contatos comerciais são apagados 12 meses depois do cadastro (ver /privacidade).
+LeadSchema.index({ createdAt: 1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
+
 module.exports = mongoose.model("Lead", LeadSchema);

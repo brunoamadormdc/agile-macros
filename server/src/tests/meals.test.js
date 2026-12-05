@@ -1,6 +1,9 @@
 // Testes das refeições salvas (MCP): salvar, listar, editar, excluir e lançar por rascunho.
 // Mesmo requisito de drafts.test.js: mongod local descartável.
 
+// O intervalo mínimo entre criar e confirmar um rascunho (MCP) é testado em protection.test.js.
+process.env.MCP_MIN_REVIEW_MS = "0";
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
@@ -89,7 +92,12 @@ test("fonte ambígua, dia vazio, nome repetido e limite", async () => {
 
   await call("save_meal", { name: "Café", source_date: D1, meals: ["breakfast"] });
   assert.match((await call("save_meal", { name: "cafe", source_date: D1 })).error, /Já existe/);
-  const replaced = await call("save_meal", { name: "Café", source_date: D1, replace: true });
+  // Substituir passa pela prévia (confirm_token) e só vale com os mesmos dados.
+  const preview = await call("save_meal", { name: "Café", source_date: D1, replace: true });
+  assert.equal(preview.status, "needs_confirmation");
+  assert.equal(await SavedMeal.countDocuments({ userId: A.userId, "items.2": { $exists: true } }), 0);
+  assert.match((await call("save_meal", { name: "Café", source_date: D1, replace: true, confirm_token: "x.y" })).error, /prévia/);
+  const replaced = await call("save_meal", { name: "Café", source_date: D1, replace: true, confirm_token: preview.confirm_token });
   assert.equal(replaced.replaced, true);
   assert.equal(replaced.meal.item_count, 3);
   assert.equal(await SavedMeal.countDocuments({ userId: A.userId }), 1);
@@ -163,11 +171,30 @@ test("update_meal renomeia, adiciona e remove itens; não deixa vazia nem repeti
 test("delete_meal exclui só a refeição salva, sem tocar no diário", async () => {
   await call("save_meal", { name: "Café", source_date: D1, meals: ["breakfast"] });
   const before = await DiaryEntry.findOne({ userId: A.userId, date: D1 }).lean();
-  const result = await call("delete_meal", { name: "Café" });
+  const ask = await call("delete_meal", { name: "Café" });
+  assert.equal(ask.status, "needs_confirmation");
+  assert.equal((await call("list_meals", {})).count, 1); // a prévia não apaga
+  const result = await call("delete_meal", { name: "Café", confirm_token: ask.confirm_token });
   assert.deepEqual([result.deleted, result.name], [true, "Café"]);
   assert.equal((await call("list_meals", {})).count, 0);
   assert.deepEqual((await DiaryEntry.findOne({ userId: A.userId, date: D1 }).lean()).items, before.items);
-  assert.match((await call("delete_meal", { name: "Café" })).error, /ainda não tem refeições/);
+  assert.match((await call("delete_meal", { name: "Café" })).error, /nome exato/);
+});
+
+test("delete_meal não aceita parte do nome nem token de outra refeição ou de outro usuário", async () => {
+  await call("save_meal", { name: "Marmita", items: [estimate("Prato", 300)] });
+  await call("save_meal", { name: "Jantar", items: [estimate("Sopa", 200, 300, "dinner")] });
+  // "Minha marmita gigante" CONTÉM "marmita": para apagar, só o nome exato.
+  assert.match((await call("delete_meal", { name: "Minha marmita gigante de domingo" })).error, /nome exato/);
+  assert.equal((await call("list_meals", {})).count, 2);
+
+  const askMarmita = await call("delete_meal", { name: "Marmita" });
+  // O token vale só para a refeição pedida.
+  assert.match((await call("delete_meal", { name: "Jantar", confirm_token: askMarmita.confirm_token })).error, /prévia/);
+  // E só para o usuário que pediu.
+  const mine = await SavedMeal.findOne({ userId: A.userId, nameKey: "marmita" });
+  assert.match((await call("delete_meal", { meal_id: String(mine._id), confirm_token: askMarmita.confirm_token }, B)).error, /não encontrada/);
+  assert.equal((await call("list_meals", {})).count, 2);
 });
 
 test("isolamento: cada usuário só vê e usa as próprias refeições", async () => {

@@ -8,6 +8,19 @@
 // Fontes de alimentos genéricos: aparecem antes de produtos de marca.
 const GENERIC_SOURCES = ["TACO"];
 
+// Alimentos criados por usuários ou propostos por IA: só aparecem para os demais depois de aprovados.
+const USER_SOURCES = ["ai_mcp", "label", "manual"];
+
+// Filtro Mongo do que um usuário pode ver: fontes confiáveis (qualquer fonte fora de USER_SOURCES),
+// itens aprovados e os criados por ele mesmo; rejeitados nunca.
+function visibleFoodFilter(userId) {
+  const mine = userId ? [{ createdBy: String(userId) }, { proposedBy: String(userId) }] : [];
+  return {
+    review: { $ne: "rejected" },
+    $or: [{ source: { $nin: USER_SOURCES } }, { review: "approved" }, ...mine],
+  };
+}
+
 const SEARCH_LIMIT = 40;
 
 function escapeRegex(value) {
@@ -38,20 +51,22 @@ function buildSearchFields({ name, brand }) {
 }
 
 // Pipeline de busca: filtra pelo índice e ordena por relevância (ver faixas).
-function buildSearchPipeline(query, limit = SEARCH_LIMIT) {
-  const tokens = tokenize(query);
+// `options.userId`: quem busca (define o que é visível; sem ele só aparecem fontes confiáveis e aprovados).
+function buildSearchPipeline(query, limit = SEARCH_LIMIT, options = {}) {
+  const tokens = tokenize(String(query || "").slice(0, 100)).slice(0, 8);
   if (!tokens.length) return null;
 
-  const queryKey = normalizeText(query);
+  const queryKey = normalizeText(String(query).slice(0, 100));
 
   return [
     {
       $match: {
-        $and: tokens.map((token) => ({
-          searchTokens: { $regex: `^${escapeRegex(token)}` },
-        })),
-        // Propostas da IA rejeitadas na revisão saem da busca.
-        review: { $ne: "rejected" },
+        $and: [
+          ...tokens.map((token) => ({
+            searchTokens: { $regex: `^${escapeRegex(token)}` },
+          })),
+          visibleFoodFilter(options.userId),
+        ],
       },
     },
     {
@@ -128,6 +143,8 @@ function buildSearchPipeline(query, limit = SEARCH_LIMIT) {
 
 module.exports = {
   GENERIC_SOURCES,
+  USER_SOURCES,
+  visibleFoodFilter,
   buildSearchFields,
   buildSearchPipeline,
   escapeRegex,

@@ -2,13 +2,13 @@
 // alimentos recentes e código de barras. Gravação sempre por rascunho (confirm_draft).
 
 const { z } = require("zod");
-const { listDateRange } = require("../utils/dates");
+const { listDateRange, isValidISODate } = require("../utils/dates");
 const { getRecentFoods } = require("../utils/recentFoods");
 const { findFoodByBarcode } = require("../utils/barcode");
 const { track } = require("../utils/analytics");
 const { ToolError, MEALS, createCopyDraft } = require("./drafts");
 
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dateSchema = z.string().refine(isValidISODate, "data inválida (use YYYY-MM-DD, entre 2000 e um ano à frente)");
 const round1 = (value) => Math.round(value * 10) / 10;
 
 function parse(schema, args) {
@@ -73,7 +73,7 @@ async function lookupBarcode(ctx, rawArgs) {
   const { code } = parse(z.object({ code: z.string().regex(/^\d{8,14}$/, "o código de barras tem de 8 a 14 dígitos") }), rawArgs);
   let result;
   try {
-    result = await findFoodByBarcode(code);
+    result = await findFoodByBarcode(code, ctx.userId);
   } catch (error) {
     if (error.status === 502) throw new ToolError("Não foi possível consultar o produto agora. Tente de novo em instantes ou leia os valores do rótulo.");
     throw error;

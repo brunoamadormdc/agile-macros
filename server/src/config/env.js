@@ -52,6 +52,8 @@ const env = {
   rateLimitWindowMs: process.env.RATE_LIMIT_WINDOW_MS
     ? Number(process.env.RATE_LIMIT_WINDOW_MS)
     : 15 * 60 * 1000,
+  // MCP: tempo mínimo entre criar e confirmar um rascunho (o usuário precisa ler e responder).
+  mcpMinReviewMs: process.env.MCP_MIN_REVIEW_MS !== undefined ? Number(process.env.MCP_MIN_REVIEW_MS) : 4000,
 };
 
 module.exports = env;

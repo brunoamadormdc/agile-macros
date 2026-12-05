@@ -4,6 +4,9 @@
 //
 //   npm --prefix server test
 
+// O intervalo mínimo entre criar e confirmar um rascunho (MCP) é testado em protection.test.js.
+process.env.MCP_MIN_REVIEW_MS = "0";
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
