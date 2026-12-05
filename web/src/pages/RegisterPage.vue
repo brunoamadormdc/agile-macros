@@ -18,6 +18,16 @@
         </li>
       </ul>
 
+      <label class="consent">
+        <input v-model="form.acceptTerms" type="checkbox" />
+        <span>
+          Li e aceito os <RouterLink to="/termos" target="_blank">Termos de Uso</RouterLink> e a
+          <RouterLink to="/privacidade" target="_blank">Política de Privacidade</RouterLink>, e
+          <strong>consinto com o tratamento dos meus dados de saúde</strong> (peso, metas, composição corporal e
+          histórico alimentar) para as finalidades descritas.
+        </span>
+      </label>
+
       <button class="btn" type="button" :disabled="!canSubmit" @click="handleRegister">
         Cadastrar
       </button>
@@ -90,6 +100,7 @@ const authStore = useAuthStore();
 const form = reactive({
   email: '',
   password: '',
+  acceptTerms: false,
 });
 
 // Mesmas regras que o servidor aplica (authSchema em server/src/routes/index.js).
@@ -101,7 +112,7 @@ const rules = computed(() => [
 ]);
 
 const canSubmit = computed(() =>
-  form.email && rules.value.every((rule) => rule.ok) && !authStore.loading,
+  form.email && form.acceptTerms && rules.value.every((rule) => rule.ok) && !authStore.loading,
 );
 
 async function handleRegister() {

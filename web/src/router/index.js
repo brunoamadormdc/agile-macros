@@ -13,6 +13,9 @@ const routes = [
   { path: "/", redirect: "/today" },
   { path: "/login", component: LoginPage, meta: { guestOnly: true } },
   { path: "/register", component: RegisterPage, meta: { guestOnly: true } },
+  { path: "/termos", component: () => import("../pages/TermsPage.vue"), meta: { public: true } },
+  { path: "/privacidade", component: () => import("../pages/PrivacyPage.vue"), meta: { public: true } },
+  { path: "/consent", component: () => import("../pages/ConsentPage.vue"), meta: { requiresAuth: true, public: true } },
   { path: "/today", component: TodayPage, meta: { requiresAuth: true } },
   {
     path: "/day/:date",
@@ -91,6 +94,11 @@ router.beforeEach(async (to) => {
     return to.fullPath === "/today"
       ? "/login"
       : { path: "/login", query: { redirect: to.fullPath } };
+  }
+
+  // Documentos novos ou conta antiga sem aceite: leva à tela de aceite antes de qualquer outra.
+  if (authStore.isAuthenticated && authStore.user?.needsConsent && !to.meta.public) {
+    return { path: "/consent", query: { redirect: to.fullPath } };
   }
 
   if (to.meta.requiresAdmin && !authStore.isAdmin) {

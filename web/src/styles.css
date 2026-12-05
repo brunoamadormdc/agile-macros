@@ -768,3 +768,31 @@ textarea:focus {
     font-size: 0.8125rem;
   }
 }
+
+/* Documentos legais: rodapé do app e consentimento no cadastro */
+.legal-links {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem 1rem 5.5rem;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.legal-links a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.consent {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.consent input {
+  margin-top: 0.2rem;
+}

@@ -42,6 +42,12 @@
       <RouterView />
     </main>
 
+    <footer class="legal-links">
+      <RouterLink to="/termos">Termos de Uso</RouterLink>
+      <span aria-hidden="true">·</span>
+      <RouterLink to="/privacidade">Política de Privacidade</RouterLink>
+    </footer>
+
     <!-- Bottom Navigation (Authenticated Only) -->
     <nav class="bottom-nav" v-if="authStore.isAuthenticated">
       <RouterLink to="/today" class="nav-item">

@@ -234,6 +234,10 @@
                 <br>
                 <a :href="`${appUrl}/register`" class="btn primary huge pulse">Criar Minha Conta</a>
                 <p class="footer-copy">&copy; 2026 MacroWeek. Feito para quem treina.</p>
+                <p class="footer-legal">
+                    <a :href="`${appUrl}/termos`">Termos de Uso</a> ·
+                    <a :href="`${appUrl}/privacidade`">Política de Privacidade</a>
+                </p>
             </div>
         </footer>
     </div>
@@ -1056,6 +1060,17 @@ a {
     margin-top: 4rem;
     color: var(--text-muted);
     font-size: 0.8rem;
+}
+
+.footer-legal {
+    margin-top: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.footer-legal a {
+    color: inherit;
+    text-decoration: underline;
 }
 
 /* Responsive General */

@@ -6,6 +6,8 @@ const OAuthClient = require("../models/OAuthClient");
 const OAuthRequest = require("../models/OAuthRequest");
 const OAuthToken = require("../models/OAuthToken");
 const { track } = require("../utils/analytics");
+const User = require("../models/User");
+const { LEGAL_VERSION } = require("../config/legal");
 const { createAuthorizationCode, redirectUriWith, resourceUrl } = require("./oauth");
 
 const router = express.Router();
@@ -35,6 +37,13 @@ router.get("/requests/:id", async (req, res, next) => {
 router.post("/requests/:id/decision", async (req, res, next) => {
   try {
     const { request, client } = await loadRequest(req.params.id);
+    if (req.body?.approve === true) {
+      // Conectar um assistente externo é compartilhar dados de saúde: exige o aceite vigente.
+      const user = await User.findById(req.user.id).select("consent").lean();
+      if (user?.consent?.version !== LEGAL_VERSION) {
+        throw httpError(403, "Aceite os Termos de Uso e a Política de Privacidade no app antes de conectar um assistente.");
+      }
+    }
     // Uso único: apaga o pedido antes de responder.
     const taken = await OAuthRequest.findOneAndDelete({ _id: request._id });
     if (!taken) throw httpError(404, "Este pedido de conexão já foi respondido.");

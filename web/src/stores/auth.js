@@ -65,6 +65,17 @@ export const useAuthStore = defineStore("auth", {
         this.loading = false;
       }
     },
+    async acceptConsent() {
+      this.error = null;
+      try {
+        await api.post("/api/auth/consent", { acceptTerms: true });
+        if (this.user) this.user.needsConsent = false;
+        return true;
+      } catch (err) {
+        this.error = errorMessage(err, "Erro ao registrar o aceite");
+        return false;
+      }
+    },
     async fetchMe() {
       if (!this.token) {
         return false;

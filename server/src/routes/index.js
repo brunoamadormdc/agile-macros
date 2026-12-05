@@ -20,6 +20,7 @@ const { buildWeekSummary } = require("../utils/weekSummary");
 const { calcTotals } = require("../utils/totals");
 const { validateOrThrow } = require("../utils/validation");
 const env = require("../config/env");
+const { LEGAL_VERSION } = require("../config/legal");
 const {
   requireAuth,
   requireAdmin,
@@ -112,6 +113,15 @@ const authSchema = z.object({
     ),
 });
 
+// Cadastro exige o aceite dos Termos e da Política (inclui o consentimento para dados de saúde).
+const registerSchema = authSchema.extend({
+  acceptTerms: z.literal(true, {
+    errorMap: () => ({ message: "É preciso aceitar os Termos de Uso e a Política de Privacidade." }),
+  }),
+});
+const needsConsent = (user) => user.consent?.version !== LEGAL_VERSION;
+const consentRecord = () => ({ version: LEGAL_VERSION, acceptedAt: new Date() });
+
 function signToken(user) {
   return jwt.sign({ sub: user._id.toString(), email: user.email }, JWT_SECRET, {
     expiresIn: "7d",
@@ -174,7 +184,7 @@ async function checkAndRenewCredits(user) {
 
 router.post("/auth/register", async (req, res, next) => {
   try {
-    const payload = validateOrThrow(authSchema, req.body, "Invalid payload");
+    const payload = validateOrThrow(registerSchema, req.body, "Invalid payload");
     const email = payload.email.toLowerCase();
     const existing = await User.findOne({ email });
     if (existing) {
@@ -189,6 +199,7 @@ router.post("/auth/register", async (req, res, next) => {
       passwordHash,
       plan: "free",
       credits: 0,
+      consent: consentRecord(),
     });
     await seedPresetsIfEmpty(user._id.toString());
     track(req, "signup", { userId: user._id });
@@ -201,6 +212,7 @@ router.post("/auth/register", async (req, res, next) => {
         email: user.email,
         plan: user.plan,
         credits: user.credits,
+        needsConsent: false,
       },
     });
   } catch (error) {
@@ -237,6 +249,7 @@ router.post("/auth/login", async (req, res, next) => {
         email: user.email,
         plan: user.plan,
         credits: user.credits,
+        needsConsent: needsConsent(user),
         isAdmin: isAdminEmail(user.email),
       },
     });
@@ -409,10 +422,23 @@ router.get("/auth/me", requireAuth, async (req, res, next) => {
         plan: user.plan,
         credits: user.credits,
         streak, // Return streak
+        needsConsent: needsConsent(user),
         isAdmin: isAdminEmail(user.email),
         onboarding: await getOnboardingSummary(user),
       },
     });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Aceite (ou novo aceite, quando os documentos mudam) dos Termos e da Política.
+router.post("/auth/consent", requireAuth, async (req, res, next) => {
+  try {
+    validateOrThrow(z.object({ acceptTerms: z.literal(true) }), req.body, "É preciso aceitar os Termos e a Política.");
+    await User.updateOne({ _id: req.user.id }, { $set: { consent: consentRecord() } });
+    track(req, "consent_accepted", { userId: req.user.id, props: { version: LEGAL_VERSION } });
+    return res.json({ ok: true, version: LEGAL_VERSION });
   } catch (error) {
     return next(error);
   }

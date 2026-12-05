@@ -32,6 +32,11 @@ const UserSchema = new mongoose.Schema(
       skippedAt: { type: Date, default: null },
       checklistDismissedAt: { type: Date, default: null },
     },
+    // Aceite dos Termos de Uso e da Política de Privacidade (inclui dados de saúde): versão e data.
+    consent: {
+      version: { type: String, default: null },
+      acceptedAt: { type: Date, default: null },
+    },
   },
   { timestamps: true },
 );
