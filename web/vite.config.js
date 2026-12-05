@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => {
       vue(),
       VitePWA({
       registerType: "autoUpdate",
+      // O nginx da VPS não mapeia .webmanifest (serve octet-stream); .json sai como application/json.
+      manifestFilename: "manifest.json",
       devOptions: {
         enabled: true,
       },
