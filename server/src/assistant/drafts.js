@@ -118,9 +118,9 @@ async function buildItems(inputs, userId) {
     if (input.food_id) {
       const food = byId.get(input.food_id);
       if (!food) throw new ToolError(`food_id ${input.food_id} não existe. Busque o alimento de novo.`);
-      return { meal, ...portionFromFood(food, input.quantity, input.unit) };
+      return { meal, ...portionFromFood(food, input.quantity, input.unit), ...(input.photo && { photoEstimate: true }) };
     }
-    return { meal, ...portionFromEstimate(input) };
+    return { meal, ...portionFromEstimate(input), ...(input.photo && { photoEstimate: true }) };
   });
 }
 
@@ -281,6 +281,7 @@ function summarizeDraft(draft, dayBefore, dayItems = [], entriesByDate = null) {
       approx_amount: item.amount ?? null,
       ...macros(item),
       estimated: item.estimated,
+      ...(item.photoEstimate && { photo_estimate: true }),
     })),
     removals: draft.removals.map(({ date, itemId, index, label, kcal }) => ({ date, item_id: itemId, index, label, kcal })),
     updates: draft.updates.map((u) => ({
@@ -457,6 +458,7 @@ async function createCopyDraft(ctx, { sourceDate, targetDates, meals, indices, r
         ...(item.alcohol_g > 0 && { alcohol_g: item.alcohol_g }),
         source: item.source,
         estimated: Boolean(item.estimated),
+        ...(item.photoEstimate && { photoEstimate: true }),
         date,
       });
     }
@@ -720,6 +722,7 @@ async function confirmDraft(userId, draftId) {
           ...(item.alcohol_g > 0 && { alcohol_g: round2(item.alcohol_g) }),
           source: item.source || "ai",
           estimated: item.estimated || undefined,
+          photoEstimate: item.photoEstimate || undefined,
         });
       }
       const totals = calcTotals(items);

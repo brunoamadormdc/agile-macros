@@ -23,6 +23,15 @@ function visibleFoodFilter(userId) {
 
 const SEARCH_LIMIT = 40;
 
+// Quão perto o nome está do que foi buscado: exact, prefix (começa com a busca) ou partial.
+function matchQuality(food, query) {
+  const key = normalizeText(query);
+  const name = normalizeText(food.name);
+  const full = normalizeText(`${food.name} ${food.brand || ""}`);
+  if (name === key || full === key) return "exact";
+  return name.startsWith(key) ? "prefix" : "partial";
+}
+
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -146,6 +155,7 @@ function buildSearchPipeline(query, limit = SEARCH_LIMIT, options = {}) {
 module.exports = {
   GENERIC_SOURCES,
   USER_SOURCES,
+  matchQuality,
   visibleFoodFilter,
   buildSearchFields,
   buildSearchPipeline,

@@ -22,6 +22,8 @@ const DraftItemSchema = new mongoose.Schema(
     date: { type: String },
     // true quando a nutrição veio de estimativa e não do banco de alimentos.
     estimated: { type: Boolean, default: false },
+    // Porção estimada a partir de foto (o modelo do cliente viu a imagem; a nutrição vem do banco).
+    photoEstimate: { type: Boolean },
   },
   { _id: false },
 );

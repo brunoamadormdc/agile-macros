@@ -248,6 +248,21 @@ const TOPICS = {
     related: ["treat_and_events", "weight"],
   },
 
+  photo_meal: {
+    title: "Registrar uma refeição a partir de uma foto",
+    when_to_use: "O usuário enviou a você uma foto do prato e quer registrar (ou saber as calorias e macros).",
+    goal: "Um rascunho com os alimentos e porções estimados da foto, com os números do banco e a faixa de erro, confirmado pelo usuário.",
+    steps: [
+      { n: 1, do: "Olhe a foto e liste os alimentos (decomponha pratos mistos em ingredientes). Estime cada porção em gramas usando referências visuais (prato de ~26 cm, mão, talheres, embalagem) e dê uma faixa mínima–máxima e a sua confiança.", say_to_user: "Estimar porção por foto costuma errar de 20% a 40%, então vou mostrar uma faixa e você confere." },
+      { n: 2, do: "Pergunte o que a foto não mostra: azeite/óleo, molhos, queijo ralado, bebida, repetição, tamanho do prato, modo de preparo. Foto escura, cortada ou sem o prato inteiro: peça outra.", wait_for_user: true },
+      { n: 3, do: "Pergunte a refeição e a data (get_today) se não souber.", tool: "get_today", wait_for_user: true },
+      { n: 4, do: "Chame create_photo_draft com date, meal e os itens (name, grams, grams_low/high, confidence). Se voltar needs_input, escolha um candidato (food_id) ou envie `estimate` com a nutrição TOTAL da porção, e chame de novo com TODOS os itens. Estimativa é o padrão para o que não está na base; só use propose_food se o usuário pedir.", tool: "create_photo_draft" },
+      { n: 5, do: "Mostre cada item (gramas, faixa, kcal) e o total com a faixa, mais o saldo da semana antes/depois. Pergunte se está certo e corrija (novo create_photo_draft ou update_items) até o usuário concordar.", wait_for_user: true },
+      { n: 6, do: "Só com o \"sim\" explícito, confirm_draft. Se ele se arrepender: undo_draft.", tool: "confirm_draft", wait_for_user: true },
+    ],
+    rules: ["A foto nunca vai para o MacroWeek: você descreve; o servidor calcula pelo banco.", "Nunca apresente o total como exato: mostre a faixa.", "Não registre sem a confirmação do usuário.", "O item entra no diário com o selo \"estimado por foto\"."],
+    related: ["daily_logging", "corrections"],
+  },
   treat_and_events: {
     title: "Refeição ou dia do lixo, e eventos de última hora",
     when_to_use: "A pessoa quer comer algo fora do plano (pizza, festa, churrasco) sem estourar a semana.",
@@ -363,7 +378,7 @@ const TOOL_MAP = {
   peso: ["log_weight", "get_weight_history", "delete_weight", "set_weight_goal"],
   alimentos: ["search_food", "suggest_foods", "propose_food", "lookup_barcode"],
   refeicoes_salvas: ["list_meals", "save_meal", "update_meal", "delete_meal", "log_meal"],
-  registro: ["get_today", "get_day", "create_draft", "confirm_draft", "discard_draft", "undo_draft", "create_days_draft", "fill_empty_days", "copy_days", "recent_foods"],
+  registro: ["get_today", "get_day", "create_draft", "create_photo_draft", "confirm_draft", "discard_draft", "undo_draft", "create_days_draft", "fill_empty_days", "copy_days", "recent_foods"],
   semana: ["get_week_balance", "get_week_stats", "get_week_projection", "plan_week_finish"],
   lixo_e_eventos: ["plan_treat", "plan_event_meal", "plan_compensation"],
   ajuda: ["get_guide", "list_tools"],

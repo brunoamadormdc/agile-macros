@@ -21,6 +21,8 @@ const ItemSchema = new mongoose.Schema(
     },
     // Itens do assistente cuja nutrição não veio do banco de alimentos.
     estimated: { type: Boolean },
+    // Porção estimada por foto (via MCP): o app mostra um selo.
+    photoEstimate: { type: Boolean },
   },
   { _id: false },
 );

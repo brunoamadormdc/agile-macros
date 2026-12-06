@@ -7,12 +7,13 @@ const DiaryEntry = require("../models/DiaryEntry");
 const FoodItem = require("../models/FoodItem");
 const AssistantDraft = require("../models/AssistantDraft");
 const env = require("../config/env");
-const { GENERIC_SOURCES, buildSearchPipeline, normalizeText, visibleFoodFilter } = require("../utils/foodSearch");
+const { GENERIC_SOURCES, buildSearchPipeline, matchQuality, normalizeText, visibleFoodFilter } = require("../utils/foodSearch");
 const { buildWeekSummary } = require("../utils/weekSummary");
 const { alcoholSummary, targetExplanation } = require("./weekBalance");
 const { effectiveMeasures } = require("../utils/defaultMeasures");
 const { DRINK_SCHEMA_PROPS } = require("../utils/drinks");
 const { planCompensation, expandScaleItems } = require("./compensation");
+const { createPhotoDraft } = require("./photoDraft");
 const { calcTotals } = require("../utils/totals");
 const { isValidISODate } = require("../utils/dates");
 const Event = require("../models/Event");
@@ -59,15 +60,6 @@ function foodView(food) {
 }
 
 const SEARCH_SOURCES = ["TACO", "off", "label", "manual", "ai_mcp"];
-
-// Quão perto o nome está do que foi buscado: exact, prefix (começa com a busca) ou partial.
-function matchQuality(food, query) {
-  const key = normalizeText(query);
-  const name = normalizeText(food.name);
-  const full = normalizeText(`${food.name} ${food.brand || ""}`);
-  if (name === key || full === key) return "exact";
-  return name.startsWith(key) ? "prefix" : "partial";
-}
 
 async function searchFood(ctx, { query, measure, source }) {
   const wanted = measure ? normalizeText(measure) : null;
@@ -939,6 +931,82 @@ handlers.plan_compensation = (ctx, args) =>
         blocked_days: z.array(dateSchema).max(7).optional(),
         cut_preference: z.enum(["proportional", "carbs", "fat"]).optional(),
         create_draft: z.boolean().optional(),
+      }),
+      args,
+    ),
+  );
+
+// Refeição a partir de uma foto: o modelo do cliente vê a imagem e estima; o banco calcula (MCP).
+definitions.push({
+  name: "create_photo_draft",
+  description:
+    "Cria um RASCUNHO de refeição a partir de uma FOTO de prato que o usuário enviou a VOCÊ (a imagem não vai para o MacroWeek). Você identifica os alimentos e estima as porções em gramas; o servidor acha cada alimento no banco (os números vêm do banco, não do seu palpite) e devolve UM rascunho com a faixa de calorias da incerteza. Item ambíguo ou ausente volta em needs_input (com candidatos): reenvie com food_id ou, se não existir na base, com `estimate` (kcal e macros TOTAIS da porção; é o padrão, não use propose_food a menos que o usuário peça). Antes de chamar, pergunte o que a foto não mostra (azeite, molhos, bebida, tamanho do prato) e avise que porção por foto erra 20–40%. Mostre os itens, as gramas e a faixa e só confirme (confirm_draft) com o \"sim\" explícito. Chame get_guide topic=photo_meal para o protocolo.",
+  parameters: {
+    type: "object",
+    properties: {
+      date: { ...DATE_PROP, description: "Data da refeição (padrão: use get_today)." },
+      meal: { type: "string", enum: MEALS, description: "Refeição: breakfast, lunch, snack, dinner, supper ou other." },
+      items: {
+        type: "array",
+        minItems: 1,
+        maxItems: 15,
+        description: "Alimentos vistos no prato (decomponha pratos mistos em ingredientes).",
+        items: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "Nome do alimento, como o usuário o chamaria (ex.: arroz branco cozido)." },
+            grams: { type: "number", description: "Porção estimada em g (ou ml, com unit=ml). Mínimo 5." },
+            grams_low: { type: "number", description: "Estimativa mínima plausível (opcional; senão vem da confiança)." },
+            grams_high: { type: "number", description: "Estimativa máxima plausível (opcional)." },
+            confidence: { type: "string", enum: ["low", "medium", "high"], description: "Sua confiança na porção (faixa padrão: ±40%, ±25%, ±15%)." },
+            unit: { type: "string", enum: ["g", "ml"], description: "g (padrão) ou ml para líquidos." },
+            query: { type: "string", description: "Termo de busca no banco, se diferente do nome (1 a 3 palavras)." },
+            food_id: { type: "string", description: "id de search_food, se você já o escolheu." },
+            estimate: {
+              type: "object",
+              description: "Só se o alimento não existe no banco: nutrição TOTAL da porção estimada.",
+              properties: { kcal: { type: "number" }, protein_g: { type: "number" }, carbs_g: { type: "number" }, fat_g: { type: "number" }, alcohol_g: { type: "number" } },
+              required: ["kcal", "protein_g", "carbs_g", "fat_g"],
+            },
+          },
+          required: ["name", "grams"],
+        },
+      },
+    },
+    required: ["date", "meal", "items"],
+  },
+});
+handlers.create_photo_draft = (ctx, args) =>
+  createPhotoDraft(
+    ctx,
+    parse(
+      z.object({
+        date: dateSchema,
+        meal: z.enum(MEALS),
+        items: z
+          .array(
+            z.object({
+              name: z.string().min(1).max(120),
+              grams: z.number().min(5).max(3000),
+              grams_low: z.number().min(1).max(3000).optional(),
+              grams_high: z.number().min(1).max(3000).optional(),
+              confidence: z.enum(["low", "medium", "high"]).optional(),
+              unit: z.enum(["g", "ml"]).optional(),
+              query: z.string().min(1).max(100).optional(),
+              food_id: z.string().max(40).optional(),
+              estimate: z
+                .object({
+                  kcal: z.number().min(0).max(5000),
+                  protein_g: z.number().min(0).max(500),
+                  carbs_g: z.number().min(0).max(1000),
+                  fat_g: z.number().min(0).max(500),
+                  alcohol_g: z.number().min(0).max(500).optional(),
+                })
+                .optional(),
+            }),
+          )
+          .min(1)
+          .max(15),
       }),
       args,
     ),

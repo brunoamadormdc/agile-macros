@@ -55,7 +55,9 @@
           <li v-for="item in groupedItems[mealKey]" :key="item.originalIndex" class="food-card">
             <button type="button" class="item-main" :aria-label="`Editar ${item.label}`"
               @click="$emit('edit', item, item.originalIndex)">
-              <span class="item-title">{{ item.label }}</span>
+              <span class="item-title">{{ item.label }}
+                <span v-if="item.photoEstimate" class="photo-badge" title="Porção estimada por foto (via assistente)"><Camera :size="12" aria-hidden="true" /> estimado</span>
+              </span>
               <span class="item-qty">
                 {{ formatQty(item.qty) }} {{ formatUnit(item.unit, item.qty) }}
                 <span class="item-macros">· P {{ item.protein_g.toFixed(0) }} · C {{ item.carbs_g.toFixed(0) }} · G {{
@@ -88,7 +90,7 @@
 
 <script setup>
 import { formatUnit } from '../utils/units';
-import { Coffee, Utensils, Apple, Soup, Moon, CircleHelp, RotateCcw } from '@lucide/vue';
+import { Camera, Coffee, Utensils, Apple, Soup, Moon, CircleHelp, RotateCcw } from '@lucide/vue';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -450,5 +452,19 @@ const mealTotals = computed(() => {
   .item-macros {
     display: none;
   }
+}
+
+.photo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted, #64748b);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  vertical-align: middle;
 }
 </style>
