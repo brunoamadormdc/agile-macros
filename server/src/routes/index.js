@@ -855,6 +855,7 @@ function cloneItem(item) {
     protein_g: item.protein_g,
     carbs_g: item.carbs_g,
     fat_g: item.fat_g,
+    ...(item.alcohol_g > 0 && { alcohol_g: item.alcohol_g }),
     source: item.source,
   };
 }
@@ -925,6 +926,7 @@ router.post("/diary/:date/items", async (req, res, next) => {
         protein_g: payload.macros.protein_g,
         carbs_g: payload.macros.carbs_g,
         fat_g: payload.macros.fat_g,
+        ...(payload.macros.alcohol_g > 0 && { alcohol_g: payload.macros.alcohol_g }),
         meal: payload.meal || "other",
         source: "manual",
       };
@@ -1046,6 +1048,7 @@ router.put("/diary/:date/items/:itemIndex", async (req, res, next) => {
       protein_g: payload.macros.protein_g,
       carbs_g: payload.macros.carbs_g,
       fat_g: payload.macros.fat_g,
+      alcohol_g: payload.macros.alcohol_g > 0 ? payload.macros.alcohol_g : undefined,
     };
 
     entry.totals = calcTotals(entry.items);

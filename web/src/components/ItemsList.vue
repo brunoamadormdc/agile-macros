@@ -28,6 +28,10 @@
                 <strong>{{ mealTotals[mealKey].fat_g.toFixed(0) }}g</strong>
                 <small>Gord</small>
               </span>
+              <span v-if="mealTotals[mealKey].alcohol_g > 0" class="macro-chip">
+                <strong>{{ mealTotals[mealKey].alcohol_g.toFixed(0) }}g</strong>
+                <small>Álc</small>
+              </span>
             </div>
             <button v-if="mealKey !== 'other'" type="button" class="meal-add"
               :aria-label="`Adicionar alimento em ${mealLabels[mealKey]}`" @click="$emit('add-to-meal', mealKey)">
@@ -55,7 +59,7 @@
               <span class="item-qty">
                 {{ formatQty(item.qty) }} {{ formatUnit(item.unit, item.qty) }}
                 <span class="item-macros">· P {{ item.protein_g.toFixed(0) }} · C {{ item.carbs_g.toFixed(0) }} · G {{
-                  item.fat_g.toFixed(0) }}</span>
+                  item.fat_g.toFixed(0) }}<template v-if="item.alcohol_g > 0"> · Álc {{ item.alcohol_g.toFixed(0) }}</template></span>
               </span>
             </button>
             <span class="item-kcal"><strong>{{ item.kcal.toFixed(0) }}</strong> kcal</span>
@@ -147,7 +151,8 @@ const mealTotals = computed(() => {
       protein_g: acc.protein_g + item.protein_g,
       carbs_g: acc.carbs_g + item.carbs_g,
       fat_g: acc.fat_g + item.fat_g,
-    }), { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 });
+      alcohol_g: acc.alcohol_g + (item.alcohol_g || 0),
+    }), { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, alcohol_g: 0 });
   }
   return totals;
 });

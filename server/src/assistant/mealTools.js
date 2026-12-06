@@ -40,11 +40,12 @@ const itemSchema = z.object({
   protein_g: z.number().min(0).optional(),
   carbs_g: z.number().min(0).optional(),
   fat_g: z.number().min(0).optional(),
+  alcohol_g: z.number().min(0).max(500).optional(),
 });
 
 const totalsOf = (items) => {
   const totals = calcTotals(items);
-  return { kcal: round1(totals.kcal), protein_g: round1(totals.protein_g), carbs_g: round1(totals.carbs_g), fat_g: round1(totals.fat_g) };
+  return { kcal: round1(totals.kcal), protein_g: round1(totals.protein_g), carbs_g: round1(totals.carbs_g), fat_g: round1(totals.fat_g), ...(totals.alcohol_g > 0 && { alcohol_g: round1(totals.alcohol_g) }) };
 };
 
 const itemView = (item, index) => ({
@@ -57,6 +58,7 @@ const itemView = (item, index) => ({
   protein_g: round1(item.protein_g),
   carbs_g: round1(item.carbs_g),
   fat_g: round1(item.fat_g),
+  ...(item.alcohol_g > 0 && { alcohol_g: round1(item.alcohol_g) }),
 });
 
 function mealView(meal, full) {
@@ -86,6 +88,7 @@ async function storedFromInputs(inputs, userId) {
     protein_g: item.protein_g,
     carbs_g: item.carbs_g,
     fat_g: item.fat_g,
+    ...(item.alcohol_g > 0 && { alcohol_g: item.alcohol_g }),
     source: item.foodId ? "catalog" : "ai",
   }));
 }
@@ -177,6 +180,7 @@ async function saveMeal(ctx, rawArgs) {
       protein_g: item.protein_g,
       carbs_g: item.carbs_g,
       fat_g: item.fat_g,
+      ...(item.alcohol_g > 0 && { alcohol_g: item.alcohol_g }),
       source: item.source,
     }));
   } else {
@@ -303,6 +307,7 @@ const ITEM_SCHEMA = {
     protein_g: { type: "number" },
     carbs_g: { type: "number" },
     fat_g: { type: "number" },
+    alcohol_g: { type: "number", description: "Estimativa com álcool (cerveja, vinho, destilado): gramas de álcool do item. Conta 7 kcal/g nas kcal, sem ser carboidrato." },
   },
   required: ["meal", "quantity", "unit"],
 };

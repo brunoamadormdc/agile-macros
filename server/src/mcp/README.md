@@ -176,3 +176,7 @@ antes de consultar a conta; e-mails de `ADMIN_EMAILS` não se cadastram pela API
 - Validação: datas só de 2000-01-01 até um ano à frente (`ensureISODate`); item/meta REST com limites de domínio
   (`utils/validators.js`; meta mínima 1.200/1.500 kcal por dia, máx. 6.000; idade ≥ 18); corpo JSON 100 kb (8 MB só em `/api/foods/label`).
 
+
+### Álcool (`alcohol_g`)
+
+Campo opcional nos itens estimados (`create_draft`, `create_days_draft`, `fill_empty_days`, refeições salvas), em `propose_food` (`per_100.alcohol_g`) e no catálogo (`FoodItem.alcohol`, g por 100 g/ml). A validação das kcal passa a ser `4·P + 4·C + 9·G + 7·álcool` (mesma tolerância de antes); o álcool não é carboidrato e as kcal informadas já o incluem. Aparece em `get_day`, nos totais do dia e na SPA (item, refeição, totais), só como exibição: não há meta de álcool. Itens sem o campo continuam válidos.

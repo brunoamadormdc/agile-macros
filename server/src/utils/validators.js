@@ -22,6 +22,7 @@ const itemMacros = z.object({
   protein_g: finite(0, 2000),
   carbs_g: finite(0, 2000),
   fat_g: finite(0, 2000),
+  alcohol_g: finite(0, 500).optional(), // opcional; 7 kcal/g, já incluído em kcal
 });
 
 // Meta semanal: kcal da semana (fixed_kcal) ou macros por DIA (daily_macros).

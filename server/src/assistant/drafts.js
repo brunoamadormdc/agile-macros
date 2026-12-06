@@ -29,6 +29,7 @@ const macros = (source) => ({
   protein_g: round1(source.protein_g),
   carbs_g: round1(source.carbs_g),
   fat_g: round1(source.fat_g),
+  ...(source.alcohol_g > 0 && { alcohol_g: round1(source.alcohol_g) }),
 });
 
 function parseDate(value, field = "date") {
@@ -76,6 +77,7 @@ function portionFromFood(food, quantity, unit) {
     protein_g: food.protein * factor,
     carbs_g: food.carbs * factor,
     fat_g: food.fat * factor,
+    ...(food.alcohol > 0 && { alcohol_g: food.alcohol * factor }),
     foodId: String(food._id),
     estimated: false,
   };
@@ -83,18 +85,22 @@ function portionFromFood(food, quantity, unit) {
 
 // Estimativa que não veio do banco: as calorias precisam bater com os macros.
 function portionFromEstimate(item) {
-  const { label, quantity, unit, kcal, protein_g, carbs_g, fat_g } = item;
+  const { label, quantity, unit, kcal, protein_g, carbs_g, fat_g, alcohol_g } = item;
   if (!label || [kcal, protein_g, carbs_g, fat_g].some((v) => typeof v !== "number")) {
     throw new ToolError("Item sem food_id precisa de label, kcal, protein_g, carbs_g e fat_g.");
   }
   if (kcal > 5000) throw new ToolError(`"${label}": ${kcal} kcal é irreal para um item.`);
-  const estimated = 4 * protein_g + 4 * carbs_g + 9 * fat_g;
+  if (alcohol_g !== undefined && (typeof alcohol_g !== "number" || !Number.isFinite(alcohol_g) || alcohol_g < 0 || alcohol_g > 500)) {
+    throw new ToolError(`"${label}": alcohol_g inválido (0 a 500 g).`);
+  }
+  // Álcool: 7 kcal/g, sem contar como carboidrato.
+  const estimated = 4 * protein_g + 4 * carbs_g + 9 * fat_g + 7 * (alcohol_g || 0);
   if (kcal > estimated * 1.35 + 40 || kcal < estimated * 0.65 - 40) {
     throw new ToolError(
       `"${label}": ${kcal} kcal não bate com os macros (≈${Math.round(estimated)} kcal). Corrija os números.`,
     );
   }
-  return { label, qty: quantity, unit, kcal, protein_g, carbs_g, fat_g, estimated: true };
+  return { label, qty: quantity, unit, kcal, protein_g, carbs_g, fat_g, ...(alcohol_g > 0 && { alcohol_g }), estimated: true };
 }
 
 async function buildItems(inputs, userId) {
@@ -169,7 +175,7 @@ async function buildOps(userId, removeItems = [], updateItems = []) {
     const { date, item, index } = locate(ref, "update_items");
     if (ref.quantity == null && !ref.meal) throw new ToolError("update_items: informe quantity e/ou meal.");
     if (ref.meal && !MEALS.includes(ref.meal)) throw new ToolError(`update_items: meal inválida (${MEALS.join(", ")}).`);
-    let after = { qty: item.qty, kcal: item.kcal, protein_g: item.protein_g, carbs_g: item.carbs_g, fat_g: item.fat_g };
+    let after = { qty: item.qty, kcal: item.kcal, protein_g: item.protein_g, carbs_g: item.carbs_g, fat_g: item.fat_g, alcohol_g: item.alcohol_g || 0 };
     if (ref.quantity != null) {
       if (!(ref.quantity > 0)) throw new ToolError("update_items: quantity precisa ser maior que zero.");
       if (!(item.qty > 0)) throw new ToolError(`O item "${item.label}" não tem quantidade válida para recalcular; remova e adicione de novo.`);
@@ -184,6 +190,7 @@ async function buildOps(userId, removeItems = [], updateItems = []) {
         protein_g: round2(item.protein_g * factor),
         carbs_g: round2(item.carbs_g * factor),
         fat_g: round2(item.fat_g * factor),
+        alcohol_g: round2((item.alcohol_g || 0) * factor),
       };
     }
     return {
@@ -194,7 +201,7 @@ async function buildOps(userId, removeItems = [], updateItems = []) {
       unit: item.unit,
       meal: item.meal || "other",
       newMeal: ref.meal || undefined,
-      before: { qty: item.qty, kcal: item.kcal, protein_g: item.protein_g, carbs_g: item.carbs_g, fat_g: item.fat_g },
+      before: { qty: item.qty, kcal: item.kcal, protein_g: item.protein_g, carbs_g: item.carbs_g, fat_g: item.fat_g, alcohol_g: item.alcohol_g || 0 },
       after,
     };
   });
@@ -436,6 +443,7 @@ async function createCopyDraft(ctx, { sourceDate, targetDates, meals, indices, r
         protein_g: item.protein_g,
         carbs_g: item.carbs_g,
         fat_g: item.fat_g,
+        ...(item.alcohol_g > 0 && { alcohol_g: item.alcohol_g }),
         source: item.source,
         estimated: Boolean(item.estimated),
         date,
@@ -493,6 +501,7 @@ async function createMealDraft(ctx, { saved, dates: rawDates, slot, portions = 1
         protein_g: round2(item.protein_g * portions),
         carbs_g: round2(item.carbs_g * portions),
         fat_g: round2(item.fat_g * portions),
+        ...(item.alcohol_g > 0 && { alcohol_g: round2(item.alcohol_g * portions) }),
         source: item.source,
         estimated: item.source === "ai",
         date,
@@ -681,6 +690,7 @@ async function confirmDraft(userId, draftId) {
             protein_g: update.after.protein_g,
             carbs_g: update.after.carbs_g,
             fat_g: update.after.fat_g,
+            alcohol_g: update.after.alcohol_g || 0,
           });
         }
         if (update.newMeal) target.meal = update.newMeal;
@@ -696,6 +706,7 @@ async function confirmDraft(userId, draftId) {
           protein_g: round2(item.protein_g),
           carbs_g: round2(item.carbs_g),
           fat_g: round2(item.fat_g),
+          ...(item.alcohol_g > 0 && { alcohol_g: round2(item.alcohol_g) }),
           source: item.source || "ai",
           estimated: item.estimated || undefined,
         });

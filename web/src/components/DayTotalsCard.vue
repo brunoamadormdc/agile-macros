@@ -35,6 +35,10 @@
         </div>
       </div>
 
+      <p v-if="totals.alcohol_g > 0" class="compensation-note">
+        Álcool hoje: <strong>{{ fmt(Math.round(totals.alcohol_g)) }} g</strong> (7 kcal/g, já incluídos nas kcal).
+      </p>
+
       <p v-if="compensation" class="compensation-note">
         <template v-if="compensation.limit === 'floor'">
           A semana passou do orçamento. Para evitar restrição extrema, a meta de hoje ficou no mínimo de 75% da base

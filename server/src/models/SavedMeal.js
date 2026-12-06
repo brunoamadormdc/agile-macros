@@ -13,6 +13,7 @@ const SavedMealItemSchema = new mongoose.Schema(
     protein_g: { type: Number, required: true },
     carbs_g: { type: Number, required: true },
     fat_g: { type: Number, required: true },
+    alcohol_g: { type: Number },
     source: { type: String, enum: ["manual", "preset", "catalog", "ai"], required: true },
   },
   { _id: false },

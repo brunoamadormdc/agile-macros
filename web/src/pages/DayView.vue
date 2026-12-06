@@ -260,6 +260,7 @@ async function undoRemove(item) {
       protein_g: item.protein_g,
       carbs_g: item.carbs_g,
       fat_g: item.fat_g,
+      ...(item.alcohol_g > 0 && { alcohol_g: item.alcohol_g }),
     },
   });
   if (ok) {
@@ -298,6 +299,7 @@ async function handleDuplicate(item) {
       protein_g: item.protein_g,
       carbs_g: item.carbs_g,
       fat_g: item.fat_g,
+      ...(item.alcohol_g > 0 && { alcohol_g: item.alcohol_g }),
     },
   };
 

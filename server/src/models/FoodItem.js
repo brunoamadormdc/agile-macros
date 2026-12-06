@@ -11,6 +11,8 @@ const FoodItemSchema = new mongoose.Schema(
     protein: { type: Number, required: true },
     carbs: { type: Number, required: true },
     fat: { type: Number, required: true },
+    // Álcool (g por `portion`), opcional; já está incluído em `calories` (7 kcal/g).
+    alcohol: { type: Number, min: 0 },
     // Os macros acima valem para `portion` (sempre 100) de `unit`.
     portion: { type: Number, default: 100 },
     unit: { type: String, enum: ["g", "ml"], default: "g" },

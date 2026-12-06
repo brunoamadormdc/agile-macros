@@ -140,6 +140,7 @@
                   <span>Proteína <b>{{ formatNumber(preview.protein_g) }} g</b></span>
                   <span>Carbo <b>{{ formatNumber(preview.carbs_g) }} g</b></span>
                   <span>Gordura <b>{{ formatNumber(preview.fat_g) }} g</b></span>
+                  <span v-if="preview.alcohol_g > 0">Álcool <b>{{ formatNumber(preview.alcohol_g) }} g</b></span>
                 </div>
 
                 <button type="button" class="primary-btn" :disabled="!canSubmitSelected || submitting"
@@ -298,6 +299,7 @@ function fromRecent(item) {
     protein_g: item.protein_g,
     carbs_g: item.carbs_g,
     fat_g: item.fat_g,
+    alcohol_g: item.alcohol_g,
   };
 }
 
@@ -330,6 +332,7 @@ function scaled(food, quantity) {
     protein_g: round(food.protein_g * factor),
     carbs_g: round(food.carbs_g * factor),
     fat_g: round(food.fat_g * factor),
+    ...(food.alcohol_g > 0 && { alcohol_g: round(food.alcohol_g * factor) }),
   };
 }
 
@@ -562,6 +565,7 @@ watch(
           protein_g: item.protein_g,
           carbs_g: item.carbs_g,
           fat_g: item.fat_g,
+          alcohol_g: item.alcohol_g,
         };
         qty.value = item.qty || 1;
         step.value = 'quantity';

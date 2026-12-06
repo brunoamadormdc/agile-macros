@@ -14,6 +14,7 @@ const DraftItemSchema = new mongoose.Schema(
     protein_g: { type: Number, required: true },
     carbs_g: { type: Number, required: true },
     fat_g: { type: Number, required: true },
+    alcohol_g: { type: Number },
     foodId: { type: String },
     // Origem original do item quando copiado de outro dia (senão vale "ai").
     source: { type: String, enum: ["manual", "preset", "catalog", "ai"] },
@@ -39,7 +40,7 @@ const RemovalSchema = new mongoose.Schema(
 );
 
 const MacrosSchema = new mongoose.Schema(
-  { qty: Number, kcal: Number, protein_g: Number, carbs_g: Number, fat_g: Number },
+  { qty: Number, kcal: Number, protein_g: Number, carbs_g: Number, fat_g: Number, alcohol_g: Number },
   { _id: false },
 );
 

@@ -59,13 +59,14 @@ async function recentFoods(ctx) {
     protein_g: round1(food.protein_g),
     carbs_g: round1(food.carbs_g),
     fat_g: round1(food.fat_g),
+    ...(food.alcohol_g > 0 && { alcohol_g: round1(food.alcohol_g) }),
   });
   const view = (food) => ({ ...draftItem(food), times_logged: food.count, last_date: food.lastDate });
   return {
     recent: recent.map(view),
     frequent: frequent.map(view),
     how_to_use:
-      "Para repetir um alimento, use create_draft com item { meal, label, quantity, unit, kcal, protein_g, carbs_g, fat_g } copiando esses campos. Para repetir um dia inteiro ou uma refeição use copy_days.",
+      "Para repetir um alimento, use create_draft com item { meal, label, quantity, unit, kcal, protein_g, carbs_g, fat_g, alcohol_g (se houver) } copiando esses campos. Para repetir um dia inteiro ou uma refeição use copy_days.",
   };
 }
 

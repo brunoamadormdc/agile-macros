@@ -11,6 +11,8 @@ const ItemSchema = new mongoose.Schema(
     protein_g: { type: Number, required: true },
     carbs_g: { type: Number, required: true },
     fat_g: { type: Number, required: true },
+    // Álcool (g), opcional: contribui com 7 kcal/g nas kcal do item; não é carboidrato.
+    alcohol_g: { type: Number, min: 0 },
     meal: { type: String, default: "other" }, // breakfast, lunch, snack, dinner, supper, other
     source: {
       type: String,
@@ -29,6 +31,7 @@ const TotalsSchema = new mongoose.Schema(
     protein_g: { type: Number, required: true, default: 0 },
     carbs_g: { type: Number, required: true, default: 0 },
     fat_g: { type: Number, required: true, default: 0 },
+    alcohol_g: { type: Number, default: 0 },
   },
   { _id: false },
 );

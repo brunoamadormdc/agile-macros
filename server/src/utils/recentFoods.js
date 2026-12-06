@@ -18,6 +18,7 @@ async function getRecentFoods(userId) {
         protein_g: { $first: "$items.protein_g" },
         carbs_g: { $first: "$items.carbs_g" },
         fat_g: { $first: "$items.fat_g" },
+        alcohol_g: { $first: "$items.alcohol_g" },
         count: { $sum: 1 },
         lastDate: { $first: "$date" },
       },

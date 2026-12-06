@@ -41,6 +41,7 @@ function foodView(food) {
       protein_g: round1(food.protein),
       carbs_g: round1(food.carbs),
       fat_g: round1(food.fat),
+      ...(food.alcohol > 0 && { alcohol_g: round1(food.alcohol) }),
     },
     // Medidas caseiras: `grams` é o peso (ou ml) de 1 unidade da medida.
     measures: (food.measures || []).map((m) => ({ unit: m.label, grams: m.amount })),
@@ -131,8 +132,9 @@ async function getDay(ctx, { date }) {
       protein_g: item.protein_g,
       carbs_g: item.carbs_g,
       fat_g: item.fat_g,
+      ...(item.alcohol_g > 0 && { alcohol_g: item.alcohol_g }),
     })),
-    totals: Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, round1(v)])),
+    totals: Object.fromEntries(Object.entries(totals).filter(([k, v]) => k !== "alcohol_g" || v > 0).map(([k, v]) => [k, round1(v)])),
     by_meal: byMeal,
     target: {
       daily_target_kcal: round1(dayTarget),
@@ -200,15 +202,15 @@ async function proposeFood(ctx, args) {
     throw new ToolError("Nome inválido: use o nome do alimento (3 a 80 caracteres), sem e-mail, link, telefone ou instruções.");
   }
 
-  const { kcal, protein_g, carbs_g, fat_g } = args.per_100;
-  const problem = checkMacros({ calories: kcal, protein: protein_g, carbs: carbs_g, fat: fat_g });
+  const { kcal, protein_g, carbs_g, fat_g, alcohol_g } = args.per_100;
+  const problem = checkMacros({ calories: kcal, protein: protein_g, carbs: carbs_g, fat: fat_g, alcohol: alcohol_g });
   if (problem) {
     const reasons = {
       macros_incompletos: "faltam macros",
       macros_negativos: "há valor negativo",
       valor_impossivel: "há valor impossível para 100 g (ex.: mais de 100 g de um macro, ou mais de 900 kcal)",
       macros_acima_de_100g: "proteína + carboidrato + gordura passam de 100 g por 100 g",
-      calorias_incoerentes: "as calorias não batem com 4/4/9 kcal por grama dos macros",
+      calorias_incoerentes: "as calorias não batem com 4/4/9 kcal por grama dos macros (e 7 kcal por grama de álcool, se informado em alcohol_g)",
     };
     throw new ToolError(`Valores por 100 ${args.unit} recusados: ${reasons[problem] || problem}. Corrija e tente de novo.`);
   }
@@ -257,6 +259,7 @@ async function proposeFood(ctx, args) {
     protein: round(protein_g),
     carbs: round(carbs_g),
     fat: round(fat_g),
+    ...(alcohol_g > 0 && { alcohol: round(alcohol_g) }),
     portion: 100,
     unit: args.unit,
     source: "ai_mcp",
@@ -327,6 +330,7 @@ const itemSchema = z.object({
   protein_g: z.number().min(0).optional(),
   carbs_g: z.number().min(0).optional(),
   fat_g: z.number().min(0).optional(),
+  alcohol_g: z.number().min(0).max(500).optional(),
 });
 
 // Referência a um item já registrado: item_id (de get_day) ou, por compatibilidade, o índice.
@@ -456,6 +460,7 @@ const definitions = [
             protein_g: { type: "number" },
             carbs_g: { type: "number" },
             fat_g: { type: "number" },
+            alcohol_g: { type: "number", description: "Opcional: gramas de álcool por 100 (bebidas alcoólicas); 7 kcal/g, já incluídos em kcal." },
           },
           required: ["kcal", "protein_g", "carbs_g", "fat_g"],
         },
@@ -521,6 +526,7 @@ const definitions = [
               protein_g: { type: "number" },
               carbs_g: { type: "number" },
               fat_g: { type: "number" },
+              alcohol_g: { type: "number", description: "Estimativa com álcool (cerveja, vinho, destilado): gramas de álcool do item. Conta 7 kcal/g nas kcal, sem ser carboidrato." },
             },
             required: ["meal", "quantity", "unit"],
           },
@@ -728,6 +734,7 @@ const handlers = {
             protein_g: z.number().min(0).max(200),
             carbs_g: z.number().min(0).max(200),
             fat_g: z.number().min(0).max(200),
+            alcohol_g: z.number().min(0).max(100).optional(),
           }),
           measures: z
             .array(z.object({ unit: z.string().min(1).max(40), grams: z.number().positive().max(3000) }))
