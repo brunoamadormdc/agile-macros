@@ -217,10 +217,23 @@ administrador. Conta de admin = e-mail em `ADMIN_EMAILS` já cadastrado no app.
 | `preview_post` | Link assinado de 24 h, noindex, para revisar como sairá no site |
 | `publish_post` | Publica ou agenda (`publish_at`), dois passos |
 | `unpublish_post`, `revert_post` | Tira do ar / volta a uma revisão, dois passos |
+| `set_post_image`, `remove_post_image` | Imagem de capa (UMA por artigo, sempre gerada por IA); em artigo no ar, dois passos |
 | `lookup_taco`, `calc_tdee` | Números reais da TACO e da calculadora para os textos |
 
 Segurança: `ADMIN_EMAILS` é lido a cada chamada (revogação imediata); `confirm_token` amarra usuário,
 ação e dados (15 min); preview assinado por HMAC; corpo é Markdown puro (HTML é texto); trilha em
 `Event` (`mcp_blog_call`, sem o texto dos artigos) e no log. Publicar não força o Google a indexar: o
 sitemap dinâmico inclui o artigo; o administrador pode pedir a indexação no Search Console.
-Ainda não há ferramenta de imagem (fase seguinte).
+
+### Imagem de capa
+
+Uma imagem por artigo (nunca no corpo; o `seo_audit` bloqueia `![...]()`), **sempre gerada por IA**, com pessoas
+realistas porém fictícias, sem pessoas reais/atores/celebridades e sem nenhum texto, mensagem, rótulo ou logo.
+`set_post_image` recebe `file` (arquivo gerado no ChatGPT, `_meta["openai/fileParams"]`) ou `url` https, `alt`,
+o `prompt` usado e as declarações `ai_generated`, `fictional_people_only`, `no_text_or_labels` (todas `true`).
+O servidor valida o prompt (rejeita referência a pessoa real e pedido de texto, ignorando negações como "sem
+texto"), baixa com proteção anti-SSRF (`blog/media.js`: só https na porta 443, DNS conferido na conexão,
+bloqueio de IP privado/loopback/link-local/metadados, até 3 redirecionamentos, 8 MB, 10 s), recorta em 1200x630,
+comprime com `sharp` (WebP 480/800/1200 de até 30/65/110 KB e JPEG OG de até 140 KB), remove EXIF e guarda em
+`BlogMedia` (MongoDB). Servida por `/api/blog/media/:key/:arquivo` (chave aleatória, `immutable`) e, no site,
+por `/media/...`. A página mostra o aviso fixo "Imagem gerada por inteligência artificial..." e os cards têm o selo "IA".

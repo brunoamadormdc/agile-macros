@@ -8,6 +8,7 @@ export const DIETS = {
     lowcarb: { label: 'Low carb', hint: 'Cerca de 25% das calorias em carboidrato' },
     keto: { label: 'Cetogênica', hint: 'Até 30 g de carboidrato por dia, muita gordura' },
     highcarb: { label: 'High carb', hint: 'Carboidrato alto (60% ou mais), pouca gordura' },
+    highprotein: { label: 'High protein', hint: 'Proteína alta (cerca de 2,4 g/kg), bom para ganhar ou preservar massa' },
 }
 
 const round5 = (value) => Math.round(value / 5) * 5
@@ -15,7 +16,7 @@ const pct = (kcal, total) => Math.round((kcal / total) * 100)
 
 export function applyDiet(plan, weight, diet) {
     const target = plan.target
-    const protein = plan.macros.protein_g
+    let protein = plan.macros.protein_g
     const notes = []
     let carbs
     let fat
@@ -30,6 +31,13 @@ export function applyDiet(plan, weight, diet) {
     } else if (diet === 'highcarb') {
         fat = round5(Math.max(0.6 * weight, (0.2 * target) / 9))
         carbs = Math.max(0, round5((target - protein * 4 - fat * 9) / 4))
+    } else if (diet === 'highprotein') {
+        // 2,4 g/kg do peso (3 g/kg da massa magra, se informada), no máximo 35% das calorias e nunca menos que a balanceada.
+        const wanted = plan.leanMass ? 3 * plan.leanMass : 2.4 * weight
+        protein = Math.max(plan.macros.protein_g, round5(Math.min(wanted, (0.35 * target) / 4)))
+        fat = round5(Math.max(0.6 * weight, (0.25 * target) / 9))
+        carbs = Math.max(0, round5((target - protein * 4 - fat * 9) / 4))
+        notes.push('Proteína alta é segura para a maioria das pessoas saudáveis, mas quem tem doença renal ou orientação médica de restrição deve consultar o médico ou nutricionista antes.')
     } else {
         ;({ carbs_g: carbs, fat_g: fat } = plan.macros)
     }

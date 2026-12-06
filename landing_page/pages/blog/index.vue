@@ -20,6 +20,10 @@
                 <div class="container">
                     <div v-if="posts.length" class="blog-grid">
                         <article v-for="post in posts" :key="post.slug" class="card post-card">
+                            <a v-if="post.image" :href="`/blog/${post.slug}`" class="post-thumb" tabindex="-1" aria-hidden="true">
+                                <img :src="mediaUrl(post.image, '480.webp')" :alt="post.image.alt" width="480" height="252" loading="lazy" decoding="async" />
+                                <span class="ai-tag" :title="AI_IMAGE_NOTICE">IA</span>
+                            </a>
                             <span class="post-cat">{{ label(post.category) }}</span>
                             <h2><a :href="`/blog/${post.slug}`">{{ post.title }}</a></h2>
                             <p>{{ post.description }}</p>
@@ -50,7 +54,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useFetch, useHead, useRuntimeConfig, useSeoMeta } from '#imports'
-import { categoryLabel as label, formatDate as date } from '~/utils/blog'
+import { AI_IMAGE_NOTICE, categoryLabel as label, formatDate as date, mediaUrl } from '~/utils/blog'
 
 const { public: { appUrl, siteUrl } } = useRuntimeConfig()
 useLandingAnalytics()
@@ -110,6 +114,9 @@ useHead({
 .blog-list-section { padding: 1.5rem 0 5rem; }
 .blog-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
 .post-card { display: flex; flex-direction: column; gap: 0.7rem; }
+.post-thumb { position: relative; display: block; margin: -0.4rem -0.4rem 0.4rem; border-radius: 14px; overflow: hidden; }
+.post-thumb img { width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; display: block; }
+.ai-tag { position: absolute; right: 0.5rem; bottom: 0.5rem; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em; padding: 0.1rem 0.4rem; border-radius: 6px; background: rgba(11, 17, 32, 0.8); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.15); }
 .post-card h2 { font-size: 1.25rem; line-height: 1.3; }
 .post-card h2 a:hover { color: var(--primary); }
 .post-card p { color: var(--text-muted); font-size: 0.95rem; flex: 1; }

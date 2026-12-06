@@ -170,8 +170,8 @@
                     <h2>Tipos de dieta e distribuição de macros</h2>
                     <p>
                         A meta de calorias define se você emagrece, mantém ou ganha peso. O tipo de dieta só muda <strong>como essas
-                        calorias se dividem</strong> entre carboidrato e gordura, e a proteína fica fixa, calculada pelo seu peso (ou
-                        pela massa magra, se você informar a gordura corporal).
+                        calorias se dividem</strong> entre carboidrato, gordura e proteína. Na maioria das dietas a proteína fica fixa, calculada pelo seu
+                        peso (ou pela massa magra, se você informar a gordura corporal); na high protein ela sobe.
                     </p>
                     <div class="table-wrap">
                         <table>
@@ -181,6 +181,7 @@
                                 <tr><td>Low carb</td><td>~25%</td><td>~50%</td><td>Quem se sente melhor com menos carboidrato e mais saciedade.</td></tr>
                                 <tr><td>Cetogênica</td><td>até 30 g/dia</td><td>~70% ou mais</td><td>Restritiva: só com acompanhamento de nutricionista ou médico.</td></tr>
                                 <tr><td>High carb</td><td>60% ou mais</td><td>~20%</td><td>Quem treina muito e tolera bem carboidrato.</td></tr>
+                                <tr><td>High protein</td><td>~45–50%</td><td>~25%</td><td>Quem quer ganhar ou preservar massa, ou sente mais saciedade com proteína (proteína em torno de 2,4 g/kg).</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -252,14 +253,14 @@ const faqs = [
     { q: 'Qual fórmula de TMB é mais precisa?', a: 'Para a maioria das pessoas, Mifflin-St Jeor é a mais confiável usando só peso, altura e idade. Se você conhece seu percentual de gordura, Katch-McArdle tende a ser mais fiel, principalmente em quem treina e tem pouca gordura.' },
     { q: 'Quantas calorias devo cortar para emagrecer?', a: 'Um déficit de 10% a 20% sobre o GET costuma ser sustentável. Cortes maiores aumentam o risco de perder massa magra e de desistir. Quem já tem pouca gordura corporal deve usar o déficit mais suave.' },
     { q: 'O resultado da calculadora é exato?', a: 'Não. É uma estimativa de ponto de partida, com margem de erro individual. O ajuste fino vem de comparar a média semanal de calorias com a variação do peso ao longo de 2 a 4 semanas.' },
-    { q: 'Qual a melhor dieta: balanceada, low carb, cetogênica ou high carb?', a: 'Para emagrecer ou ganhar massa, o que decide é o total de calorias e a proteína. O tipo de dieta muda só a divisão entre carboidrato e gordura, então vale a que você consegue manter por meses. A cetogênica é restritiva e exige acompanhamento de nutricionista ou médico.' },
+    { q: 'Qual a melhor dieta: balanceada, low carb, cetogênica, high carb ou high protein?', a: 'Para emagrecer ou ganhar massa, o que decide é o total de calorias e a proteína. O tipo de dieta muda só a divisão entre carboidrato, gordura e proteína, então vale a que você consegue manter por meses. A cetogênica é restritiva e exige acompanhamento de nutricionista ou médico.' },
     { q: 'Por que olhar a meta por semana e não por dia?', a: 'Porque a vida não é linear. Um dia acima da meta é compensado nos outros, e o que importa para o peso é a média da semana. O MacroWeek faz essa conta e ajusta a meta dos dias restantes.' },
     { q: 'Posso usar a calculadora se tenho menos de 18 anos?', a: 'Não. Para crianças e adolescentes, a necessidade de calorias precisa ser definida por pediatra ou nutricionista.' },
 ]
 
 const url = `${siteUrl}/calculadora-tmb-get`
 const title = 'Calculadora de TMB e GET: gasto calórico diário | MacroWeek'
-const description = 'Calcule TMB, GET e macros para emagrecer, manter ou ganhar massa. Escolha a dieta: balanceada, low carb, cetogênica ou high carb. Grátis.'
+const description = 'Calcule TMB, GET e macros para emagrecer, manter ou ganhar massa. Escolha a dieta: balanceada, low carb, cetogênica, high carb ou high protein. Grátis.'
 
 const jsonLd = {
     '@context': 'https://schema.org',

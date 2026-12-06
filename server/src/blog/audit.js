@@ -149,11 +149,9 @@ function auditPost(post, { duplicateTitles = [] } = {}) {
   const weakAnchors = a.links.filter((l) => /^(clique aqui|aqui|saiba mais|leia mais|link)$/i.test(l.text));
   if (weakAnchors.length) warn("weak_anchor", 'Evite âncoras genéricas ("clique aqui"): descreva o destino.');
 
-  // Imagens
-  for (const image of a.images) {
-    if (!image.alt) err("image_alt", `Imagem sem texto alternativo: ${image.url}`);
-    if (/^(http:|data:|javascript:)/i.test(image.url)) err("image_url", `URL de imagem inválida: ${image.url}`);
-  }
+  // Imagens: só a de capa (set_post_image), nunca no corpo.
+  if (a.images.length) err("body_images", "O corpo não pode ter imagens: cada artigo tem UMA imagem, a de capa, enviada por set_post_image. Remova os ![...](...) do texto.");
+  if (!post.image) warn("no_cover", "Sem imagem de capa. Gere UMA imagem com IA e envie com set_post_image (melhora o compartilhamento e a página).");
 
   // HTML cru nunca é renderizado: avisa para não perder conteúdo.
   const outsideCode = a.lines.join("\n").replace(/```[\s\S]*?```/g, "").replace(/`[^`]*`/g, "");
@@ -202,6 +200,7 @@ function auditPost(post, { duplicateTitles = [] } = {}) {
       internal_links: internal.length,
       external_links: external.length,
       images: a.images.length,
+      has_cover: Boolean(post.image),
       faq: faq.length,
       avg_sentence_words: Math.round(avgSentence),
     },

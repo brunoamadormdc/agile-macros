@@ -32,6 +32,14 @@ const BlogPostSchema = new mongoose.Schema(
     publishedAt: { type: Date, default: null },
     // Última mudança de conteúdo (dateModified do JSON-LD); não muda ao despublicar/agendar.
     contentUpdatedAt: { type: Date, default: Date.now },
+    // Imagem de capa (uma por artigo, sempre gerada por IA); os arquivos ficam em BlogMedia.
+    image: {
+      type: new mongoose.Schema(
+        { key: { type: String, required: true }, alt: { type: String, required: true, maxlength: 200 }, width: Number, height: Number, updatedAt: Date },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     wordCount: { type: Number, default: 0 },
     readingMinutes: { type: Number, default: 1 },
     revisions: { type: [RevisionSchema], default: [] },

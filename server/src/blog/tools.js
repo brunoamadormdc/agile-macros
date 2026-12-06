@@ -14,6 +14,9 @@ const { issueConfirmToken, requireConfirmToken } = require("../assistant/confirm
 const { calculatePlan, ACTIVITY_LEVELS, paceOptions } = require("../utils/targetPlan");
 const { auditPost, slugify } = require("./audit");
 const { signPreview } = require("./preview");
+const BlogMedia = require("../models/BlogMedia");
+const crypto = require("crypto");
+const media = require("./media");
 const { SECTIONS } = require("./guide");
 
 const MAX_REVISIONS = 15;
@@ -92,6 +95,7 @@ function summary(post, extra = {}) {
     words: post.wordCount,
     updated_at: post.contentUpdatedAt,
     url: state === "draft" ? null : siteUrl(`/blog/${post.slug}`),
+    cover: post.image ? { alt: post.image.alt, url: siteUrl(`/media/${post.image.key}/1200.webp`) } : null,
     ...extra,
   };
 }
@@ -144,8 +148,8 @@ function gateLiveEdit(userId, post, action, args) {
 const handlers = {};
 const definitions = [];
 
-function tool(name, description, parameters, handler) {
-  definitions.push({ name, description, parameters });
+function tool(name, description, parameters, handler, meta) {
+  definitions.push({ name, description, parameters, ...(meta ? { meta } : {}) });
   handlers[name] = handler;
 }
 
@@ -339,6 +343,106 @@ tool(
     recount(post, await auditOf(post));
     await post.save();
     return saved(post, isLive(post) ? "Artigo corrigido (já público)." : "Rascunho corrigido.");
+  },
+);
+
+const declarationsSchema = z.object({
+  ai_generated: z.literal(true, { errorMap: () => ({ message: "declare ai_generated=true: toda imagem do blog é gerada por IA" }) }),
+  fictional_people_only: z.literal(true, { errorMap: () => ({ message: "declare fictional_people_only=true: sem pessoas reais, atores ou celebridades" }) }),
+  no_text_or_labels: z.literal(true, { errorMap: () => ({ message: "declare no_text_or_labels=true: sem texto, mensagens, rótulos ou logos na imagem" }) }),
+});
+const fileSchema = z.object({ download_url: z.string().url().max(2000), file_id: z.string().max(200).optional() }).passthrough();
+
+tool(
+  "set_post_image",
+  "Define a IMAGEM DE CAPA do artigo (uma por artigo; substitui a anterior). A imagem é SEMPRE gerada por IA: pessoas fictícias e realistas, sem semelhança com pessoas, atores ou influenciadores reais, e sem NENHUM texto, mensagem, rótulo, tabela ou logo dentro dela. Gere a imagem (16:9, ao menos 1200x630) e envie por `file` (arquivo gerado na conversa) ou `url` https pública. O servidor baixa com segurança, recorta em 1200x630, comprime (WebP leve + JPEG para compartilhamento) e remove metadados. O site mostra o aviso de imagem gerada por IA. Exige alt, o prompt usado e as três declarações. Em artigo já publicado tem dois passos (confirm_token).",
+  {
+    type: "object",
+    properties: {
+      id: idProp,
+      file: { type: "object", description: "Arquivo de imagem gerado na conversa (ChatGPT).", properties: { download_url: { type: "string" }, file_id: { type: "string" } }, required: ["download_url"] },
+      url: { type: "string", description: "Alternativa a `file`: URL https pública da imagem." },
+      alt: { type: "string", description: "Texto alternativo descritivo (5 a 200 caracteres), sem 'imagem de'." },
+      prompt: { type: "string", description: "O prompt exato usado para gerar a imagem (30 a 1000 caracteres). Deve incluir 'sem texto, sem letras, sem rótulos' e descrever pessoas fictícias." },
+      declarations: {
+        type: "object",
+        description: "Confirmações obrigatórias, todas true.",
+        properties: { ai_generated: { type: "boolean" }, fictional_people_only: { type: "boolean" }, no_text_or_labels: { type: "boolean" } },
+        required: ["ai_generated", "fictional_people_only", "no_text_or_labels"],
+      },
+      confirm_token: confirmProp,
+    },
+    required: ["id", "alt", "prompt", "declarations"],
+  },
+  async (ctx, args) => {
+    const data = parse(
+      z.object({
+        id: idSchema,
+        file: fileSchema.optional(),
+        url: z.string().url().max(2000).optional(),
+        alt: z.string().min(5).max(200),
+        prompt: z.string().min(30).max(1000),
+        declarations: declarationsSchema,
+        confirm_token: confirmSchema,
+      }),
+      args,
+    );
+    if (Boolean(data.file) === Boolean(data.url)) throw new ToolError("Envie a imagem em `file` OU em `url` (exatamente um).");
+    media.checkPrompt(data.prompt);
+    const post = await findPost({ id: data.id });
+    const gate = gateLiveEdit(ctx.userId, post, "set_post_image", data);
+    if (gate) return gate;
+
+    const processed = await media.processImage(await media.fetchRemote(data.url || data.file.download_url));
+    const key = crypto.randomBytes(16).toString("hex");
+    await BlogMedia.deleteOne({ postId: post._id });
+    await BlogMedia.create({
+      key,
+      postId: post._id,
+      alt: data.alt,
+      prompt: data.prompt,
+      width: processed.width,
+      height: processed.height,
+      sha256: processed.sha256,
+      bytes: processed.bytes,
+      w480: processed.w480,
+      w800: processed.w800,
+      w1200: processed.w1200,
+      og: processed.og,
+      createdBy: ctx.userId,
+    });
+    post.image = { key, alt: data.alt, width: processed.width, height: processed.height, updatedAt: new Date() };
+    post.contentUpdatedAt = new Date();
+    await post.save();
+    const result = await saved(post, isLive(post) ? "Imagem de capa trocada (já público)." : "Imagem de capa definida no rascunho.");
+    return {
+      ...result,
+      image: {
+        url: siteUrl(`/media/${key}/1200.webp`),
+        compressed_kb: { w480: Math.round(processed.w480.length / 1024), w800: Math.round(processed.w800.length / 1024), w1200: Math.round(processed.w1200.length / 1024), og_jpeg: Math.round(processed.og.length / 1024) },
+        original: processed.source,
+        disclaimer_on_page: "O site mostra: imagem gerada por inteligência artificial; as pessoas são fictícias.",
+      },
+    };
+  },
+  { "openai/fileParams": ["file"] },
+);
+
+tool(
+  "remove_post_image",
+  "Remove a imagem de capa do artigo. Em artigo já publicado tem dois passos (confirm_token).",
+  { type: "object", properties: { id: idProp, confirm_token: confirmProp }, required: ["id"] },
+  async (ctx, args) => {
+    const data = parse(z.object({ id: idSchema, confirm_token: confirmSchema }), args);
+    const post = await findPost({ id: data.id });
+    if (!post.image) throw new ToolError("O artigo não tem imagem de capa.");
+    const gate = gateLiveEdit(ctx.userId, post, "remove_post_image", data);
+    if (gate) return gate;
+    await BlogMedia.deleteOne({ postId: post._id });
+    post.image = undefined;
+    post.contentUpdatedAt = new Date();
+    await post.save();
+    return saved(post, "Imagem de capa removida.");
   },
 );
 

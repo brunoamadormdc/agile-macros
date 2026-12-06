@@ -23,6 +23,20 @@
                     </p>
                 </header>
 
+                <figure v-if="post.image" class="post-cover">
+                    <img
+                        :src="mediaUrl(post.image, '1200.webp')"
+                        :srcset="`${mediaUrl(post.image, '480.webp')} 480w, ${mediaUrl(post.image, '800.webp')} 800w, ${mediaUrl(post.image, '1200.webp')} 1200w`"
+                        sizes="(max-width: 800px) 100vw, 800px"
+                        :alt="post.image.alt"
+                        width="1200"
+                        height="630"
+                        fetchpriority="high"
+                        decoding="async"
+                    />
+                    <figcaption>{{ AI_IMAGE_NOTICE }}</figcaption>
+                </figure>
+
                 <nav v-if="toc.length >= 3" class="toc" aria-label="Neste artigo">
                     <strong>Neste artigo</strong>
                     <ol>
@@ -55,6 +69,10 @@
                     <h2>Continue lendo</h2>
                     <div class="blog-grid">
                         <article v-for="item in related" :key="item.slug" class="card post-card">
+                            <a v-if="item.image" :href="`/blog/${item.slug}`" class="post-thumb" tabindex="-1" aria-hidden="true">
+                                <img :src="mediaUrl(item.image, '480.webp')" :alt="item.image.alt" width="480" height="252" loading="lazy" decoding="async" />
+                                <span class="ai-tag" :title="AI_IMAGE_NOTICE">IA</span>
+                            </a>
                             <span class="post-cat">{{ categoryLabel(item.category) }}</span>
                             <h3><a :href="`/blog/${item.slug}`">{{ item.title }}</a></h3>
                             <p>{{ item.description }}</p>
@@ -71,7 +89,7 @@
 <script setup>
 import { computed } from 'vue'
 import { createError, useFetch, useHead, useRoute, useRuntimeConfig, useSeoMeta } from '#imports'
-import { categoryLabel, formatDate } from '~/utils/blog'
+import { AI_IMAGE_NOTICE, categoryLabel, formatDate, mediaUrl } from '~/utils/blog'
 import { renderMarkdown } from '~/utils/markdown'
 
 const route = useRoute()
@@ -94,6 +112,10 @@ const { html, toc } = renderMarkdown(post.bodyMarkdown)
 const updated = computed(() => post.contentUpdatedAt && post.publishedAt && new Date(post.contentUpdatedAt) - new Date(post.publishedAt) > 24 * 3600 * 1000)
 
 const url = `${siteUrl}/blog/${post.slug}`
+const cover = post.image
+    ? { og: `${siteUrl}${mediaUrl(post.image, 'og.jpg')}`, wide: `${siteUrl}${mediaUrl(post.image, '1200.webp')}`, alt: post.image.alt }
+    : null
+const shareImage = cover ? cover.og : `${siteUrl}/og-image.jpg`
 const title = post.title.length <= 48 ? `${post.title} | MacroWeek` : post.title
 
 const jsonLd = {
@@ -107,7 +129,7 @@ const jsonLd = {
             datePublished: post.publishedAt || post.createdAt,
             dateModified: post.contentUpdatedAt || post.publishedAt,
             mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-            image: [`${siteUrl}/og-image.jpg`],
+            image: cover ? [cover.og, cover.wide] : [`${siteUrl}/og-image.jpg`],
             keywords: (post.keywords || []).join(', '),
             wordCount: post.wordCount,
             articleSection: categoryLabel(post.category),
@@ -139,15 +161,16 @@ useSeoMeta({
     ogUrl: url,
     ogTitle: post.title,
     ogDescription: post.description,
-    ogImage: `${siteUrl}/og-image.jpg`,
+    ogImage: shareImage,
     ogImageWidth: 1200,
     ogImageHeight: 630,
+    ogImageAlt: cover?.alt,
     articlePublishedTime: post.publishedAt || undefined,
     articleModifiedTime: post.contentUpdatedAt || undefined,
     twitterCard: 'summary_large_image',
     twitterTitle: post.title,
     twitterDescription: post.description,
-    twitterImage: `${siteUrl}/og-image.jpg`,
+    twitterImage: shareImage,
 })
 useHead({
     htmlAttrs: { lang: 'pt-BR' },
@@ -159,6 +182,12 @@ useHead({
 <style>
 .preview-banner { background: #7c2d12; color: #fed7aa; text-align: center; padding: 0.6rem 1rem; font-size: 0.9rem; font-weight: 600; }
 .post-container { max-width: 800px; padding-top: 3rem; padding-bottom: 3rem; }
+.post-cover { margin: 0 0 2rem; }
+.post-cover img { width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 16px; border: 1px solid var(--border); display: block; }
+.post-cover figcaption { margin-top: 0.6rem; font-size: 0.8rem; color: var(--text-muted); }
+.post-thumb { position: relative; display: block; margin: -0.4rem -0.4rem 0.4rem; border-radius: 14px; overflow: hidden; }
+.post-thumb img { width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; display: block; }
+.ai-tag { position: absolute; right: 0.5rem; bottom: 0.5rem; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em; padding: 0.1rem 0.4rem; border-radius: 6px; background: rgba(11, 17, 32, 0.8); color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.15); }
 .post-header h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 800; margin: 0.8rem 0 1rem; }
 .post-lead { color: var(--text-muted); font-size: 1.15rem; }
 .post-meta { color: var(--text-muted); font-size: 0.85rem; margin: 1rem 0 2rem; }

@@ -3,18 +3,45 @@
 
 const express = require("express");
 const BlogPost = require("../models/BlogPost");
+const BlogMedia = require("../models/BlogMedia");
 const { verifyPreview } = require("../blog/preview");
 
 const router = express.Router();
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const LIST_FIELDS = "slug title description category keywords publishedAt contentUpdatedAt readingMinutes";
+const LIST_FIELDS = "slug title description category keywords publishedAt contentUpdatedAt readingMinutes image";
 const visible = () => ({ status: "published", publishedAt: { $lte: new Date() } });
 const cache = (res) => res.set("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
 
 function notFound(res) {
   return res.status(404).json({ error: { message: "Artigo não encontrado." } });
 }
+
+// Imagem de capa: chave aleatória na URL e conteúdo imutável (cada upload gera uma chave nova).
+const MEDIA_FILES = {
+  "480.webp": ["w480", "image/webp"],
+  "800.webp": ["w800", "image/webp"],
+  "1200.webp": ["w1200", "image/webp"],
+  "og.jpg": ["og", "image/jpeg"],
+};
+router.get("/media/:key/:file", async (req, res, next) => {
+  try {
+    const variant = MEDIA_FILES[req.params.file];
+    if (!variant || !/^[a-f\d]{32}$/.test(req.params.key)) return notFound(res);
+    const [field, type] = variant;
+    const media = await BlogMedia.findOne({ key: req.params.key }).select(`+${field} sha256`);
+    if (!media || !media[field]) return notFound(res);
+    res.set({
+      "Content-Type": type,
+      "Cache-Control": "public, max-age=31536000, immutable",
+      ETag: `"${media.sha256.slice(0, 16)}-${field}-${req.params.key.slice(0, 8)}"`,
+      "X-Content-Type-Options": "nosniff",
+    });
+    return res.send(Buffer.from(media[field]));
+  } catch (error) {
+    return next(error);
+  }
+});
 
 router.get("/posts", async (req, res, next) => {
   try {

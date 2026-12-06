@@ -373,7 +373,7 @@ test("auditoria: palavra-chave, links, FAQ e aviso de saúde são conferidos; t�
   const dup = auditPost({ title: ok && goodPost().title, description: goodPost().description, bodyMarkdown: goodBody(), keywords: ["déficit calórico"] }, { duplicateTitles: [goodPost().title] });
   assert.ok(dup.errors.some((e) => e.code === "duplicate_title"));
   const noAlt = auditPost({ title: goodPost().title, description: goodPost().description, bodyMarkdown: `${goodBody()}\n![](/media/x.webp)`, keywords: ["déficit calórico"] });
-  assert.ok(noAlt.errors.some((e) => e.code === "image_alt"));
+  assert.ok(noAlt.errors.some((e) => e.code === "body_images"));
 });
 
 test("validação: categoria, id e campos inválidos viram erro claro, não exceção", async () => {

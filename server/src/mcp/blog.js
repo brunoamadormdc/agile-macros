@@ -22,6 +22,8 @@ const ANNOTATIONS = {
   list_posts: READ,
   get_post: READ,
   seo_audit: READ,
+  set_post_image: PUBLIC_CHANGE,
+  remove_post_image: PUBLIC_CHANGE,
   preview_post: READ,
   lookup_taco: READ,
   calc_tdee: READ,
@@ -38,6 +40,7 @@ const tools = definitions.map((tool) => ({
   description: tool.description,
   inputSchema: tool.parameters,
   annotations: ANNOTATIONS[tool.name] || {},
+  ...(tool.meta ? { _meta: tool.meta } : {}),
 }));
 for (const tool of tools) {
   if (!ANNOTATIONS[tool.name]) throw new Error(`Falta annotation para a ferramenta do blog "${tool.name}".`);

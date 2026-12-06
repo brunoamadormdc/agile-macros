@@ -107,7 +107,7 @@ e a landing os lê em `/api/blog` (rotas públicas em `routes/blog.js`; páginas
 `/sitemap.xml` dinâmico e `/feed.xml` na landing). Criar/editar rascunho grava direto; publicar,
 despublicar, reverter e editar artigo no ar têm dois passos com `confirm_token`. `blog/audit.js`
 (`seo_audit`) bloqueia a publicação com HTML cru, H1 no corpo, alegação de saúde proibida etc.
-`blog/guide.js` é o guia editorial do modelo: mantenha a seção `product` fiel ao que o MacroWeek faz.
+Cada artigo tem UMA imagem de capa (`set_post_image`, `models/BlogMedia.js`, `blog/media.js`; `sharp`), sempre gerada por IA, sem pessoas reais nem texto, com aviso fixo na página; imagens no corpo são erro do `seo_audit`. `blog/guide.js` é o guia editorial do modelo: mantenha a seção `product` fiel ao que o MacroWeek faz.
 Markdown nunca renderiza HTML (`landing_page/utils/markdown.js`, `html:false`). `lookup_taco` lê
 `landing_page/datasets/taco.json`. Env: `PUBLIC_SITE_URL` (links de preview e de artigos) na API;
 `NUXT_API_INTERNAL_URL` (padrão `http://127.0.0.1:4000`) na landing. Detalhe em `server/src/mcp/README.md`.
