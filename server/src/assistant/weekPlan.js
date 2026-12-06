@@ -246,6 +246,10 @@ function weekStats(week) {
     unlogged_days_so_far: week.position === "current" ? week.todayIndex - summary.days.slice(0, week.todayIndex).filter((day) => day.logged).length : null,
     today_so_far_kcal: todayPartial?.logged ? round0(todayPartial.kcal) : null,
     total_kcal: round0(summary.weekTotal.kcal),
+    ...(summary.weekTotal.alcohol_g > 0 && {
+      total_alcohol_g: round1(summary.weekTotal.alcohol_g),
+      total_alcohol_kcal: round1(summary.weekTotal.alcohol_g * 7), // já incluídas em total_kcal
+    }),
     avg_per_logged_day: currentAvg,
     base_daily_kcal: round0(summary.baseDailyKcal),
     avg_vs_base_pct: currentAvg && summary.baseDailyKcal ? round1((currentAvg.kcal / summary.baseDailyKcal) * 100 - 100) : null,

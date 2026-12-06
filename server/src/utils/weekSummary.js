@@ -43,9 +43,10 @@ async function buildWeekSummary(userId, date) {
       acc.protein_g += Number(day.protein_g || 0);
       acc.carbs_g += Number(day.carbs_g || 0);
       acc.fat_g += Number(day.fat_g || 0);
+      acc.alcohol_g += Number(day.alcohol_g || 0);
       return acc;
     },
-    { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+    { kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, alcohol_g: 0 },
   );
 
   const targetWeek = {

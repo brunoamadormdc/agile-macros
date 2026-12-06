@@ -9,6 +9,8 @@ const { ensureISODate, shiftISODate } = require("../utils/dates");
 const { calcTotals } = require("../utils/totals");
 const { normalizeText, visibleFoodFilter } = require("../utils/foodSearch");
 const { track } = require("../utils/analytics");
+const { effectiveMeasures } = require("../utils/defaultMeasures");
+const { weekBalanceChange, draftDeltas } = require("./weekBalance");
 const { newItemId, dayRev, loadEntriesWithIds } = require("../utils/itemIds");
 
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -50,9 +52,10 @@ function portionFromFood(food, quantity, unit) {
     amount = quantity;
     unitLabel = base;
   } else {
-    const measure = (food.measures || []).find((m) => normalizeText(m.label) === wanted);
+    const measures = effectiveMeasures(food);
+    const measure = measures.find((m) => normalizeText(m.label) === wanted);
     if (!measure) {
-      const options = [base, ...(food.measures || []).map((m) => m.label)].join(", ");
+      const options = [base, ...measures.map((m) => m.label)].join(", ");
       throw new ToolError(`Unidade "${unit}" não existe para "${food.name}". Use uma destas: ${options}.`);
     }
     amount = quantity * measure.amount;
@@ -304,6 +307,13 @@ function summarizeDraft(draft, dayBefore, dayItems = [], entriesByDate = null) {
   };
 }
 
+// Junta o saldo semanal antes/depois e o aviso de excesso ao resumo do rascunho.
+async function withWeekBalance(userId, draft, summary) {
+  const balance = await weekBalanceChange(userId, draftDeltas(draft));
+  const warnings = [...(summary.warnings || []), ...(balance.week_warnings || [])];
+  return { ...summary, ...balance, warnings };
+}
+
 async function createDraft(ctx, args) {
   const date = parseDate(args.date);
   const inputs = args.items || [];
@@ -348,7 +358,8 @@ async function createDraft(ctx, args) {
 
   const entries = await loadEntriesWithIds(ctx.userId, [date, ...ops.dates]);
   const entry = entries.get(date);
-  return summarizeDraft(draft, calcTotals(entry?.items || []), entry?.items || [], Object.fromEntries(entries));
+  const summary = summarizeDraft(draft, calcTotals(entry?.items || []), entry?.items || [], Object.fromEntries(entries));
+  return withWeekBalance(ctx.userId, draft, summary);
 }
 
 const MAX_DAYS = 14;
@@ -404,7 +415,7 @@ async function createMultiDayDraft(ctx, { days = [], onlyEmptyDays = false, remo
     onlyEmptyDays,
     expiresAt: new Date(Date.now() + DRAFT_TTL_MS),
   });
-  return { ...summarizeDraft(draft, { kcal: 0 }, [], entriesByDate), skipped_days: skipped };
+  return withWeekBalance(ctx.userId, draft, { ...summarizeDraft(draft, { kcal: 0 }, [], entriesByDate), skipped_days: skipped });
 }
 
 // Copia itens de um dia para outros dias. Os itens vão como estão (já validados quando
@@ -472,7 +483,7 @@ async function createCopyDraft(ctx, { sourceDate, targetDates, meals, indices, r
     dates.length === 1
       ? summarizeDraft(draft, calcTotals(entriesByDate[dates[0]]?.items || []), entriesByDate[dates[0]]?.items || [])
       : summarizeDraft(draft, { kcal: 0 }, [], entriesByDate);
-  return { ...summary, copied_from: { date: source, items: picked.length }, replace };
+  return withWeekBalance(ctx.userId, draft, { ...summary, copied_from: { date: source, items: picked.length }, replace });
 }
 
 // Lança uma refeição salva (itens já com valores) em uma ou mais datas. `portions` escala
@@ -520,7 +531,7 @@ async function createMealDraft(ctx, { saved, dates: rawDates, slot, portions = 1
     dates.length === 1
       ? summarizeDraft(draft, calcTotals(entriesByDate[dates[0]]?.items || []), entriesByDate[dates[0]]?.items || [])
       : summarizeDraft(draft, { kcal: 0 }, [], entriesByDate);
-  return { ...summary, saved_meal: { meal_id: String(saved._id), name: saved.name }, portions };
+  return withWeekBalance(ctx.userId, draft, { ...summary, saved_meal: { meal_id: String(saved._id), name: saved.name }, portions });
 }
 
 async function loadPendingDraft(userId, draftId) {
@@ -763,6 +774,15 @@ async function confirmDraft(userId, draftId) {
     weight_kg: draft.weight?.kg ?? null,
     day_totals: macros(dayTotals),
   };
+  // Saldo da semana depois de gravar (o aviso nunca pode desfazer uma confirmação já gravada).
+  try {
+    const deltas = draftDeltas(draft);
+    for (const skipped of skippedDays) deltas.delete(skipped.date);
+    Object.assign(result, await weekBalanceChange(userId, deltas, { applied: true }));
+    if (result.week_warnings?.length === 0) delete result.week_warnings;
+  } catch (error) {
+    console.error("Saldo semanal indisponível na confirmação:", error.message);
+  }
   await AssistantDraft.updateOne(
     { _id: draft._id, status: "confirming" },
     {

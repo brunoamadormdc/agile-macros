@@ -9,6 +9,10 @@ const AssistantDraft = require("../models/AssistantDraft");
 const env = require("../config/env");
 const { GENERIC_SOURCES, buildSearchPipeline, normalizeText, visibleFoodFilter } = require("../utils/foodSearch");
 const { buildWeekSummary } = require("../utils/weekSummary");
+const { alcoholSummary, targetExplanation } = require("./weekBalance");
+const { effectiveMeasures } = require("../utils/defaultMeasures");
+const { DRINK_SCHEMA_PROPS } = require("../utils/drinks");
+const { planCompensation, expandScaleItems } = require("./compensation");
 const { calcTotals } = require("../utils/totals");
 const { isValidISODate } = require("../utils/dates");
 const Event = require("../models/Event");
@@ -25,6 +29,7 @@ const diaryTools = require("./diaryTools");
 const mealTools = require("./mealTools");
 
 const round1 = (value) => Math.round(value * 10) / 10;
+const round2 = (value) => Math.round(value * 100) / 100;
 const dateSchema = z.string().refine(isValidISODate, "data inválida (use YYYY-MM-DD, entre 2000 e um ano à frente)");
 
 function foodView(food) {
@@ -38,24 +43,40 @@ function foodView(food) {
     unit: food.unit || "g",
     per_100: {
       kcal: round1(food.calories),
-      protein_g: round1(food.protein),
-      carbs_g: round1(food.carbs),
-      fat_g: round1(food.fat),
-      ...(food.alcohol > 0 && { alcohol_g: round1(food.alcohol) }),
+      protein_g: round2(food.protein),
+      carbs_g: round2(food.carbs),
+      fat_g: round2(food.fat),
+      ...(food.alcohol > 0 && { alcohol_g: round2(food.alcohol) }),
     },
-    // Medidas caseiras: `grams` é o peso (ou ml) de 1 unidade da medida.
-    measures: (food.measures || []).map((m) => ({ unit: m.label, grams: m.amount })),
+    // Medidas caseiras: `grams` é o peso (ou ml) de 1 unidade da medida. Sem medida no banco,
+    // bebidas recebem as padrão (`default: true`: convenção de embalagem, não dado medido).
+    measures: food.measures?.length
+      ? food.measures.map((m) => ({ unit: m.label, grams: m.amount }))
+      : effectiveMeasures(food).map((m) => ({ unit: m.label, grams: m.amount, default: true })),
+    // Alimento proposto por IA e já aprovado na revisão: selo de revisado.
+    ...(food.source === "ai_mcp" && food.review === "approved" && { reviewed: true }),
   };
 }
 
-async function searchFood(ctx, { query, measure }) {
+const SEARCH_SOURCES = ["TACO", "off", "label", "manual", "ai_mcp"];
+
+// Quão perto o nome está do que foi buscado: exact, prefix (começa com a busca) ou partial.
+function matchQuality(food, query) {
+  const key = normalizeText(query);
+  const name = normalizeText(food.name);
+  const full = normalizeText(`${food.name} ${food.brand || ""}`);
+  if (name === key || full === key) return "exact";
+  return name.startsWith(key) ? "prefix" : "partial";
+}
+
+async function searchFood(ctx, { query, measure, source }) {
   const wanted = measure ? normalizeText(measure) : null;
   // Com `measure`, busca mais e reordena (ver `rank`).
-  const pipeline = buildSearchPipeline(String(query || ""), wanted ? 25 : 8, { userId: ctx?.userId });
+  const pipeline = buildSearchPipeline(String(query || ""), wanted ? 25 : 8, { userId: ctx?.userId, source });
   if (!pipeline) throw new ToolError("Consulta vazia.");
   let foods = await FoodItem.aggregate(pipeline);
   if (wanted) {
-    const has = (food) => (food.measures || []).some((m) => normalizeText(m.label) === wanted);
+    const has = (food) => effectiveMeasures(food).some((m) => normalizeText(m.label) === wanted);
     // Genéricos (TACO) antes de produtos de marca; dentro de cada grupo, quem tem a medida vem primeiro.
     const generic = (food) => GENERIC_SOURCES.includes(food.source);
     // Estimativas da IA ainda sem revisão ficam sempre por último.
@@ -72,10 +93,20 @@ async function searchFood(ctx, { query, measure }) {
     void Event.create({ name: "food_search_miss", userId: ctx.userId, props: { query: normalizeText(query).slice(0, 60) } }).catch(() => {});
   }
   return {
-    results: foods.map(foodView),
+    results: foods.map((food) => ({ ...foodView(food), match_quality: matchQuality(food, query) })),
     hint: foods.length
       ? undefined
-      : "Nada encontrado. Tente menos palavras, no singular e sem acento. Se o alimento existe mas não está na base, estime os valores por 100 g e use propose_food; depois use o food_id devolvido em create_draft.",
+      : source
+        ? `Nada encontrado com source=${source}. Tente sem o filtro de fonte.`
+        : "Nada encontrado. Tente menos palavras, no singular e sem acento. Se o alimento existe mas não está na base, estime os valores por 100 g e use propose_food; depois use o food_id devolvido em create_draft.",
+    // Sem resultado: o que propose_food exige, para acertar na primeira tentativa.
+    ...(!foods.length && !source && {
+      propose_food_fields: {
+        required: ["name", "unit (g ou ml)", "per_100 { kcal, protein_g, carbs_g, fat_g }", "measures [{ unit, grams }] (ao menos uma)", "basis (rotulo | taco_similar | estimativa)"],
+        optional: ["brand", "barcode (8 a 14 dígitos)", "per_100.alcohol_g (bebidas alcoólicas)"],
+        notes: "Aceita até 2 casas decimais. As kcal têm de bater com 4·P + 4·C + 9·G + 7·álcool. Valores do rótulo, por 100 g ou 100 ml.",
+      },
+    }),
   };
 }
 
@@ -143,7 +174,14 @@ async function getDay(ctx, { date }) {
       remaining_kcal: round1(dayTarget - totals.kcal),
       consumed_pct_of_target: dayTarget ? round1((totals.kcal / dayTarget) * 100) : null,
       macros: macroTargets,
+      target_explanation: targetExplanation(week),
     },
+    week_balance_kcal: week.balance.kcal,
+    ...(week.balance.kcal < 0 && {
+      week_over_target: true,
+      week_warning: `A semana já está ${Math.round(-week.balance.kcal)} kcal acima da meta de ${Math.round(week.targetWeek.kcal)} kcal.`,
+    }),
+    ...(totals.alcohol_g > 0 && { alcohol: alcoholSummary(totals) }),
   };
 }
 
@@ -163,7 +201,13 @@ async function getWeekBalance(ctx, { date }) {
     day_remaining_kcal: round1(week.dailyTargetKcal - consumed),
     daily_macro_targets: week.dailyTargetMacros,
     day_macros: day ? { protein_g: round1(day.protein_g), carbs_g: round1(day.carbs_g), fat_g: round1(day.fat_g) } : null,
-    days: week.days.map((d) => ({ date: d.date, logged: d.logged, kcal: round1(d.kcal) })),
+    days: week.days.map((d) => ({ date: d.date, logged: d.logged, kcal: round1(d.kcal), ...(d.alcohol_g > 0 && { alcohol_g: round1(d.alcohol_g) }) })),
+    ...(week.balance.kcal < 0 && {
+      week_over_target: true,
+      week_warning: `A semana já está ${Math.round(-week.balance.kcal)} kcal acima da meta de ${Math.round(week.targetWeek.kcal)} kcal.`,
+    }),
+    ...(week.weekTotal.alcohol_g > 0 && { week_alcohol: alcoholSummary(week.weekTotal) }),
+    target_explanation: targetExplanation(week),
     weight: week.weight,
   };
 }
@@ -250,7 +294,8 @@ async function proposeFood(ctx, args) {
     throw new ToolError(`Limite de ${PROPOSALS_PER_DAY} alimentos propostos por dia atingido. Use itens estimados em create_draft.`);
   }
 
-  const round = (value) => Math.round(value * 10) / 10;
+  // Duas casas: o valor do rótulo (ex.: 0,35 g de carboidrato por 100 ml) não pode ser distorcido antes do cálculo.
+  const round = (value) => Math.round(value * 100) / 100;
   const { food, created } = await saveUserFood({
     name,
     brand,
@@ -349,11 +394,36 @@ const updateItemSchema = z
   .refine((ref) => ref.item_id != null || ref.index != null, "informe item_id (de get_day) ou index")
   .refine((ref) => ref.quantity != null || ref.meal != null, "informe quantity e/ou meal");
 
+const drinksSchema = z
+  .array(
+    z.object({
+      label: z.string().max(80).optional(),
+      quantity: z.number().positive().max(50),
+      volume_ml: z.number().min(10).max(2000),
+      abv_pct: z.number().min(0).max(60),
+      carbs_g_per_100ml: z.number().min(0).max(30).optional(),
+    }),
+  )
+  .max(8);
+
+const scaleItemsSchema = z
+  .array(
+    z.object({
+      dates: z.array(dateSchema).min(1).max(14),
+      percent: z.number().min(1).max(80),
+      macro_focus: z.enum(["carbs", "fat"]).optional(),
+      meals: z.array(z.enum(MEALS)).optional(),
+      label_contains: z.string().min(1).max(60).optional(),
+    }),
+  )
+  .max(10);
+
 const draftArgsSchema = z.object({
   date: dateSchema,
   items: z.array(itemSchema).max(30).optional(),
   remove_items: z.array(itemRefSchema).max(60).optional(),
   update_items: z.array(updateItemSchema).max(60).optional(),
+  scale_items: scaleItemsSchema.optional(),
   weight_kg: z.number().optional(),
   weight_date: dateSchema.optional(),
 });
@@ -400,11 +470,28 @@ const UPDATE_ITEMS_SCHEMA = {
     required: ["date"],
   },
 };
+const SCALE_ITEMS_SCHEMA = {
+  type: "array",
+  maxItems: 10,
+  description:
+    "Redução percentual em GRUPO de itens já registrados, em vez de update_items um a um: para cada regra, os itens das datas (e das refeições / do macro / do nome informados) têm a quantidade reduzida em `percent`%; calorias e macros escalam no servidor. Ex.: carboidratos de segunda a quarta -20%: { dates: [seg, ter, qua], percent: 20, macro_focus: \"carbs\" }.",
+  items: {
+    type: "object",
+    properties: {
+      dates: { type: "array", minItems: 1, maxItems: 14, items: DATE_PROP },
+      percent: { type: "number", minimum: 1, maximum: 80, description: "Redução em % (ex.: 20 = 20% menos)." },
+      macro_focus: { type: "string", enum: ["carbs", "fat"], description: "Só itens em que carboidrato (ou gordura) responde por ≥ 50% das kcal." },
+      meals: { type: "array", items: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner", "supper", "other"] } },
+      label_contains: { type: "string", description: "Só itens cujo nome contém este texto (ex.: pão)." },
+    },
+    required: ["dates", "percent"],
+  },
+};
 const definitions = [
   {
     name: "search_food",
     description:
-      "Busca alimentos no banco (TACO e produtos de mercado) por nome. Devolve food_id, macros por 100 g/ml e as medidas caseiras (ex.: fatia, colher de sopa) com o peso de cada uma. Use 1 a 3 palavras-chave no singular (ex.: 'pao frances', 'leite integral', 'ovo cozido').",
+      "Busca alimentos no banco (TACO e produtos de mercado) por nome. Devolve food_id, macros por 100 g/ml (e alcohol_g, se houver), match_quality (exact, prefix, partial) e as medidas caseiras (ex.: fatia, colher de sopa) com o peso de cada uma; bebidas sem medida na base trazem as padrão (copo, lata 350 ml, long neck, garrafa 600 ml), marcadas default. Filtro opcional source (TACO, off, ai_mcp, label, manual). Use 1 a 3 palavras-chave no singular (ex.: 'pao frances', 'leite integral', 'ovo cozido').",
     parameters: {
       type: "object",
       properties: {
@@ -412,6 +499,11 @@ const definitions = [
         measure: {
           type: "string",
           description: "Medida caseira desejada (ex.: colher de servir, fatia, unidade, copo); os alimentos que a têm vêm primeiro.",
+        },
+        source: {
+          type: "string",
+          enum: SEARCH_SOURCES,
+          description: "Opcional: só alimentos desta fonte (TACO = genéricos brasileiros, off = produtos de mercado, ai_mcp = propostos por IA, label = rótulo de usuário, manual).",
         },
       },
       required: ["query"],
@@ -533,6 +625,8 @@ const definitions = [
         },
         remove_items: REMOVE_ITEMS_SCHEMA,
         update_items: UPDATE_ITEMS_SCHEMA,
+        scale_items: SCALE_ITEMS_SCHEMA,
+        scale_items: SCALE_ITEMS_SCHEMA,
         weight_kg: { type: "number" },
         weight_date: DATE_PROP,
       },
@@ -620,7 +714,7 @@ definitions.push(
     parameters: {
       type: "object",
       properties: {
-        date: { ...DATE_PROP, description: "Qualquer data da semana atual." },
+        date: { ...DATE_PROP, description: "Qualquer data da semana a planejar: a atual ou uma futura." },
         kind: { type: "string", enum: ["meal", "day"], description: "meal = refeição do lixo; day = dia inteiro." },
         day: { ...DATE_PROP, description: "Dia escolhido (hoje ou futuro desta semana)." },
         meal: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner"], description: "Refeição, quando kind=meal." },
@@ -643,10 +737,16 @@ definitions.push(
     parameters: {
       type: "object",
       properties: {
-        date: { ...DATE_PROP, description: "Qualquer data da semana atual." },
-        event_date: { ...DATE_PROP, description: "Dia do evento; padrão: hoje." },
+        date: { ...DATE_PROP, description: "Qualquer data da semana a planejar: a atual ou uma futura." },
+        event_date: { ...DATE_PROP, description: "Dia do evento; padrão: hoje (obrigatório em semana futura)." },
         meal: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner"], description: "Refeição do evento; padrão: almoço." },
-        expected_kcal: { type: "number", description: "Calorias que a pessoa pretende comer no evento." },
+        expected_kcal: { type: "number", description: "Calorias de COMIDA que a pessoa pretende comer no evento (as bebidas vão em drinks)." },
+        drinks: {
+          type: "array",
+          maxItems: 8,
+          description: "Bebidas alcoólicas do evento (ex.: 8 latas de 350 ml a 4%): o servidor converte em kcal (7 kcal/g de álcool + carboidrato) e gramas de álcool, e soma ao evento.",
+          items: { type: "object", properties: DRINK_SCHEMA_PROPS, required: ["quantity", "volume_ml", "abv_pct"] },
+        },
         tips: { type: "boolean", description: "Incluir dicas de escolha (padrão: sim)." },
       },
       required: ["date"],
@@ -656,21 +756,23 @@ definitions.push(
 
 const handlers = {
   search_food: (ctx, args) =>
-    searchFood(ctx, parse(z.object({ query: z.string().min(1).max(100), measure: z.string().max(40).optional() }), args)),
+    searchFood(ctx, parse(z.object({ query: z.string().min(1).max(100), measure: z.string().max(40).optional(), source: z.enum(SEARCH_SOURCES).optional() }), args)),
   suggest_foods: (ctx, args) =>
     suggestFoods(parse(z.object({ focus: z.string(), limit: z.number().optional() }), args)),
   get_day: (ctx, args) => getDay(ctx, parse(z.object({ date: dateSchema }), args)),
   get_week_balance: (ctx, args) => getWeekBalance(ctx, parse(z.object({ date: dateSchema }), args)),
-  create_days_draft: (ctx, args) => {
-    const { days, only_empty_days: onlyEmptyDays, remove_items: removeItems, update_items: updateItems } = parse(
+  create_days_draft: async (ctx, args) => {
+    const { days, only_empty_days: onlyEmptyDays, remove_items: removeItems, update_items: baseUpdates, scale_items: scaleItems } = parse(
       z.object({
         days: z.array(z.object({ date: dateSchema, items: z.array(itemSchema).min(1).max(30) })).max(14).optional(),
         only_empty_days: z.boolean().optional(),
         remove_items: z.array(itemRefSchema).max(60).optional(),
         update_items: z.array(updateItemSchema).max(60).optional(),
+        scale_items: scaleItemsSchema.optional(),
       }),
       args,
     );
+    const updateItems = scaleItems?.length ? [...(baseUpdates || []), ...(await expandScaleItems(ctx.userId, scaleItems))] : baseUpdates;
     return createMultiDayDraft(ctx, { days, onlyEmptyDays: Boolean(onlyEmptyDays), removeItems, updateItems });
   },
   fill_empty_days: (ctx, args) =>
@@ -715,6 +817,7 @@ const handlers = {
           event_date: dateSchema.optional(),
           meal: z.enum(["breakfast", "lunch", "snack", "dinner"]).optional(),
           expected_kcal: z.number().min(100).max(5000).optional(),
+          drinks: drinksSchema.optional(),
           tips: z.boolean().optional(),
         }),
         args,
@@ -759,7 +862,11 @@ const handlers = {
         args,
       ),
     ),
-  create_draft: (ctx, args) => createDraft(ctx, parse(draftArgsSchema, args)),
+  create_draft: async (ctx, args) => {
+    const { scale_items: scaleItems, ...draftArgs } = parse(draftArgsSchema, args);
+    if (scaleItems?.length) draftArgs.update_items = [...(draftArgs.update_items || []), ...(await expandScaleItems(ctx.userId, scaleItems))];
+    return createDraft(ctx, draftArgs);
+  },
   confirm_draft: async (ctx, args) => {
     const { draft_id: draftId } = parse(z.object({ draft_id: z.string() }), args);
     // No MCP o rascunho precisa ser mostrado ao usuário antes da confirmação: um create_draft seguido
@@ -779,6 +886,64 @@ const handlers = {
 
 // Executa uma ferramenta. Erros do modelo viram `{ error }` para ele corrigir;
 // os demais (falha de banco etc.) sobem.
+// Compensação de um evento com cortes em itens já registrados de outros dias (MCP).
+definitions.push({
+  name: "plan_compensation",
+  description:
+    "Compensa um evento (ex.: 8 cervejas na sexta, um jantar fora) cortando itens JÁ registrados em outros dias da semana, atual ou futura, e devolve um RASCUNHO no formato de create_days_draft para confirmar de uma vez. Informe o evento (event.kcal, ou event.items com food_id/estimativa, ou event.drinks com bebida + quantidade + volume + teor alcoólico), os dias permitidos (allowed_days; padrão: todos menos o do evento e os que já passaram) e os bloqueados (blocked_days, ex.: um dia do lixo já planejado). cut_preference: proportional (padrão), carbs ou fat; com meta de proteína, itens ricos em proteína não são cortados. Devolve cortes por item (ex.: pão 150 g → 100 g), o efeito por dia, o saldo da semana antes/depois e quanto ficou sem compensar; nenhum dia passa do piso de segurança nem item perde mais de 50%. Mostre o resultado ao usuário e só confirme (confirm_draft) com o \"sim\" explícito.",
+  parameters: {
+    type: "object",
+    properties: {
+      date: { ...DATE_PROP, description: "Qualquer data da semana a planejar (atual ou futura)." },
+      event: {
+        type: "object",
+        description: "O evento a compensar.",
+        properties: {
+          date: { ...DATE_PROP, description: "Dia do evento (na mesma semana de `date`)." },
+          meal: { type: "string", enum: ["breakfast", "lunch", "snack", "dinner", "supper", "other"], description: "Refeição do evento; padrão: jantar." },
+          kcal: { type: "number", description: "Kcal estimadas do evento (se não informar items/drinks)." },
+          items: DRAFT_ITEMS_SCHEMA,
+          drinks: {
+            type: "array",
+            maxItems: 8,
+            description: "Bebidas alcoólicas: bebida + quantidade + volume + teor. Convertidas em kcal e gramas de álcool e incluídas no rascunho.",
+            items: { type: "object", properties: DRINK_SCHEMA_PROPS, required: ["quantity", "volume_ml", "abv_pct"] },
+          },
+          already_logged: { type: "boolean", description: "true se o evento já está no diário (então só compensa o que passou da meta)." },
+        },
+        required: ["date"],
+      },
+      allowed_days: { type: "array", items: DATE_PROP, description: "Dias que podem ter cortes. Padrão: todos da semana, menos o evento, os bloqueados e os que já passaram." },
+      blocked_days: { type: "array", items: DATE_PROP, description: "Dias que NÃO podem ser cortados (ex.: dia do lixo já planejado)." },
+      cut_preference: { type: "string", enum: ["proportional", "carbs", "fat"], description: "Onde cortar: proporcional (padrão), nos itens ricos em carboidrato ou nos ricos em gordura." },
+      create_draft: { type: "boolean", description: "Cria o rascunho (padrão: true). false só mostra a proposta." },
+    },
+    required: ["date", "event"],
+  },
+});
+handlers.plan_compensation = (ctx, args) =>
+  planCompensation(
+    ctx,
+    parse(
+      z.object({
+        date: dateSchema,
+        event: z.object({
+          date: dateSchema,
+          meal: z.enum(MEALS).optional(),
+          kcal: z.number().positive().max(20000).optional(),
+          items: z.array(itemSchema).max(30).optional(),
+          drinks: drinksSchema.optional(),
+          already_logged: z.boolean().optional(),
+        }),
+        allowed_days: z.array(dateSchema).max(7).optional(),
+        blocked_days: z.array(dateSchema).max(7).optional(),
+        cut_preference: z.enum(["proportional", "carbs", "fat"]).optional(),
+        create_draft: z.boolean().optional(),
+      }),
+      args,
+    ),
+  );
+
 // Conta, onboarding, meta, peso, guia, copiar dias, recentes e código de barras: só no MCP (fora de AGENT_TOOLS).
 definitions.push(...account.definitions, ...guide.definitions, ...diaryTools.definitions, ...mealTools.definitions);
 Object.assign(handlers, account.handlers, guide.handlers, diaryTools.handlers, mealTools.handlers);

@@ -256,9 +256,11 @@ const TOPICS = {
       { n: 1, do: "Refeição ou dia planejado: chame plan_treat e repasse as perguntas que ele devolver (refeição ou dia inteiro, qual dia, tipo de dia, doce/salgado, pedidos como pizza e sorvete).", tool: "plan_treat", wait_for_user: true },
       { n: 2, do: "Evento de última hora: chame plan_event_meal; se faltar, pergunte quanto pretende comer (ou use os 3 níveis ≈700, ≈1.000, ≈1.500 kcal).", tool: "plan_event_meal", wait_for_user: true },
       { n: 3, do: "Apresente o que cabe, a compensação por dia e as combinações. Se o usuário escolher, chame plan_treat com option_id e create_draft=true (e replace_days quando for substituir um dia ou refeição já registrada).", tool: "plan_treat", wait_for_user: true },
-      { n: 4, do: "Mostre o rascunho e só confirme (confirm_draft) após o \"sim\" do usuário.", tool: "confirm_draft", wait_for_user: true },
+      { n: 4, do: "Compensar um evento cortando itens JÁ registrados (semana atual ou futura): chame plan_compensation com o evento (kcal, itens ou bebidas), os dias permitidos e os bloqueados. Ele devolve os cortes por item, o efeito por dia e na semana e um rascunho único.", tool: "plan_compensation", wait_for_user: true },
+      { n: 5, do: "Bebida alcoólica: use drinks (bebida + quantidade + volume em ml + teor %) em plan_event_meal ou plan_compensation; o servidor converte em kcal e gramas de álcool. Em registros, informe alcohol_g.", tool: "plan_event_meal" },
+      { n: 6, do: "Mostre o rascunho (cortes, saldo da semana antes/depois e avisos) e só confirme (confirm_draft) após o \"sim\" do usuário.", tool: "confirm_draft", wait_for_user: true },
     ],
-    rules: ["Nenhum dia compensado fica abaixo do piso de segurança; o que não couber vira excedente da semana e é dito claramente.", "Só vale para a semana em andamento."],
+    rules: ["Nenhum dia compensado fica abaixo do piso de segurança; o que não couber vira excedente da semana e é dito claramente.", "Vale para a semana atual e para semanas futuras; semana encerrada não tem o que compensar.", "Itens ricos em proteína não são cortados quando há meta de proteína.", "Para reduzir um grupo de itens em %, use scale_items em create_draft/create_days_draft."],
     related: ["week_review"],
   },
 
@@ -363,7 +365,7 @@ const TOOL_MAP = {
   refeicoes_salvas: ["list_meals", "save_meal", "update_meal", "delete_meal", "log_meal"],
   registro: ["get_today", "get_day", "create_draft", "confirm_draft", "discard_draft", "undo_draft", "create_days_draft", "fill_empty_days", "copy_days", "recent_foods"],
   semana: ["get_week_balance", "get_week_stats", "get_week_projection", "plan_week_finish"],
-  lixo_e_eventos: ["plan_treat", "plan_event_meal"],
+  lixo_e_eventos: ["plan_treat", "plan_event_meal", "plan_compensation"],
   ajuda: ["get_guide", "list_tools"],
 };
 

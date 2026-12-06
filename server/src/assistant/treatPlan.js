@@ -15,6 +15,7 @@ const { loadCatalog, buildCombos, sizeWishes } = require("./treatCatalog");
 const { createDraft, ToolError } = require("./drafts");
 const FoodItem = require("../models/FoodItem");
 const { normalizeText } = require("../utils/foodSearch");
+const { drinksSummary } = require("../utils/drinks");
 
 const MEAL_SHARE = { breakfast: 0.2, lunch: 0.35, snack: 0.1, dinner: 0.35 };
 const MEAL_LABEL = { breakfast: "café da manhã", lunch: "almoço", snack: "lanche", dinner: "jantar" };
@@ -167,8 +168,8 @@ const dayLabel = (date, todayDate) => {
 // Contexto da semana para o planejador.
 async function loadTreatContext(userId, date) {
   const week = await loadWeek(userId, date);
-  if (week.position !== "current") {
-    throw new ToolError("O planejador de lixo só vale para a semana em andamento. Use uma data desta semana.");
+  if (week.position === "past") {
+    throw new ToolError("Essa semana já terminou: não há dias a planejar. Use uma data da semana atual ou de uma semana futura.");
   }
   const { summary } = week;
   const projection = projectWeek({ days: summary.days, position: week.position, todayIndex: week.todayIndex, todayOpen: week.todayOpen });
@@ -524,9 +525,10 @@ const EVENT_TIPS = [
 
 async function planEventMeal(ctx, args) {
   const context = await loadTreatContext(ctx.userId, args.date);
-  const date = args.event_date || context.todayDate;
+  const date = args.event_date || (context.week.position === "current" ? context.todayDate : null);
+  if (!date) throw new ToolError("Semana futura: informe event_date (o dia do evento).");
   const dayIndex = context.week.weekDates.indexOf(date);
-  if (dayIndex < 0 || dayIndex < context.todayIndex) throw new ToolError("O evento precisa ser hoje ou um dia futuro desta semana.");
+  if (dayIndex < 0 || dayIndex < context.todayIndex) throw new ToolError("O evento precisa ser hoje ou um dia futuro, na semana de `date`.");
 
   const day = context.days[dayIndex];
   const model = modelFor(context, day.logged && dayIndex > context.todayIndex ? [date] : []);
@@ -550,8 +552,17 @@ async function planEventMeal(ctx, args) {
     tips: args.tips === false ? [] : EVENT_TIPS,
   };
 
-  if (typeof args.expected_kcal === "number") {
-    response.plan = describe(args.expected_kcal, `Como você pretende comer (≈ ${round0(args.expected_kcal)} kcal)`);
+  const drinks = args.drinks?.length ? drinksSummary(args.drinks) : null;
+  if (drinks) {
+    // Bebida + quantidade: o servidor converte em kcal e gramas de álcool (kcal do álcool já estão no total).
+    response.drinks = drinks;
+  }
+  if (typeof args.expected_kcal === "number" || drinks) {
+    const mealKcal = (args.expected_kcal || 0) + (drinks?.kcal || 0);
+    const label = drinks
+      ? `${typeof args.expected_kcal === "number" ? `Comida ≈ ${round0(args.expected_kcal)} kcal + ` : ""}bebidas ≈ ${round0(drinks.kcal)} kcal (${drinks.alcohol_g} g de álcool, ${round0(drinks.alcohol_kcal)} kcal só do álcool)`
+      : `Como você pretende comer (≈ ${round0(mealKcal)} kcal)`;
+    response.plan = describe(mealKcal, label);
   } else {
     response.status = "needs_input";
     response.questions = [
@@ -584,5 +595,6 @@ module.exports = {
   maxMealKcal,
   maxDayKcal,
   distribute,
+  safetyFloor,
   MEAL_SHARE,
 };
