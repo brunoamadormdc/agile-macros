@@ -283,8 +283,6 @@ useHead({
 
 <style>
 .calc-hero { padding: 4rem 0 2rem; }
-.breadcrumb { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.2rem; display: flex; gap: 0.5rem; }
-.breadcrumb a:hover { color: var(--text-main); }
 .calc-hero h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; margin-bottom: 1rem; }
 .calc-lead { color: var(--text-muted); font-size: 1.15rem; max-width: 720px; }
 .calc-lead strong { color: var(--text-main); }
@@ -335,20 +333,6 @@ useHead({
 .week-box .ico { color: var(--primary); margin-top: 0.2rem; }
 .week-box p { font-size: 0.85rem; color: var(--text-muted); }
 .disclaimer { font-size: 0.78rem; color: var(--text-muted); }
-.article { max-width: 820px; }
-.article h2 { font-size: 1.8rem; margin: 2.8rem 0 0.9rem; }
-.article h2:first-child { margin-top: 0; }
-.article h3 { font-size: 1.15rem; margin: 1.6rem 0 0.7rem; }
-.article p, .article li { color: var(--text-muted); font-size: 1.02rem; }
-.article p { margin-bottom: 1rem; }
-.article strong { color: var(--text-main); }
-.article ul { padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; }
-.article code { background: rgba(255, 255, 255, 0.08); padding: 0.1rem 0.4rem; border-radius: 6px; font-size: 0.9em; color: var(--text-main); }
-.table-wrap { overflow-x: auto; }
-.article table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-.article th, .article td { text-align: left; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); color: var(--text-muted); }
-.article th { color: var(--text-main); }
-.article .faq-list { margin-top: 1rem; }
 @media (max-width: 860px) {
     .calc-grid { grid-template-columns: 1fr; }
 }
