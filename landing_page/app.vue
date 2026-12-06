@@ -1,226 +1,311 @@
 <template>
     <div class="landing-page">
-        <!-- Header -->
         <header class="header">
             <div class="container header-content">
-                <div class="logo">
-                    <img src="~/assets/logo_hor_white.png" alt="MacroWeek" class="logo-img" />
-                </div>
+                <a href="#top" class="logo"><img src="~/assets/logo_hor_white.png" alt="MacroWeek" class="logo-img" /></a>
                 <nav class="nav">
-                    <a href="#concept">O Conceito</a>
-                    <a href="#concept">Como funciona</a>
+                    <a href="#concept">Conceito</a>
+                    <a href="#ia">Claude e ChatGPT</a>
+                    <a href="#recursos">Recursos</a>
                     <a href="#faq">Dúvidas</a>
-                    <a :href="appUrl" class="btn small primary">Acessar App</a>
+                    <a :href="appUrl" class="btn small ghost">Entrar</a>
+                    <a :href="`${appUrl}/register`" class="btn small primary">Criar conta</a>
                 </nav>
             </div>
         </header>
 
-        <!-- Hero Section -->
-        <section class="hero text-center">
-            <div class="container narrow">
-                <div class="scarcity-pill"><Lock :size="14" class="ico" aria-hidden="true" /> Vagas Limitadas para o Beta</div>
-                <h1 class="hero-title">
-                    Tenha o Corpo que Você Quer.<br>
-                    <span class="gradient-text">Sem a Culpa de um Dia Ruim.</span>
-                </h1>
-                <p class="hero-lead">
-                    O primeiro app de nutrição focado no seu <strong>Saldo Semanal</strong>.
-                    Exagerou no churrasco? Nós ajustamos sua meta para o resto da semana. Sem neura.
-                </p>
-
-                <div class="hero-ctas">
-                    <a :href="`${appUrl}/register`" class="btn primary big pulse">Começar Agora (Grátis)</a>
-                    <p class="microcopy"><Zap :size="14" class="ico" aria-hidden="true" /> Sem cartão de crédito. Leva 30 segundos.</p>
-                </div>
-
-                <div class="hero-visual-card">
-                    <div class="weekly-balance-mockup">
-                        <div class="wb-header">
-                            <span>Seu Saldo Semanal</span>
-                            <span class="badge success">No Foco</span>
-                        </div>
-                        <div class="wb-graph">
-                            <div class="day-col manual active">
-                                <div class="bar over" style="height: 120%"></div>
-                                <span>SEG</span>
-                            </div>
-                            <div class="day-col">
-                                <div class="bar" style="height: 90%"></div>
-                                <span>TER</span>
-                            </div>
-                            <div class="day-col">
-                                <div class="bar" style="height: 95%"></div>
-                                <span>QUA</span>
-                            </div>
-                            <div class="day-col">
-                                <div class="bar" style="height: 100%"></div>
-                                <span>QUI</span>
-                            </div>
-                            <div class="day-col">
-                                <div class="bar" style="height: 100%"></div>
-                                <span>SEX</span>
-                            </div>
-                        </div>
-                        <div class="wb-message">
-                            <span><TriangleAlert :size="14" class="ico" aria-hidden="true" /> Você passou 200kcal na Segunda.</span>
-                            <strong>Ajustamos -50kcal/dia no resto da semana pra você.</strong>
-                        </div>
+        <!-- Hero -->
+        <section id="top" class="hero">
+            <div class="hero-glow" aria-hidden="true"></div>
+            <div class="container hero-grid">
+                <div class="hero-copy">
+                    <a href="#ia" class="pill"><Sparkles :size="14" class="ico" aria-hidden="true" /> Novo: registre pelo Claude e pelo ChatGPT <ArrowRight :size="14" class="ico" aria-hidden="true" /></a>
+                    <h1 class="hero-title">
+                        <span class="line">Tenha o corpo que você quer.</span>
+                        <span class="line gradient-text">Sem a culpa de um dia ruim.</span>
+                    </h1>
+                    <p class="hero-lead">
+                        O diário alimentar brasileiro que olha para o seu <strong>saldo semanal</strong>.
+                        Exagerou no churrasco? A meta do resto da semana se ajusta. Registre digitando,
+                        escaneando ou mandando a <strong>foto do prato</strong> para a sua IA.
+                    </p>
+                    <div class="hero-ctas">
+                        <a :href="`${appUrl}/register`" class="btn primary big">Começar grátis <ArrowRight :size="18" class="ico" aria-hidden="true" /></a>
+                        <a href="#ia" class="btn secondary big">Ver a IA em ação</a>
                     </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Problem Section -->
-        <section class="section dark-alt">
-            <div class="container">
-                <div class="section-header">
-                    <h2>Por que você desiste na 2ª semana?</h2>
-                    <p>O problema não é você. É a ferramenta errada.</p>
-                </div>
-                <div class="grid-3">
-                    <div class="card-problem">
-                        <div class="emoji"><Frown :size="40" aria-hidden="true" /></div>
-                        <h3>O Tédio de Registrar</h3>
-                        <p>Digitar "100g de arroz" todo dia cansa. Apps lentos matam sua constância.</p>
-                    </div>
-                    <div class="card-problem">
-                        <div class="emoji"><TrendingDown :size="40" aria-hidden="true" /></div>
-                        <h3>A Culpa do "Dia do Lixo"</h3>
-                        <p>Comeu uma pizza e o app ficou vermelho? Você desanima, chuta o balde e desiste.</p>
-                    </div>
-                    <div class="card-problem">
-                        <div class="emoji"><Bot :size="40" aria-hidden="true" /></div>
-                        <h3>Apps Burros</h3>
-                        <p>Eles não entendem que sua vida muda. A meta fixa diária é uma armadilha para falhar.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Concept Section (The Game Changer) -->
-        <section id="concept" class="section">
-            <div class="container">
-                <div class="split-layout">
-                    <div class="text-content">
-                        <span class="eyebrow">A LÓGICA DO MACROWEEK</span>
-                        <h2>O Jogo é Semanal,<br>não Diário.</h2>
-                        <ul class="concept-list">
-                            <li>
-                                <strong><RefreshCw :size="16" class="ico" aria-hidden="true" /> A vida não é linear:</strong> Tem dias que você tem mais fome, tem dias que
-                                tem festa. Tudo bem.
-                            </li>
-                            <li>
-                                <strong><Scale :size="16" class="ico" aria-hidden="true" /> Compensação Automática:</strong> Se você comer mais hoje, o app dilui esse
-                                excesso levemente nos próximos dias.
-                            </li>
-                            <li>
-                                <strong><Target :size="16" class="ico" aria-hidden="true" /> Foco no Longo Prazo:</strong> O único número que importa é a média da semana.
-                            </li>
-                        </ul>
-                        <div class="quote-box">
-                            "Um dia ruim não estraga seu shape. Uma semana ruim, talvez."
-                        </div>
-                    </div>
-                    <div class="visual-content centered">
-                        <img src="~/assets/eating_without_fear.png" alt="Comer sem Medo"
-                            class="feature-img-highlight" />
-                    </div>
-                </div>
-
-                <!-- Second Concept Block with Drink Water Image -->
-                <div class="split-layout reverse" style="margin-top: 5rem;">
-                    <div class="visual-content centered">
-                        <img src="~/assets/drinkwater.png" alt="Constância" class="feature-img-highlight" />
-                    </div>
-                    <div class="text-content">
-                        <h2>Constância > Perfeição</h2>
-                        <p class="lead">Pare de recomeçar do zero.</p>
-                        <p>A maioria das pessoas desiste porque tenta ser perfeita. O MacroWeek te permite ser
-                            <strong>humano</strong>. Errou? O app recalcula. Bebeu? O app ajusta. O importante é não
-                            parar.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- How It Works Section -->
-        <section class="section dark-alt">
-            <div class="container">
-                <div class="section-header">
-                    <h2>Como Funciona</h2>
-                    <p>Simples. Rápido. Sem burocracia.</p>
-                </div>
-                <div class="steps-row">
-                    <div class="step-item">
-                        <div class="step-num">1</div>
-                        <h4>Defina sua Meta</h4>
-                        <p>Cutting, Bulking ou Manutenção. Nossa calculadora científica te dá o alvo inicial.</p>
-                    </div>
-                    <div class="step-item">
-                        <div class="step-num">2</div>
-                        <h4>Registre em 5s</h4>
-                        <p>Registre suas refeições manualmente ou copie um dia anterior para ganhar tempo.</p>
-                    </div>
-                    <div class="step-item">
-                        <div class="step-num">3</div>
-                        <h4>Siga o Saldo</h4>
-                        <p>Mantenha o saldo semanal verde. Se errar um dia, apenas siga a nova sugestão do app.</p>
-                    </div>
-                </div>
-                <div class="center-cta">
-                    <a :href="`${appUrl}/register`" class="btn primary big">Começar agora</a>
-                </div>
-            </div>
-        </section>
-
-        <!-- Proof / Trust Checklist -->
-        <section class="section">
-            <div class="container narrow">
-                <div class="trust-box">
-                    <h3>O que você ganha nos primeiros 2 minutos:</h3>
-                    <ul class="check-grid">
-                        <li><Check :size="16" class="ico" aria-hidden="true" /> Cálculo de TMB e GET preciso</li>
-                        <li><Check :size="16" class="ico" aria-hidden="true" /> Definição de Macros (Prot/Carb/Gord)</li>
-                        <li><Check :size="16" class="ico" aria-hidden="true" /> Registro manual ilimitado</li>
-                        <li><Check :size="16" class="ico" aria-hidden="true" /> Acesso à base TACO Brasileira</li>
-                        <li><Check :size="16" class="ico" aria-hidden="true" /> Zero necessidade de Cartão de Crédito</li>
+                    <ul class="hero-points">
+                        <li><CreditCard :size="14" class="ico" aria-hidden="true" /> Sem cartão</li>
+                        <li><Zap :size="14" class="ico" aria-hidden="true" /> Pronto em 30 segundos</li>
+                        <li><Database :size="14" class="ico" aria-hidden="true" /> Base TACO brasileira</li>
                     </ul>
                 </div>
+
+                <div class="hero-visual">
+                    <div class="hero-photo-wrap">
+                        <img src="~/assets/eating.png" alt="Casal com marmita e sanduíche" class="hero-photo" />
+                    </div>
+                    <div class="float-card fc-balance">
+                        <div class="fc-title">Saldo da semana</div>
+                        <div class="fc-big">+1.320 <small>kcal</small></div>
+                        <div class="fc-bar"><span style="width: 68%"></span></div>
+                        <div class="fc-sub">Ajustado: -50 kcal/dia até domingo</div>
+                    </div>
+                    <div class="float-card fc-chat">
+                        <div class="fc-row"><Camera :size="14" class="ico" aria-hidden="true" /> Foto do almoço</div>
+                        <div class="fc-big small">~640 kcal <small>(520–780)</small></div>
+                        <div class="fc-sub"><CircleCheck :size="12" class="ico" aria-hidden="true" /> Aguardando seu "sim"</div>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- FAQ Section -->
-        <section id="faq" class="section dark-alt">
-            <div class="container narrow">
+        <!-- Faixa de provas -->
+        <section class="strip">
+            <div class="container strip-grid">
+                <div><strong>Semana</strong><span>é a unidade da sua meta</span></div>
+                <div><strong>TACO</strong><span>e outras bases brasileiras</span></div>
+                <div><strong>Claude · ChatGPT</strong><span>conectados ao seu diário</span></div>
+                <div><strong>R$ 0</strong><span>sem cartão para começar</span></div>
+            </div>
+        </section>
+
+        <!-- Problema -->
+        <section class="section">
+            <div class="container">
                 <div class="section-header">
-                    <h2>Perguntas Frequentes</h2>
+                    <span class="eyebrow">O PROBLEMA</span>
+                    <h2>Por que você desiste na 2ª semana?</h2>
+                    <p>Não é falta de disciplina. É a ferramenta errada.</p>
+                </div>
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-ico"><Frown :size="22" aria-hidden="true" /></div>
+                        <h3>O tédio de registrar</h3>
+                        <p>Digitar "100 g de arroz" todo dia cansa. Apps lentos matam a constância.</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-ico"><TrendingDown :size="22" aria-hidden="true" /></div>
+                        <h3>A culpa do "dia do lixo"</h3>
+                        <p>Comeu uma pizza e o app ficou vermelho? Você chuta o balde e desiste.</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-ico"><Bot :size="22" aria-hidden="true" /></div>
+                        <h3>Meta fixa e burra</h3>
+                        <p>Sua vida muda ao longo da semana. Uma meta diária única é uma armadilha para falhar.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Conceito -->
+        <section id="concept" class="section alt">
+            <div class="container">
+                <div class="split">
+                    <div class="split-text">
+                        <span class="eyebrow">A LÓGICA DO MACROWEEK</span>
+                        <h2>O jogo é semanal,<br />não diário.</h2>
+                        <ul class="feature-list">
+                            <li><span class="fl-ico"><RefreshCw :size="18" aria-hidden="true" /></span><div><strong>A vida não é linear</strong><p>Tem dia de mais fome, tem dia de festa. Tudo bem.</p></div></li>
+                            <li><span class="fl-ico"><Scale :size="18" aria-hidden="true" /></span><div><strong>Compensação automática</strong><p>Comeu mais hoje? O excesso é diluído nos próximos dias, de leve.</p></div></li>
+                            <li><span class="fl-ico"><Target :size="18" aria-hidden="true" /></span><div><strong>Foco no longo prazo</strong><p>O número que importa é a média da semana.</p></div></li>
+                        </ul>
+                        <blockquote class="quote">"Um dia ruim não estraga seu shape. Uma semana ruim, talvez."</blockquote>
+                    </div>
+
+                    <div class="split-visual">
+                        <div class="photo-card">
+                            <img src="~/assets/eating_without_fear.png" alt="Comer sem medo" />
+                        </div>
+                        <div class="float-card fc-week">
+                            <div class="fc-head"><span>Seu saldo semanal</span><span class="tag ok">No foco</span></div>
+                            <div class="week-chart" role="img" aria-label="Segunda acima da meta, demais dias ajustados">
+                                <div class="wk over"><i style="height: 100%"></i><span>S</span></div>
+                                <div class="wk"><i style="height: 72%"></i><span>T</span></div>
+                                <div class="wk"><i style="height: 76%"></i><span>Q</span></div>
+                                <div class="wk"><i style="height: 80%"></i><span>Q</span></div>
+                                <div class="wk"><i style="height: 80%"></i><span>S</span></div>
+                                <div class="wk future"><i style="height: 80%"></i><span>S</span></div>
+                                <div class="wk future"><i style="height: 80%"></i><span>D</span></div>
+                            </div>
+                            <div class="fc-note"><TriangleAlert :size="13" class="ico" aria-hidden="true" /> Passou 200 kcal na segunda. <strong>Ajustamos -50 kcal/dia.</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Constância -->
+        <section class="section">
+            <div class="container">
+                <div class="banner">
+                    <div class="banner-photo"><img src="~/assets/drinkwater.png" alt="Casal sorrindo" /></div>
+                    <div class="banner-text">
+                        <span class="eyebrow">CONSTÂNCIA &gt; PERFEIÇÃO</span>
+                        <h2>Pare de recomeçar do zero.</h2>
+                        <p>A maioria desiste porque tenta ser perfeita. O MacroWeek deixa você ser <strong>humano</strong>: errou, o app recalcula; bebeu, o app ajusta. O importante é não parar.</p>
+                        <a :href="`${appUrl}/register`" class="btn primary">Quero constância <ArrowRight :size="16" class="ico" aria-hidden="true" /></a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- IA -->
+        <section id="ia" class="section alt">
+            <div class="container">
+                <div class="section-header">
+                    <span class="eyebrow">NOVO · CLAUDE E CHATGPT</span>
+                    <h2>Seu diário dentro da conversa</h2>
+                    <p>Conecte o MacroWeek ao Claude ou ao ChatGPT e registre como quem manda mensagem para um amigo.</p>
+                </div>
+                <div class="split">
+                    <div class="chat-mock" aria-label="Exemplo de conversa">
+                        <div class="chat-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><em>Conversa com a sua IA</em></div>
+                        <div class="chat-bubble user"><Camera :size="14" class="ico" aria-hidden="true" /> [foto do almoço] Registra pra mim?</div>
+                        <div class="chat-bubble bot">Vi arroz, feijão, frango grelhado e salada. O azeite na salada foi muito? O prato parece ter ~26 cm.</div>
+                        <div class="chat-bubble user">Um fio só. Foi o almoço de hoje.</div>
+                        <div class="chat-bubble bot">
+                            <strong>Rascunho do almoço: ~640 kcal</strong> (faixa 520–780). Os números vêm da tabela TACO, não do meu palpite.
+                            Saldo da semana depois: <strong>+1.320 kcal</strong>. Posso registrar?
+                        </div>
+                        <div class="chat-bubble user">Pode.</div>
+                        <div class="chat-note"><ShieldCheck :size="14" class="ico" aria-hidden="true" /> Nada entra no diário sem o seu "sim".</div>
+                    </div>
+                    <div class="split-text">
+                        <ol class="mini-steps">
+                            <li><Link2 :size="16" class="ico" aria-hidden="true" /> Conecte</li>
+                            <li><Send :size="16" class="ico" aria-hidden="true" /> Converse ou envie a foto</li>
+                            <li><CircleCheck :size="16" class="ico" aria-hidden="true" /> Confirme</li>
+                        </ol>
+                        <ul class="feature-list">
+                            <li><span class="fl-ico"><Camera :size="18" aria-hidden="true" /></span><div><strong>Foto do prato</strong><p>A IA identifica os alimentos e estima as porções. Calorias e macros vêm do banco de alimentos, com faixa de erro. A foto fica com a sua IA, nunca vem para nós.</p></div></li>
+                            <li><span class="fl-ico"><MessageCircle :size="18" aria-hidden="true" /></span><div><strong>Conversa natural</strong><p>"Comi 2 ovos mexidos e um café com leite." Ela pergunta o que faltou e monta o rascunho.</p></div></li>
+                            <li><span class="fl-ico"><PartyPopper :size="18" aria-hidden="true" /></span><div><strong>Churrasco no sábado?</strong><p>Peça para planejar: ela reserva calorias, ou compensa o que já passou.</p></div></li>
+                            <li><span class="fl-ico"><Plug :size="18" aria-hidden="true" /></span><div><strong>Grátis em todos os planos</strong><p>O custo da IA é da sua assinatura do Claude ou do ChatGPT. Desconecte quando quiser.</p></div></li>
+                        </ul>
+                        <a :href="`${appUrl}/register`" class="btn primary">Criar conta e conectar</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recursos -->
+        <section id="recursos" class="section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="eyebrow">RECURSOS</span>
+                    <h2>Tudo para manter a semana no trilho</h2>
+                    <p>Menos digitação, mais consistência.</p>
+                </div>
+                <div class="bento">
+                    <div class="card wide">
+                        <div class="card-ico"><ScanBarcode :size="22" aria-hidden="true" /></div>
+                        <h3>Código de barras e rótulo</h3>
+                        <p>Escaneie o produto ou fotografe o rótulo nutricional. Os valores entram prontos, sem digitar nada.</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-ico"><BookmarkCheck :size="22" aria-hidden="true" /></div>
+                        <h3>Refeições salvas</h3>
+                        <p>Seu café da manhã de sempre vira um toque. Copie também um dia inteiro.</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-ico"><Wine :size="22" aria-hidden="true" /></div>
+                        <h3>Álcool entra na conta</h3>
+                        <p>Cerveja, vinho e drinks contam 7 kcal por grama de álcool.</p>
+                    </div>
+                    <div class="card wide">
+                        <div class="card-ico"><Sparkles :size="22" aria-hidden="true" /></div>
+                        <h3>Análise da semana</h3>
+                        <p>Ao fechar a semana, um resumo mostra onde você foi bem e o que ajustar na próxima.</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-ico"><Scale :size="22" aria-hidden="true" /></div>
+                        <h3>Peso e meta segura</h3>
+                        <p>Acompanhe seu peso. A meta nunca desce abaixo de um piso de segurança.</p>
+                    </div>
+                    <div class="card wide">
+                        <div class="card-ico"><ShieldCheck :size="22" aria-hidden="true" /></div>
+                        <h3>Seus dados são seus</h3>
+                        <p>Exporte tudo ou exclua sua conta quando quiser. Sem anúncios e sem venda de dados.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Como funciona -->
+        <section class="section alt">
+            <div class="container">
+                <div class="section-header">
+                    <span class="eyebrow">COMO FUNCIONA</span>
+                    <h2>Simples. Rápido. Sem burocracia.</h2>
+                </div>
+                <div class="steps">
+                    <div class="step"><div class="step-num">1</div><h4>Defina sua meta</h4><p>Cutting, bulking ou manutenção. A calculadora de TMB e GET te dá o alvo semanal.</p></div>
+                    <div class="step"><div class="step-num">2</div><h4>Registre em segundos</h4><p>Digite, escaneie, copie um dia anterior ou converse com o Claude ou o ChatGPT, até com foto do prato.</p></div>
+                    <div class="step"><div class="step-num">3</div><h4>Siga o saldo</h4><p>Mantenha o saldo semanal verde. Se errar um dia, siga a nova sugestão do app.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Checklist + CTA -->
+        <section class="section">
+            <div class="container">
+                <div class="trust">
+                    <div>
+                        <h3>O que você ganha nos primeiros 2 minutos</h3>
+                        <ul class="check-grid">
+                            <li><Check :size="16" class="ico" aria-hidden="true" /> Cálculo de TMB e GET</li>
+                            <li><Check :size="16" class="ico" aria-hidden="true" /> Macros (prot, carb, gord)</li>
+                            <li><Check :size="16" class="ico" aria-hidden="true" /> Registro ilimitado</li>
+                            <li><Check :size="16" class="ico" aria-hidden="true" /> Conexão com Claude e ChatGPT</li>
+                            <li><Check :size="16" class="ico" aria-hidden="true" /> Base TACO brasileira</li>
+                            <li><Check :size="16" class="ico" aria-hidden="true" /> Zero cartão de crédito</li>
+                        </ul>
+                    </div>
+                    <a :href="`${appUrl}/register`" class="btn primary big">Começar agora <ArrowRight :size="18" class="ico" aria-hidden="true" /></a>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section id="faq" class="section alt">
+            <div class="container faq-grid">
+                <div class="faq-intro">
+                    <span class="eyebrow">DÚVIDAS</span>
+                    <h2>Perguntas frequentes</h2>
                     <p>Tirando suas dúvidas antes de começar.</p>
                 </div>
                 <div class="faq-list">
                     <details class="faq-item">
                         <summary>Preciso pesar minha comida?</summary>
-                        <p>Para ter resultado máximo, sim. Você também pode registrar medidas caseiras, como
-                            colheres e xícaras.</p>
+                        <p>Para ter resultado máximo, sim. Você também pode registrar medidas caseiras, como colheres e xícaras.</p>
                     </details>
                     <details class="faq-item">
                         <summary>E se eu comer besteira (dia do lixo)?</summary>
-                        <p>Registre a besteira. O app vai mostrar quanto isso impactou seu saldo semanal e sugerir como
-                            compensar (ex: 50kcal a menos por dia).</p>
+                        <p>Registre a besteira. O app mostra quanto isso impactou seu saldo semanal e sugere como compensar (ex.: 50 kcal a menos por dia).</p>
                     </details>
                     <details class="faq-item">
-                        <summary>Funciona para Cutting e Bulking?</summary>
-                        <p>Sim. Você define o objetivo e o app ajusta a matemática do saldo semanal para garantir que
-                            você esteja em déficit ou superávit.</p>
+                        <summary>Como conecto ao Claude ou ao ChatGPT?</summary>
+                        <p>Crie sua conta, abra "Conexões" no app e siga o passo a passo para adicionar o MacroWeek como conector. Você autoriza no app e pode revogar quando quiser.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>A IA acerta as calorias da foto?</summary>
+                        <p>Estimar porção por foto erra de 20% a 40%, então mostramos uma faixa, não um número exato. Os valores de cada alimento vêm da tabela TACO e de outras bases, e nada é gravado sem a sua confirmação.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Minhas fotos ficam salvas?</summary>
+                        <p>Não. A foto fica com o Claude ou o ChatGPT. O MacroWeek recebe só a lista de alimentos e as porções.</p>
+                    </details>
+                    <details class="faq-item">
+                        <summary>Funciona para cutting e bulking?</summary>
+                        <p>Sim. Você define o objetivo e o app ajusta a matemática do saldo semanal para garantir déficit ou superávit.</p>
                     </details>
                     <details class="faq-item">
                         <summary>Tem alimentos brasileiros?</summary>
-                        <p>Sim! Usamos a tabela TACO e outros bancos BR. Arroz, feijão, pão francês, cuscuz... tudo
-                            nativo.</p>
+                        <p>Sim! Usamos a tabela TACO e outros bancos BR. Arroz, feijão, pão francês, cuscuz... tudo nativo.</p>
                     </details>
                     <details class="faq-item">
-                        <summary>Como cancela?</summary>
-                        <p>Com 1 clique no seu perfil. Sem ligar pra ninguém, sem chat chato.</p>
+                        <summary>Posso sair e levar meus dados?</summary>
+                        <p>Hoje o app é gratuito. Se quiser sair, você baixa seus dados ou exclui a conta na página "Conta" do app, sem ligar pra ninguém.</p>
                     </details>
                 </div>
             </div>
@@ -228,11 +313,12 @@
 
         <!-- Footer -->
         <footer class="footer-cta">
-            <div class="container text-center">
-                <h2>Pare de começar do zero toda segunda-feira.</h2>
-                <p>Assuma o controle do seu saldo semanal hoje.</p>
-                <br>
-                <a :href="`${appUrl}/register`" class="btn primary huge pulse">Criar Minha Conta</a>
+            <div class="container">
+                <div class="final-card">
+                    <h2>Pare de começar do zero<br />toda segunda-feira.</h2>
+                    <p>Assuma o controle do seu saldo semanal hoje.</p>
+                    <a :href="`${appUrl}/register`" class="btn primary huge">Criar minha conta grátis</a>
+                </div>
                 <p class="footer-copy">&copy; 2026 MacroWeek. Feito para quem treina.</p>
                 <p class="footer-legal">
                     <a :href="`${appUrl}/termos`">Termos de Uso</a> ·
@@ -245,7 +331,7 @@
 
 <script setup>
 import { onMounted, useHead, useRuntimeConfig } from '#imports'
-import { Lock, Zap, TriangleAlert, Frown, TrendingDown, Bot, RefreshCw, Scale, Target, Check } from '@lucide/vue'
+import { Sparkles, Zap, TriangleAlert, Frown, TrendingDown, Bot, RefreshCw, Scale, Target, Check, Camera, MessageCircle, PartyPopper, Plug, ShieldCheck, ScanBarcode, BookmarkCheck, Wine, ArrowRight, Database, CreditCard, Link2, Send, CircleCheck } from '@lucide/vue'
 
 const { public: { appUrl, apiUrl } } = useRuntimeConfig()
 
@@ -304,9 +390,11 @@ onMounted(() => {
 })
 
 useHead({
-    title: 'MacroWeek - Saldo Semanal Inteligente',
+    title: 'MacroWeek - Diário alimentar com saldo semanal, no Claude e no ChatGPT',
     meta: [
-        { name: 'description', content: 'Pare de desistir da dieta. O MacroWeek ajusta sua meta automaticamente quando você exagera.' },
+        { name: 'description', content: 'Diário alimentar brasileiro com saldo semanal: exagerou, a meta se ajusta. Registre por conversa ou foto do prato no Claude e no ChatGPT.' },
+        { property: 'og:title', content: 'MacroWeek - Saldo semanal, agora no Claude e no ChatGPT' },
+        { property: 'og:description', content: 'Registre refeições por conversa ou foto do prato. Os números vêm do banco de alimentos e você confirma antes de gravar.' },
         { name: 'theme-color', content: '#0f172a' }
     ],
     htmlAttrs: {
@@ -316,794 +404,328 @@ useHead({
 </script>
 
 <style>
-/* Reset & Base */
 :root {
-    --bg-dark: #0f172a;
-    --bg-card: #1e293b;
+    --bg: #0b1120;
+    --bg-alt: #0f172a;
+    --bg-card: #151f33;
     --primary: #f59e0b;
     --primary-hover: #d97706;
     --text-main: #f8fafc;
     --text-muted: #94a3b8;
-    --border: #334155;
+    --border: #243049;
     --success: #10b981;
     --danger: #ef4444;
     --font-sans: 'Inter', system-ui, sans-serif;
+    --radius: 20px;
 }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
 
 body {
     margin: 0;
     font-family: var(--font-sans);
-    background-color: var(--bg-dark);
+    background: var(--bg);
     color: var(--text-main);
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
 }
 
-.container {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 0 1.5rem;
-}
+img { max-width: 100%; display: block; }
+a { text-decoration: none; color: inherit; transition: 0.2s; }
+h1, h2, h3, h4 { margin: 0; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
 
-.container.narrow {
-    max-width: 800px;
-}
+.container { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
+.ico { display: inline-block; vertical-align: -0.15em; flex-shrink: 0; }
 
-a {
-    text-decoration: none;
-    color: inherit;
-    transition: 0.2s;
-}
-
-/* Buttons */
+/* Botões */
 .btn {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    padding: 0.75rem 1.5rem;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 1rem;
-    cursor: pointer;
-    border: none;
-    transition: all 0.2s;
+    display: inline-flex; justify-content: center; align-items: center; gap: 0.5rem;
+    padding: 0.75rem 1.4rem; border-radius: 12px; font-weight: 600; font-size: 1rem;
+    cursor: pointer; border: 1px solid transparent; transition: all 0.2s;
 }
-
-.btn.primary {
-    background: var(--primary);
-    color: white;
-    box-shadow: 0 4px 6px -1px rgba(245, 158, 11, 0.4);
-}
-
-.btn.primary:hover {
-    background: var(--primary-hover);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 12px -2px rgba(245, 158, 11, 0.5);
-}
-
-.btn.secondary {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text-main);
-}
-
-.btn.secondary:hover {
-    border-color: var(--text-main);
-    background: rgba(255, 255, 255, 0.05);
-}
-
-.btn.small {
-    padding: 0.5rem 1rem;
-    font-size: 0.9rem;
-}
-
-.btn.big {
-    padding: 1rem 2rem;
-    font-size: 1.1rem;
-}
-
-.btn.huge {
-    padding: 1.25rem 2.5rem;
-    font-size: 1.25rem;
-    font-weight: 800;
-}
-
-.btn.full {
-    width: 100%;
-}
-
-.pulse {
-    animation: pulse-animation 2s infinite;
-}
-
-@keyframes pulse-animation {
-    0% {
-        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
-    }
-
-    70% {
-        box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
-    }
-
-    100% {
-        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
-    }
-}
+.btn.primary { background: var(--primary); color: #1c1203; box-shadow: 0 8px 24px -8px rgba(245, 158, 11, 0.6); }
+.btn.primary:hover { background: #fbbf24; transform: translateY(-2px); }
+.btn.secondary { background: rgba(255, 255, 255, 0.04); border-color: var(--border); color: var(--text-main); }
+.btn.secondary:hover { border-color: #475569; background: rgba(255, 255, 255, 0.08); }
+.btn.ghost { color: var(--text-muted); }
+.btn.ghost:hover { color: var(--text-main); }
+.btn.small { padding: 0.5rem 1rem; font-size: 0.9rem; }
+.btn.big { padding: 0.95rem 1.7rem; font-size: 1.05rem; }
+.btn.huge { padding: 1.15rem 2.4rem; font-size: 1.2rem; font-weight: 800; }
 
 /* Header */
 .header {
-    padding: 1.5rem 0;
-    position: sticky;
-    top: 0;
-    background: rgba(15, 23, 42, 0.9);
-    backdrop-filter: blur(12px);
-    z-index: 100;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    position: sticky; top: 0; z-index: 100; padding: 0.7rem 0;
+    background: rgba(11, 17, 32, 0.8); backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
+.header-content { display: flex; justify-content: space-between; align-items: center; }
+.logo-img { height: 38px; width: auto; }
+.nav { display: flex; gap: 1.4rem; align-items: center; }
+.nav a:not(.btn) { color: var(--text-muted); font-size: 0.92rem; font-weight: 500; }
+.nav a:not(.btn):hover { color: var(--text-main); }
 
-.header-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.logo-img {
-    height: 60px;
-    width: auto;
-}
-
-/* adjusted height */
-
-.nav {
-    display: flex;
-    gap: 1.5rem;
-    align-items: center;
-}
-
-.nav a:not(.btn) {
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    font-weight: 500;
-}
-
-.nav a:not(.btn):hover {
-    color: var(--text-main);
-}
-
-@media (max-width: 768px) {
-    .nav a:not(.btn) {
-        display: none;
-    }
-
-    /* Hide links on mobile, keep CTA */
-}
-
-/* Hero v2 */
-.hero {
-    padding: 6rem 0 4rem;
-    overflow: hidden;
-}
-
-.text-center {
-    text-align: center;
-}
-
-.scarcity-pill {
-    display: inline-block;
-    background: rgba(16, 185, 129, 0.1);
-    color: var(--success);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    padding: 4px 12px;
-    border-radius: 99px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    margin-bottom: 1.5rem;
-}
-
-.hero-title {
-    font-size: 3.5rem;
-    line-height: 1.1;
-    font-weight: 800;
-    margin-bottom: 1.5rem;
-    letter-spacing: -0.02em;
-}
-
-.gradient-text {
-    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.hero-lead {
-    font-size: 1.25rem;
-    color: var(--text-muted);
-    max-width: 600px;
-    margin: 0 auto 2.5rem;
-}
-
-.hero-ctas {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 4rem;
-}
-
-.microcopy {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    opacity: 0.8;
-}
-
-/* Visual Mockup - Weekly Balance */
-.hero-visual-card {
-    perspective: 1000px;
-}
-
-.weekly-balance-mockup {
-    background: var(--bg-card);
-    max-width: 400px;
-    margin: 0 auto;
-    padding: 1.5rem;
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-    transform: rotateX(5deg);
-    transition: transform 0.5s;
-}
-
-.weekly-balance-mockup:hover {
-    transform: rotateX(0deg);
-}
-
-.wb-header {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 1.5rem;
-    font-weight: 700;
-}
-
-.badge.success {
-    background: rgba(16, 185, 129, 0.2);
-    color: var(--success);
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 0.7rem;
-}
-
-.wb-graph {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    height: 120px;
-    margin-bottom: 1.5rem;
-    gap: 8px;
-}
-
-.day-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    flex: 1;
-}
-
-.day-col span {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-}
-
-.bar {
-    width: 100%;
-    background: var(--border);
-    border-radius: 4px;
-    opacity: 0.5;
-    transition: height 1s;
-}
-
-.day-col.manual .bar {
-    background: var(--danger);
-    opacity: 1;
-}
-
-/* The bad day */
-.day-col:not(.manual) .bar {
-    background: var(--success);
-    opacity: 0.8;
-}
-
-/* Adjusted days */
-
-.wb-message {
-    background: rgba(245, 158, 11, 0.1);
-    border: 1px solid rgba(245, 158, 11, 0.3);
-    padding: 1rem;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    text-align: left;
-    line-height: 1.4;
-}
-
-.wb-message span {
-    display: block;
-    color: var(--primary);
-    margin-bottom: 4px;
-}
-
-.wb-message strong {
-    color: var(--text-main);
-}
-
-
-/* Section Utiliites */
-.section {
-    padding: 5rem 0;
-}
-
-.section.dark-alt {
-    background: #162033;
-}
-
-.section-header {
-    text-align: center;
-    margin-bottom: 3rem;
-}
-
-.section-header h2 {
-    font-size: 2.5rem;
-    font-weight: 800;
-    margin-bottom: 0.5rem;
-}
-
-.section-header p {
-    color: var(--text-muted);
-    font-size: 1.1rem;
-}
-
-/* Grid 3 */
-.grid-3 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 2rem;
-}
-
-.card-problem {
-    background: var(--bg-card);
-    padding: 2rem;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    transition: 0.3s;
-}
-
-.card-problem:hover {
-    border-color: var(--primary);
-    transform: translateY(-3px);
-}
-
-.emoji {
-    color: var(--success);
-    margin-bottom: 1rem;
-}
-
-.ico {
-    display: inline-block;
-    vertical-align: -0.15em;
-    flex-shrink: 0;
-}
-
-.card-problem h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1.2rem;
-}
-
-.card-problem p {
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    margin: 0;
-}
-
-/* Concept */
-.split-layout {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4rem;
-    align-items: center;
-}
-
+/* Seções */
+.section { padding: 6rem 0; }
+.section.alt { background: var(--bg-alt); border-block: 1px solid rgba(255, 255, 255, 0.04); }
+.section-header { text-align: center; max-width: 680px; margin: 0 auto 3.5rem; }
+.section-header h2 { font-size: 2.6rem; margin-bottom: 0.9rem; }
+.section-header p { color: var(--text-muted); font-size: 1.1rem; }
 .eyebrow {
-    color: var(--primary);
-    font-weight: 700;
-    font-size: 0.9rem;
-    letter-spacing: 1px;
-    margin-bottom: 1rem;
-    display: block;
+    display: inline-block; color: var(--primary); font-weight: 700; font-size: 0.78rem;
+    letter-spacing: 0.14em; margin-bottom: 1rem;
 }
 
-.text-content h2 {
-    font-size: 2.5rem;
-    margin-bottom: 1.5rem;
-    line-height: 1.1;
+/* Hero */
+.hero { position: relative; padding: 5rem 0 4.5rem; overflow: hidden; }
+.hero-glow {
+    position: absolute; inset: -20% -10% auto auto; width: 70%; height: 120%;
+    background: radial-gradient(closest-side, rgba(245, 158, 11, 0.18), transparent 70%),
+        radial-gradient(closest-side at 30% 70%, rgba(16, 185, 129, 0.12), transparent 70%);
+    pointer-events: none;
 }
-
-.concept-list {
-    list-style: none;
-    padding: 0;
-    margin-bottom: 2rem;
+.hero-grid { position: relative; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 3rem; align-items: center; }
+.pill {
+    display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.9rem;
+    border-radius: 99px; font-size: 0.82rem; font-weight: 600; color: var(--success);
+    background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);
+    margin-bottom: 1.6rem;
 }
-
-.concept-list li {
-    margin-bottom: 1rem;
-    font-size: 1rem;
-    color: var(--text-muted);
+.pill:hover { background: rgba(16, 185, 129, 0.18); }
+.hero-title { font-size: clamp(2rem, 2.9vw, 2.45rem); font-weight: 800; margin-bottom: 1.4rem; }
+.hero-title .line { display: block; }
+.gradient-text {
+    background: linear-gradient(135deg, #f59e0b 0%, #fcd34d 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
+.hero-lead { font-size: 1.2rem; color: var(--text-muted); max-width: 560px; margin-bottom: 2rem; }
+.hero-lead strong { color: var(--text-main); }
+.hero-ctas { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-bottom: 1.6rem; }
+.hero-points { list-style: none; display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; padding: 0; margin: 0; color: var(--text-muted); font-size: 0.88rem; }
+.hero-points li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.hero-points .ico { color: var(--success); }
 
-.concept-list strong {
-    color: var(--text-main);
-}
-
-.quote-box {
-    border-left: 4px solid var(--primary);
-    padding-left: 1rem;
-    font-style: italic;
-    color: var(--text-main);
-    font-size: 1.1rem;
-}
-
-.concept-graphic {
-    background: var(--bg-card);
-    padding: 2rem;
-    border-radius: 16px;
-    border: 1px dashed var(--border);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-}
-
-.c-day {
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
-    font-weight: 700;
-}
-
-.c-day.bad {
-    background: rgba(239, 68, 68, 0.2);
-    color: var(--danger);
-    font-size: 1.2rem;
-}
-
-.arrow {
-    font-size: 1.5rem;
-    transform: rotate(90deg);
-}
-
-.distribution {
-    display: flex;
-    gap: 8px;
-}
-
-.c-day.good-small {
-    background: rgba(16, 185, 129, 0.2);
-    color: var(--success);
-    font-size: 0.9rem;
-}
-
-.caption {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    margin-top: 0.5rem;
-}
-
-@media (max-width: 768px) {
-    .split-layout {
-        grid-template-columns: 1fr;
-    }
-
-    .arrow {
-        transform: rotate(90deg);
-    }
-}
-
-/* Steps */
-.steps-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2rem;
-    margin-bottom: 3rem;
-}
-
-.step-item {
-    background: var(--bg-card);
-    padding: 1.5rem;
-    border-radius: 12px;
+.hero-visual { position: relative; min-height: 520px; display: flex; justify-content: center; align-items: flex-end; }
+.hero-photo-wrap {
+    position: relative; width: 100%; max-width: 480px; aspect-ratio: 1 / 1.05;
+    border-radius: 28px; overflow: hidden; display: flex; align-items: flex-end;
+    background: linear-gradient(160deg, #1e293b 0%, #14213a 55%, #3b2a0c 140%);
     border: 1px solid var(--border);
-    position: relative;
+    box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.7);
 }
+.hero-photo { width: 100%; height: auto; object-fit: contain; }
 
-.step-num {
-    position: absolute;
-    top: -15px;
-    left: -15px;
-    width: 40px;
-    height: 40px;
-    background: var(--primary);
-    color: white;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-weight: 800;
-    font-size: 1.2rem;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+/* Cards flutuantes (glass) */
+.float-card {
+    position: absolute; z-index: 2; padding: 1rem 1.1rem; border-radius: 16px;
+    background: rgba(21, 31, 51, 0.82); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.6);
+    animation: float 6s ease-in-out infinite;
 }
-
-.step-item h4 {
-    margin: 1rem 0 0.5rem;
-    font-size: 1.2rem;
-}
-
-.step-item p {
-    font-size: 0.95rem;
-    color: var(--text-muted);
-    margin: 0;
-}
-
-.center-cta {
-    text-align: center;
-}
-
-@media (max-width: 700px) {
-    .steps-row {
-        grid-template-columns: 1fr;
-        gap: 3rem;
-    }
-}
-
-/* Trust Box */
-.trust-box {
-    background: var(--bg-card);
-    padding: 2.5rem;
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    text-align: center;
-}
-
-.trust-box h3 {
-    margin-top: 0;
-    margin-bottom: 2rem;
-}
-
-.check-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    list-style: none;
-    padding: 0;
-    text-align: left;
-}
-
-.check-grid li {
-    font-size: 1rem;
-}
-
-@media (max-width: 600px) {
-    .check-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* FAQ */
-.faq-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-}
-
-.faq-item {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-.faq-item summary {
-    padding: 1rem;
-    cursor: pointer;
-    font-weight: 600;
-    list-style: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.faq-item summary::after {
-    content: '+';
-    font-size: 1.2rem;
-    margin-left: auto;
-}
-
-.faq-item[open] summary::after {
-    content: '-';
-}
-
-.faq-item p {
-    padding: 0 1rem 1rem;
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    line-height: 1.5;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-/* Pricing V2 */
-.pricing-header-v2 {
-    text-align: center;
-    margin-bottom: 3rem;
-}
-
-.pricing-header-v2 h2 {
-    font-size: 2.5rem;
-    margin-bottom: 0.5rem;
-}
-
-.pricing-grid-v2 {
-    display: flex;
-    justify-content: center;
-    gap: 2rem;
-    align-items: stretch;
-    max-width: 800px;
-    margin: 0 auto;
-}
-
-.p-card {
-    flex: 1;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    padding: 2rem;
-    border-radius: 16px;
-    text-align: center;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-}
-
-.p-card.featured {
-    border-color: var(--primary);
-    background: linear-gradient(180deg, #1e293b 0%, #162033 100%);
-    transform: scale(1.05);
-    z-index: 2;
-    box-shadow: 0 10px 40px -10px rgba(245, 158, 11, 0.2);
-}
-
-.pill-rec {
-    position: absolute;
-    top: -12px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--primary);
-    color: white;
-    padding: 4px 12px;
-    border-radius: 99px;
-    font-weight: 800;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-}
-
-.p-card h3 {
-    font-size: 1.5rem;
-    margin: 0 0 1rem;
-}
-
-.price {
-    font-size: 2.5rem;
-    font-weight: 800;
-    color: var(--text-main);
-}
-
-.price small {
-    font-size: 1rem;
-    color: var(--text-muted);
-    font-weight: 400;
-}
-
-.sub-price {
-    color: var(--text-muted);
-    font-size: 0.9rem;
-    margin-bottom: 2rem;
-}
-
-.benefits-mini {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 2rem;
-    text-align: left;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.8rem;
-}
-
-.benefits-mini li {
-    font-size: 0.95rem;
-    color: var(--text-muted);
-}
-
-.benefits-mini strong {
-    color: var(--text-main);
-}
-
-@media (max-width: 700px) {
-    .pricing-grid-v2 {
-        flex-direction: column;
-    }
-
-    .p-card.featured {
-        transform: none;
-    }
-}
-
-/* Footer CTA */
-.footer-cta {
-    padding: 6rem 0;
-    background: linear-gradient(180deg, var(--bg-dark), #1e293b);
-    border-top: 1px solid var(--border);
-    margin-top: 4rem;
-}
-
-.footer-cta h2 {
-    font-size: 2.5rem;
-    line-height: 1.2;
-    margin-bottom: 1rem;
-}
-
-.footer-copy {
-    margin-top: 4rem;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-}
-
-.footer-legal {
-    margin-top: 0.5rem;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-}
-
-.footer-legal a {
-    color: inherit;
-    text-decoration: underline;
-}
-
-/* Responsive General */
-@media (max-width: 600px) {
-    .hero-title {
-        font-size: 2.5rem;
-    }
-
-    .section-header h2 {
-        font-size: 2rem;
-    }
-}
-
-.feature-img-highlight {
-    max-width: 100%;
-    max-height: 400px;
-    border-radius: 16px;
-    box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.5);
-    border: 1px solid var(--border);
-    animation: float 4s ease-in-out infinite;
-}
+.fc-title { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.fc-big { font-size: 1.8rem; font-weight: 800; color: var(--success); line-height: 1.2; }
+.fc-big.small { font-size: 1.25rem; color: var(--primary); }
+.fc-big small { font-size: 0.8rem; font-weight: 500; color: var(--text-muted); }
+.fc-bar { height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 99px; margin: 0.5rem 0; overflow: hidden; }
+.fc-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--success), #34d399); border-radius: 99px; }
+.fc-sub { font-size: 0.76rem; color: var(--text-muted); display: flex; gap: 0.35rem; align-items: center; }
+.fc-row { font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.2rem; }
+.fc-balance { bottom: 6%; left: -7%; width: 230px; }
+.fc-chat { top: 4%; right: -5%; width: 240px; animation-delay: -3s; }
 
 @keyframes float {
-    0% {
-        transform: translateY(0px);
-    }
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
 
-    50% {
-        transform: translateY(-15px);
-    }
+/* Faixa */
+.strip { border-block: 1px solid rgba(255, 255, 255, 0.06); background: rgba(255, 255, 255, 0.02); }
+.strip-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; padding-block: 1.8rem; }
+.strip-grid div { display: flex; flex-direction: column; text-align: center; }
+.strip-grid strong { font-size: 1.15rem; }
+.strip-grid span { font-size: 0.82rem; color: var(--text-muted); }
 
-    100% {
-        transform: translateY(0px);
-    }
+/* Cards */
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+.card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.8rem; transition: 0.25s;
+}
+.card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-3px); }
+.card-ico {
+    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    background: rgba(16, 185, 129, 0.12); color: var(--success); margin-bottom: 1.1rem;
+}
+.card h3 { font-size: 1.15rem; margin-bottom: 0.5rem; }
+.card p { color: var(--text-muted); font-size: 0.95rem; }
+
+/* Bento */
+.bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+.bento .card.wide { grid-column: span 2; }
+.bento .card.wide:first-child, .bento .card.wide:nth-child(4) {
+    background: linear-gradient(145deg, var(--bg-card), #1c2a1f);
+}
+
+/* Split */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+.split-text h2 { font-size: 2.6rem; margin-bottom: 1.6rem; }
+.feature-list { list-style: none; padding: 0; margin: 0 0 2rem; display: flex; flex-direction: column; gap: 1.3rem; }
+.feature-list li { display: flex; gap: 1rem; }
+.feature-list strong { display: block; margin-bottom: 0.15rem; }
+.feature-list p { color: var(--text-muted); font-size: 0.95rem; }
+.fl-ico {
+    flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    background: rgba(245, 158, 11, 0.12); color: var(--primary);
+}
+.quote {
+    margin: 2rem 0 0; padding: 0.4rem 0 0.4rem 1.2rem; border-left: 3px solid var(--primary);
+    font-style: italic; color: var(--text-muted);
+}
+
+.split-visual { position: relative; padding-bottom: 3rem; }
+.photo-card {
+    border-radius: 28px; overflow: hidden; border: 1px solid var(--border);
+    background: linear-gradient(160deg, #1e293b, #14213a 60%, #3b2a0c 150%);
+    padding: 1.5rem 1.5rem 0; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.7);
+}
+.photo-card img { width: 100%; max-height: 460px; object-fit: contain; object-position: bottom; }
+.fc-week { left: -2rem; bottom: 0; width: 290px; animation: none; }
+.fc-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.8rem; }
+.tag { font-size: 0.7rem; padding: 0.15rem 0.55rem; border-radius: 99px; font-weight: 700; }
+.tag.ok { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+.week-chart { display: flex; align-items: flex-end; gap: 0.4rem; height: 90px; margin-bottom: 0.8rem; }
+.wk { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.3rem; }
+.wk i { display: block; width: 100%; border-radius: 5px; background: var(--success); }
+.wk.over i { background: var(--danger); }
+.wk.future i { background: transparent; border: 1px dashed #475569; }
+.wk span { font-size: 0.65rem; color: var(--text-muted); }
+.wk { height: 100%; }
+.wk i { min-height: 4px; }
+.fc-note { font-size: 0.78rem; color: var(--text-muted); background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); padding: 0.55rem 0.7rem; border-radius: 10px; }
+.fc-note strong { color: var(--text-main); }
+
+/* Banner */
+.banner {
+    display: grid; grid-template-columns: 0.9fr 1.1fr; align-items: center; gap: 2rem;
+    border-radius: 32px; border: 1px solid var(--border); overflow: hidden;
+    background: radial-gradient(circle at 15% 50%, rgba(245, 158, 11, 0.22), transparent 55%), var(--bg-card);
+}
+.banner-photo { align-self: end; padding: 2rem 0 0 2rem; }
+.banner-photo img { width: 100%; max-height: 440px; object-fit: contain; object-position: bottom; }
+.banner-text { padding: 3rem 3rem 3rem 0; }
+.banner-text h2 { font-size: 2.4rem; margin-bottom: 1rem; }
+.banner-text p { color: var(--text-muted); font-size: 1.05rem; margin-bottom: 1.8rem; }
+.banner-text strong { color: var(--text-main); }
+
+/* Chat */
+.chat-mock {
+    display: flex; flex-direction: column; gap: 0.75rem; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 24px; padding: 1.2rem 1.5rem 1.5rem;
+    box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.7);
+}
+.chat-top { display: flex; align-items: center; gap: 0.4rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--border); margin-bottom: 0.4rem; }
+.chat-top .dot { width: 10px; height: 10px; border-radius: 50%; background: #334155; }
+.chat-top em { margin-left: 0.6rem; font-style: normal; font-size: 0.8rem; color: var(--text-muted); }
+.chat-bubble { max-width: 88%; padding: 0.7rem 1rem; border-radius: 16px; font-size: 0.92rem; line-height: 1.5; }
+.chat-bubble.user { align-self: flex-end; background: var(--primary); color: #1c1203; border-bottom-right-radius: 4px; }
+.chat-bubble.bot { align-self: flex-start; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.chat-note { align-self: center; font-size: 0.8rem; color: var(--success); margin-top: 0.2rem; }
+.mini-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 0; margin: 0 0 1.8rem; }
+.mini-steps li {
+    display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.9rem; border-radius: 99px;
+    font-size: 0.85rem; font-weight: 600; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+}
+.mini-steps .ico { color: var(--primary); }
+
+/* Passos */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; position: relative; }
+.step { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; }
+.step-num {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
+    background: var(--primary); color: #1c1203; margin-bottom: 1.2rem;
+}
+.step h4 { font-size: 1.2rem; margin-bottom: 0.5rem; }
+.step p { color: var(--text-muted); font-size: 0.95rem; }
+
+/* Checklist */
+.trust {
+    display: flex; justify-content: space-between; align-items: center; gap: 2rem; flex-wrap: wrap;
+    padding: 2.5rem 3rem; border-radius: 28px; border: 1px solid var(--border);
+    background: linear-gradient(135deg, var(--bg-card), #1a2a24);
+}
+.trust h3 { font-size: 1.5rem; margin-bottom: 1.2rem; }
+.check-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 2.5rem; }
+.check-grid li { color: var(--text-muted); font-size: 0.95rem; }
+.check-grid .ico { color: var(--success); margin-right: 0.4rem; }
+
+/* FAQ */
+.faq-grid { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 4rem; align-items: start; }
+.faq-intro { position: sticky; top: 100px; }
+.faq-intro h2 { font-size: 2.4rem; margin-bottom: 0.8rem; }
+.faq-intro p { color: var(--text-muted); }
+.faq-list { display: flex; flex-direction: column; gap: 0.8rem; }
+.faq-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.faq-item[open] { border-color: rgba(245, 158, 11, 0.4); }
+.faq-item summary {
+    cursor: pointer; padding: 1.1rem 1.4rem; font-weight: 600; list-style: none;
+    display: flex; justify-content: space-between; gap: 1rem; align-items: center;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; font-size: 1.4rem; color: var(--primary); line-height: 1; }
+.faq-item[open] summary::after { content: '–'; }
+.faq-item p { padding: 0 1.4rem 1.2rem; color: var(--text-muted); font-size: 0.95rem; }
+
+/* Rodapé */
+.footer-cta { padding: 2rem 0 3rem; text-align: center; }
+.final-card {
+    padding: 4.5rem 2rem; border-radius: 32px; border: 1px solid rgba(245, 158, 11, 0.3);
+    background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.25), transparent 65%), var(--bg-card);
+    margin-bottom: 3rem;
+}
+.final-card h2 { font-size: 2.8rem; margin-bottom: 1rem; }
+.final-card p { color: var(--text-muted); font-size: 1.1rem; margin-bottom: 2rem; }
+.footer-copy { color: var(--text-muted); font-size: 0.9rem; }
+.footer-legal { margin-top: 0.4rem; font-size: 0.82rem; color: var(--text-muted); }
+.footer-legal a:hover { color: var(--text-main); text-decoration: underline; }
+
+/* Responsivo */
+@media (max-width: 960px) {
+    .hero-grid, .split, .banner, .faq-grid { grid-template-columns: 1fr; }
+    .hero-grid { gap: 2rem; }
+    .hero-title { font-size: 2.8rem; }
+    .hero-visual { min-height: 0; padding-bottom: 1rem; }
+    .fc-balance { left: 0; top: 4%; }
+    .fc-chat { right: 0; }
+    .grid-3, .steps { grid-template-columns: 1fr; }
+    .bento { grid-template-columns: repeat(2, 1fr); }
+    .bento .card:nth-child(5) { grid-column: span 2; }
+    .strip-grid { grid-template-columns: repeat(2, 1fr); }
+    .split { gap: 2.5rem; }
+    .banner-text { padding: 0 2rem 2.5rem; }
+    .banner-photo { padding: 2rem 2rem 0; order: 2; }
+    .banner-text { order: 1; padding-top: 2.5rem; }
+    .faq-intro { position: static; }
+    .fc-week { left: 0.5rem; }
+    .section { padding: 4rem 0; }
+}
+@media (max-width: 640px) {
+    .nav a:not(.btn) { display: none; }
+    .nav .btn.ghost { display: none; }
+    .hero-title { font-size: 2.3rem; }
+    .section-header h2, .split-text h2, .final-card h2 { font-size: 2rem; }
+    .bento { grid-template-columns: 1fr; }
+    .bento .card.wide, .bento .card:nth-child(5) { grid-column: auto; }
+    .check-grid { grid-template-columns: 1fr; }
+    .trust { padding: 2rem 1.5rem; }
+    .float-card { animation: none; }
+    .fc-balance { width: 190px; }
+    .fc-chat { width: 180px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .float-card { animation: none; }
+    html { scroll-behavior: auto; }
 }
 </style>
