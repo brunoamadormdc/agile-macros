@@ -219,7 +219,7 @@ de recuperação de senha ainda está fixo em `http://localhost:5173` dentro de
   consumidores e a validação/contrato no servidor na mesma mudança.
 - Preserve suporte de PWA da SPA em `web/vite.config.js` e a configuração de
   fallback SPA em `web/nginx-spa.conf`.
-- A landing atual é `landing_page/app.vue`. `app_v1.vue` e `app_v2.vue` são
+- A landing atual é `landing_page/pages/index.vue` (`app.vue` só renderiza `<NuxtPage />`; `error.vue` é o 404 com noindex; SEO em `useSeoMeta`/JSON-LD, `public/sitemap.xml` e `public/og-image.jpg`). `app_v1.vue` e `app_v2.vue` são
   variações históricas; não edite-as esperando alterar o site publicado.
 - As CTAs da landing apontam hoje para `localhost:5173`. Não invente URLs de
   produção: alinhe domínios antes de mudar esses links.
