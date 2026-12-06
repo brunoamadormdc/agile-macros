@@ -81,4 +81,4 @@ const targetSchema = z
     }
   });
 
-module.exports = { itemLabel, itemUnit, itemQty, itemMeal, itemMacros, targetSchema, MEAL_VALUES, MIN_ADULT_AGE, finite };
+module.exports = { targetProfile, itemLabel, itemUnit, itemQty, itemMeal, itemMacros, targetSchema, MEAL_VALUES, MIN_ADULT_AGE, finite };

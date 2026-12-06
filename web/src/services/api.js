@@ -107,6 +107,11 @@ export function getWeeklyTarget() {
   return api.get("/api/targets/weekly").then((res) => res.data);
 }
 
+// Salva só o perfil físico; a meta semanal não muda.
+export function saveProfileOnly(profile) {
+  return api.post("/api/targets/profile", { profile }).then((res) => res.data);
+}
+
 export function setWeeklyTarget(payload) {
   return api.post("/api/targets/weekly", payload).then((res) => res.data);
 }

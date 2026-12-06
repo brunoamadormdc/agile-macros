@@ -6,7 +6,7 @@
       <p class="muted">Descubra seu gasto calórico e defina a meta semanal. É a mesma conta do primeiro acesso.</p>
     </header>
 
-    <TargetPlanner save-label="Salvar meta" @saved="onSaved" />
+    <TargetPlanner save-label="Salvar meta" allow-profile-only @saved="onSaved" />
   </section>
 </template>
 

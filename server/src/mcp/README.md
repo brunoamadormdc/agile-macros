@@ -190,3 +190,8 @@ Campo opcional nos itens estimados (`create_draft`, `create_days_draft`, `fill_e
 - **`scale_items`** (`create_draft`, `create_days_draft`): redução em % de um grupo de itens (datas, `macro_focus`, `meals`, `label_contains`), expandida em `update_items`.
 - **Bebidas** (`utils/drinks.js`): `drinks` = bebida + quantidade + volume + teor; álcool 0,789 g/ml × 7 kcal/g + carboidrato (padrão 3 g/100 ml; informe o do rótulo). `get_week_balance`/`get_week_stats`/`get_day` expõem `alcohol_g` e as kcal do álcool (já incluídas nas kcal). `propose_food` aceita 2 casas decimais.
 - **Busca** (`search_food`): `match_quality`, filtro `source`, `reviewed` (proposta de IA aprovada), medidas padrão de bebida (`utils/defaultMeasures.js`, `default: true`) e, sem resultado, `propose_food_fields`.
+
+### Perfil físico (`set_profile`)
+
+A meta e o perfil são coisas separadas: a calculadora/onboarding salvam os dois (`UserSettings.profile`), uma meta manual (tela da semana, `set_target` com `weekly_kcal`/`daily_macros`) não tem perfil. `set_profile` (MCP, dois passos com `confirm_token`) e `POST /api/targets/profile` (botão "Salvar só meu perfil" na calculadora) gravam só o perfil, sem mudar a meta; campos omitidos mantêm o valor atual, exige meta existente e idade ≥ 18. `get_account` passa a listar `profile` em `missing` e `profile_note` quando a meta existe sem perfil; sem registro de peso mas com peso no perfil, `weight.suggestion_from_profile` só sugere `log_weight` (nada é registrado sozinho).
+

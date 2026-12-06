@@ -145,6 +145,10 @@
       <button type="button" class="primary-btn" :disabled="!plan || bodyFatInvalid || saving" @click="save">
         {{ saving ? 'Salvando…' : saveLabel }}
       </button>
+      <button v-if="allowProfileOnly" type="button" class="skip" :disabled="!plan || bodyFatInvalid || saving"
+        title="Guarda sexo, idade, peso, altura, atividade e objetivo sem mudar a sua meta" @click="saveProfile">
+        Salvar só meu perfil (sem mudar a meta)
+      </button>
       <button v-if="showSkip" type="button" class="skip" @click="$emit('skip')">Pular por enquanto</button>
     </div>
   </div>
@@ -154,7 +158,7 @@
 import { TriangleAlert } from '@lucide/vue';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { useToast } from 'vue-toastification';
-import { getWeeklyTarget, setWeeklyTarget } from '../services/api';
+import { getWeeklyTarget, saveProfileOnly, setWeeklyTarget } from '../services/api';
 import {
   ACTIVITY_LEVELS,
   BODY_FAT_REFERENCE,
@@ -170,8 +174,9 @@ import {
 defineProps({
   saveLabel: { type: String, default: 'Salvar meta' },
   showSkip: { type: Boolean, default: false },
+  allowProfileOnly: { type: Boolean, default: false },
 });
-const emit = defineEmits(['saved', 'skip']);
+const emit = defineEmits(['saved', 'skip', 'profile-saved']);
 
 const toast = useToast();
 const saving = ref(false);
@@ -252,20 +257,39 @@ onMounted(async () => {
 const formatter = new Intl.NumberFormat('pt-BR');
 const fmt = (value) => formatter.format(value);
 
+function buildSavedProfile() {
+  return {
+    goal: form.goal,
+    ...(paces.value.length && { pace: form.pace }),
+    gender: form.gender,
+    age: form.age,
+    weight: form.weight,
+    height: form.height,
+    ...(profile.value.bodyFat !== null && { bodyFatPct: profile.value.bodyFat }),
+    activity: form.activity,
+  };
+}
+
+// Guarda só o perfil (sexo, idade, peso, altura, atividade, objetivo); a meta não muda.
+async function saveProfile() {
+  if (!plan.value || bodyFatInvalid.value || saving.value) return;
+  saving.value = true;
+  try {
+    await saveProfileOnly(buildSavedProfile());
+    toast.success('Perfil salvo. A meta continua a mesma.');
+    emit('profile-saved');
+  } catch (error) {
+    toast.error(error?.response?.data?.error?.details?.[0]?.message || error?.response?.data?.error?.message || 'Não foi possível salvar o perfil. Tente de novo.');
+  } finally {
+    saving.value = false;
+  }
+}
+
 async function save() {
   if (!plan.value || bodyFatInvalid.value || saving.value) return;
   saving.value = true;
   try {
-    const savedProfile = {
-      goal: form.goal,
-      ...(paces.value.length && { pace: form.pace }),
-      gender: form.gender,
-      age: form.age,
-      weight: form.weight,
-      height: form.height,
-      ...(profile.value.bodyFat !== null && { bodyFatPct: profile.value.bodyFat }),
-      activity: form.activity,
-    };
+    const savedProfile = buildSavedProfile();
     await setWeeklyTarget(
       includeMacros.value
         ? {

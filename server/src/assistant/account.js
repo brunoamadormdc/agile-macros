@@ -116,6 +116,9 @@ async function getAccount(ctx) {
   const { user, settings, onboarding, weight, bodyFat, weightCount, loggedDays, week, weekDays, today } = state;
   const missing = [];
   if (!settings) missing.push("target");
+  // Perfil físico (sexo, idade, altura, atividade, objetivo): só a calculadora/onboarding ou set_profile o salvam;
+  // uma meta digitada à mão não tem perfil. Peso registrado e perfil são coisas diferentes.
+  if (settings && !settings.profile?.goal) missing.push("profile");
   if (!weightCount) missing.push("weight");
   if (!loggedDays) missing.push("first_diary_entry");
   return {
@@ -137,6 +140,10 @@ async function getAccount(ctx) {
       latest: weight ? { date: weight.date, kg: weight.weightKg } : null,
       goal_kg: user.goalWeightKg ?? null,
       entries: weightCount,
+      // Sem nenhum registro de peso, mas o perfil tem um peso: só uma sugestão (nada é gravado sozinho).
+      ...(!weightCount && settings?.profile?.weight
+        ? { suggestion_from_profile: { kg: settings.profile.weight, note: "O perfil tem este peso, mas não há registro de peso. Pergunte se quer registrá-lo hoje (log_weight)." } }
+        : {}),
     },
     week: {
       week_start: week.weekStart,
@@ -150,9 +157,86 @@ async function getAccount(ctx) {
       plans: `${env.publicAppUrl}/plans`,
       connections: `${env.publicAppUrl}/connections`,
     },
+    profile_note: settings?.profile?.goal
+      ? undefined
+      : settings
+        ? "A meta existe, mas sem perfil físico (foi definida à mão). Para salvar sexo, idade, altura, atividade e objetivo sem mexer na meta, use set_profile."
+        : undefined,
     next: missing.length
       ? "Há etapas pendentes. Chame get_guide para o passo a passo do que fazer agora."
       : "Conta configurada. Chame get_guide se precisar orientar o usuário sobre o próximo passo.",
+  };
+}
+
+// ---------------------------------------------------------- set_profile
+
+const setProfileSchema = z.object({
+  goal_intent: z.enum(["lose", "lose_fast", "lose_belly", "gain_muscle", "recomp", "maintain"]).optional(),
+  pace: z.enum(["gentle", "moderate", "fast"]).optional(),
+  gender: z.enum(["female", "male"]).optional(),
+  age: z.number().int().min(1).max(110).optional(),
+  weight_kg: z.number().min(20).max(400).optional(),
+  height_cm: z.number().min(100).max(250).optional(),
+  activity: z.union([z.enum(["sedentary", "light", "moderate", "intense", "very_intense"]), z.number()]).optional(),
+  body_fat_pct: z.number().min(3).max(60).optional(),
+  confirm: z.boolean().optional(),
+  confirm_token: z.string().max(200).optional(),
+});
+
+// Salva só o perfil físico (a meta não muda). Campos não informados mantêm o valor do perfil atual.
+async function setProfile(ctx, rawArgs) {
+  const args = parse(setProfileSchema, rawArgs);
+  const current = await UserSettings.findOne({ userId: ctx.userId }).lean();
+  if (!current) {
+    throw new ToolError("Ainda não há meta. Faça o onboarding (plan_target e set_target) ou defina uma meta com set_target weekly_kcal; depois use set_profile para o perfil.");
+  }
+  const old = current.profile || {};
+  const goal = args.goal_intent ? INTENTS[args.goal_intent].goal : old.goal;
+  const next = {
+    goal,
+    gender: args.gender ?? old.gender,
+    age: args.age ?? old.age,
+    weight: args.weight_kg ?? old.weight,
+    height: args.height_cm ?? old.height,
+    activity: args.activity !== undefined ? activityValue(args.activity) : old.activity,
+  };
+  const missing = Object.entries({ goal_intent: next.goal, gender: next.gender, age: next.age, weight_kg: next.weight, height_cm: next.height, activity: next.activity })
+    .filter(([, value]) => value === undefined || value === null)
+    .map(([key]) => key);
+  if (missing.length) throw new ToolError(`Faltam dados do perfil: ${missing.join(", ")}. Pergunte ao usuário e chame set_profile de novo.`);
+  if (next.age < MIN_ADULT_AGE) throw new ToolError("O MacroWeek é para maiores de 18 anos.");
+  if (!(next.activity >= 1.2 && next.activity <= 1.9)) throw new ToolError("activity inválido.");
+
+  const pace = goal === "maintain" ? undefined : args.pace ?? (goal === old.goal ? old.pace : undefined);
+  if (pace && !paceOptions({ ...next, bodyFat: args.body_fat_pct ?? old.bodyFatPct ?? null }).map((item) => item.value).includes(pace)) {
+    throw new ToolError(`pace "${pace}" não está disponível para esse perfil.`);
+  }
+  const bodyFat = args.body_fat_pct ?? old.bodyFatPct;
+  const profile = { ...next, ...(pace && { pace }), ...(bodyFat !== undefined && bodyFat !== null && { bodyFatPct: bodyFat }) };
+
+  const preview = {
+    profile: profileView(profile),
+    replaces: profileView(current.profile),
+    target_unchanged: true,
+  };
+  if (!args.confirm) {
+    return {
+      status: "needs_confirmation",
+      will_save: preview,
+      confirm_token: issueConfirmToken(ctx.userId, "set_profile", args),
+      next: "Mostre o perfil ao usuário e pergunte se pode salvar. Só depois do \"sim\" explícito, chame set_profile de novo com os MESMOS dados, confirm=true e este confirm_token. A meta semanal não muda.",
+    };
+  }
+  requireConfirmToken(ctx.userId, "set_profile", args, args.confirm_token);
+
+  await UserSettings.updateOne({ userId: ctx.userId }, { $set: { profile } });
+  const weightCount = await WeightEntry.countDocuments({ userId: ctx.userId });
+  return {
+    status: "saved",
+    profile: profileView(profile),
+    target_unchanged: true,
+    ...(!weightCount && { suggestion: { kg: profile.weight, note: "Não há registro de peso. Pergunte se quer registrar este peso hoje (log_weight); nada foi registrado." } }),
+    next: "Perfil salvo; ele aparece na calculadora do app. Para recalcular a meta com esse perfil, use plan_target (a meta só muda com set_target confirmado).",
   };
 }
 
@@ -870,6 +954,20 @@ const definitions = [
     parameters: { type: "object", properties: {} },
   },
   {
+    name: "set_profile",
+    description:
+      "Salva só o PERFIL físico (sexo, idade, peso, altura, atividade, objetivo e, opcional, gordura corporal) sem alterar a meta semanal: serve para quem definiu a meta à mão ou quer completar o perfil. Campos não informados mantêm o valor atual. Em DOIS passos: a primeira chamada devolve a prévia e um confirm_token; só depois do \"sim\" do usuário repita os MESMOS dados com confirm=true e o token. Exige que já exista uma meta. O perfil aparece na calculadora do app e em get_account. Não registra peso (se faltar, só sugere log_weight).",
+    parameters: {
+      type: "object",
+      properties: {
+        ...PROFILE_PROPS,
+        pace: { type: "string", enum: ["gentle", "moderate", "fast"], description: "Ritmo do objetivo (opcional; não use em manutenção)." },
+        confirm: { type: "boolean", description: "true só depois da confirmação explícita do usuário." },
+        confirm_token: { type: "string", description: "Token devolvido pela prévia (obrigatório com confirm=true)." },
+      },
+    },
+  },
+  {
     name: "plan_target",
     description:
       "Onboarding: calcula a meta de calorias e macros (a calculadora do app) a partir do perfil. Funciona em etapas: sem dados completos devolve needs_input com as perguntas (sexo, idade, peso, altura, atividade, objetivo nas palavras da pessoa: emagrecer, emagrecer rápido, perder barriga, ganhar massa, definir ou manter; depois, SEMPRE, pergunta se quer enviar uma foto para estimar a gordura corporal: é opcional, com body_fat_choice photo, manual ou skip; com photo devolve status needs_photo e o protocolo). Usa a gordura corporal já registrada (log_body_fat) quando existir. REPASSE as perguntas ao usuário e chame de novo com `collected` + respostas. Com tudo, devolve as opções de ritmo (leve, moderado, rápido; ou manutenção) com kcal por dia e por semana, macros e variação estimada de peso. Só calcula para maiores de 18 anos; bloqueia perda de peso com IMC < 18,5. Não grava: depois use set_target. use_saved_profile=true recalcula com os dados salvos e o último peso.",
@@ -971,6 +1069,7 @@ const handlers = {
   get_account: (ctx) => getAccount(ctx),
   plan_target: (ctx, args) => planTarget(ctx, args),
   set_target: (ctx, args) => setTarget(ctx, args),
+  set_profile: (ctx, args) => setProfile(ctx, args),
   log_body_fat: (ctx, args) => logBodyFat(ctx, args),
   get_body_fat_history: (ctx, args) => getBodyFatHistory(ctx, args),
   delete_body_fat: (ctx, args) => deleteBodyFat(ctx, args),

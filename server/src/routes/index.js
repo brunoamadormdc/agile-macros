@@ -42,7 +42,7 @@ const { assertLabelRequest, readFoodLabel } = require("../utils/foodLabel");
 const Event = require("../models/Event");
 const { getOnboardingSummary, getOnboardingState } = require("../utils/onboarding");
 const { buildTargetFields } = require("../utils/targets");
-const { itemLabel, itemUnit, itemQty, itemMeal, itemMacros, targetSchema } = require("../utils/validators");
+const { targetProfile, itemLabel, itemUnit, itemQty, itemMeal, itemMacros, targetSchema } = require("../utils/validators");
 const { findFoodByBarcode } = require("../utils/barcode");
 const { saveUserFood, validUserFoodText } = require("../utils/foodCatalog");
 const { getRecentFoods } = require("../utils/recentFoods");
@@ -1168,6 +1168,23 @@ router.get("/targets/weekly", requireAuth, async (req, res, next) => {
       },
       profile: settings?.profile?.goal ? settings.toObject().profile : null,
     });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Salva só o perfil físico (a meta semanal não muda). Exige meta existente.
+router.post("/targets/profile", requireAuth, async (req, res, next) => {
+  try {
+    const { profile } = validateOrThrow(z.object({ profile: targetProfile }), req.body, "Invalid payload");
+    const settings = await UserSettings.findOneAndUpdate({ userId: req.user.id }, { $set: { profile } }, { new: true });
+    if (!settings) {
+      const err = new Error("Defina uma meta antes de salvar o perfil.");
+      err.status = 409;
+      throw err;
+    }
+    track(req, "profile_saved", { userId: req.user.id, props: { goal: profile.goal, withBodyFat: profile.bodyFatPct != null } });
+    return res.json({ profile: settings.toObject().profile });
   } catch (error) {
     return next(error);
   }
