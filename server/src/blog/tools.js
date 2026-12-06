@@ -130,16 +130,21 @@ async function saved(post, message) {
 }
 
 // Edição de artigo no ar: prévia + confirm_token. Rascunho: grava direto.
-function gateLiveEdit(userId, post, action, args) {
+// `args` é o que fica amarrado ao token (menos o próprio confirm_token). Para dados que mudam a cada
+// chamada sem mudar o conteúdo (URL assinada de arquivo), o chamador passa uma identidade estável em vez do dado bruto.
+function gateLiveEdit(ctx, post, action, args, extra = {}) {
   if (!isLive(post)) return null;
+  const meta = { cid: ctx.cid, tool: action };
+  const key = `blog:${action}:${post._id}`;
   if (!args.confirm_token) {
     return {
       status: "needs_confirmation",
       message: `Este artigo já está ${stateOf(post) === "scheduled" ? "agendado" : "publicado"}: a mudança fica pública na hora. Mostre ao administrador o que vai mudar e, só depois do "sim" explícito, chame ${action} de novo com os MESMOS dados e este confirm_token.`,
-      confirm_token: issueConfirmToken(userId, `blog:${action}:${post._id}`, args),
+      ...extra,
+      confirm_token: issueConfirmToken(ctx.userId, key, args, meta),
     };
   }
-  requireConfirmToken(userId, `blog:${action}:${post._id}`, args, args.confirm_token);
+  requireConfirmToken(ctx.userId, key, args, args.confirm_token, meta);
   return null;
 }
 
@@ -287,7 +292,7 @@ tool(
     );
     const post = await findPost({ id: data.id });
     if (data.slug && data.slug !== post.slug && isLive(post)) throw new ToolError("O slug de um artigo publicado não muda (quebraria o link e o SEO). Crie outro artigo ou despublique antes.");
-    const gate = gateLiveEdit(ctx.userId, post, "update_post", data);
+    const gate = gateLiveEdit(ctx, post, "update_post", data);
     if (gate) return gate;
 
     snapshot(post, data.change_note || "update_post");
@@ -335,7 +340,7 @@ tool(
       if (count !== 1) throw new ToolError(`Edição ${i + 1}: o trecho aparece ${count} vez(es) no corpo; precisa aparecer exatamente 1. Use um trecho maior e único.`);
       body = body.replace(edit.find, () => edit.replace);
     }
-    const gate = gateLiveEdit(ctx.userId, post, "patch_post", data);
+    const gate = gateLiveEdit(ctx, post, "patch_post", data);
     if (gate) return gate;
     snapshot(post, data.change_note || "patch_post");
     post.bodyMarkdown = body;
@@ -351,11 +356,15 @@ const declarationsSchema = z.object({
   fictional_people_only: z.literal(true, { errorMap: () => ({ message: "declare fictional_people_only=true: sem pessoas reais, atores ou celebridades" }) }),
   no_text_or_labels: z.literal(true, { errorMap: () => ({ message: "declare no_text_or_labels=true: sem texto, mensagens, rótulos ou logos na imagem" }) }),
 });
-const fileSchema = z.object({ download_url: z.string().url().max(2000), file_id: z.string().max(200).optional() }).passthrough();
+// Referência de arquivo do ChatGPT (openai/fileParams): objeto { download_url, file_id, ... } com campos extras
+// (mime_type, name...). Clientes às vezes mandam null ou "" no parâmetro que não usam: vale como ausente.
+const httpsUrl = z.string().url().max(2000).refine((value) => value.startsWith("https://"), "a URL precisa ser https");
+const fileSchema = z.object({ download_url: httpsUrl, file_id: z.string().max(200).optional() }).passthrough();
+const unset = (schema) => z.preprocess((value) => (value === null || value === "" ? undefined : value), schema.optional());
 
 tool(
   "set_post_image",
-  "Define a IMAGEM DE CAPA do artigo (uma por artigo; substitui a anterior). A imagem é SEMPRE gerada por IA: pessoas fictícias e realistas, sem semelhança com pessoas, atores ou influenciadores reais, e sem NENHUM texto, mensagem, rótulo, tabela ou logo dentro dela. Gere a imagem (16:9, ao menos 1200x630) e envie por `file` (arquivo gerado na conversa) ou `url` https pública. O servidor baixa com segurança, recorta em 1200x630, comprime (WebP leve + JPEG para compartilhamento) e remove metadados. O site mostra o aviso de imagem gerada por IA. Exige alt, o prompt usado e as três declarações. Em artigo já publicado tem dois passos (confirm_token).",
+  "Define a IMAGEM DE CAPA do artigo (uma por artigo; substitui a anterior). A imagem é SEMPRE gerada por IA: pessoas fictícias e realistas, sem semelhança com pessoas, atores ou influenciadores reais, e sem NENHUM texto, mensagem, rótulo, tabela ou logo dentro dela. Gere a imagem (16:9, ao menos 1200x630) e envie por `file` (arquivo gerado na conversa) ou `url` https pública. O servidor baixa com segurança, recorta em 1200x630, comprime (WebP leve + JPEG para compartilhamento) e remove metadados. O site mostra o aviso de imagem gerada por IA. Exige alt, o prompt usado e as três declarações. Em artigo já publicado tem dois passos: a prévia lê e valida a imagem e devolve o confirm_token, amarrado ao CONTEÚDO da imagem (SHA-256), ao alt, ao prompt e às declarações, e NÃO à URL (o download_url do ChatGPT muda a cada chamada). Ao confirmar, repita os mesmos dados com o token; se gerar outra imagem, é outra prévia.",
   {
     type: "object",
     properties: {
@@ -378,8 +387,8 @@ tool(
     const data = parse(
       z.object({
         id: idSchema,
-        file: fileSchema.optional(),
-        url: z.string().url().max(2000).optional(),
+        file: unset(fileSchema),
+        url: unset(httpsUrl),
         alt: z.string().min(5).max(200),
         prompt: z.string().min(30).max(1000),
         declarations: declarationsSchema,
@@ -390,10 +399,23 @@ tool(
     if (Boolean(data.file) === Boolean(data.url)) throw new ToolError("Envie a imagem em `file` OU em `url` (exatamente um).");
     media.checkPrompt(data.prompt);
     const post = await findPost({ id: data.id });
-    const gate = gateLiveEdit(ctx.userId, post, "set_post_image", data);
+
+    // Os bytes são lidos e processados ANTES do gate: erro de imagem aparece já na prévia, e a confirmação
+    // fica amarrada ao CONTEÚDO (SHA-256), não à URL. O ChatGPT entrega um download_url assinado novo a
+    // cada chamada para o mesmo arquivo; amarrar o token a essa URL invalidava a confirmação.
+    const processed = await media.processImage(await media.fetchRemote(data.url || data.file.download_url));
+    const bound = { id: data.id, alt: data.alt, prompt: data.prompt, declarations: data.declarations, image_sha256: processed.sha256, confirm_token: data.confirm_token };
+    const preview = {
+      image_preview: {
+        sha256_prefix: processed.sha256.slice(0, 12),
+        original: processed.source,
+        compressed_kb: { w1200: Math.round(processed.w1200.length / 1024), og_jpeg: Math.round(processed.og.length / 1024) },
+        replaces_current_cover: Boolean(post.image),
+      },
+    };
+    const gate = gateLiveEdit(ctx, post, "set_post_image", bound, preview);
     if (gate) return gate;
 
-    const processed = await media.processImage(await media.fetchRemote(data.url || data.file.download_url));
     const key = crypto.randomBytes(16).toString("hex");
     await BlogMedia.deleteOne({ postId: post._id });
     await BlogMedia.create({
@@ -436,7 +458,7 @@ tool(
     const data = parse(z.object({ id: idSchema, confirm_token: confirmSchema }), args);
     const post = await findPost({ id: data.id });
     if (!post.image) throw new ToolError("O artigo não tem imagem de capa.");
-    const gate = gateLiveEdit(ctx.userId, post, "remove_post_image", data);
+    const gate = gateLiveEdit(ctx, post, "remove_post_image", data);
     if (gate) return gate;
     await BlogMedia.deleteOne({ postId: post._id });
     post.image = undefined;
@@ -542,7 +564,7 @@ tool(
     const post = await findPost({ id: data.id });
     const revision = post.revisions[data.revision_index];
     if (!revision) throw new ToolError(`Não existe a revisão ${data.revision_index}. Veja get_post.revisions.`);
-    const gate = gateLiveEdit(ctx.userId, post, "revert_post", data);
+    const gate = gateLiveEdit(ctx, post, "revert_post", data);
     if (gate) return gate;
     snapshot(post, `antes de reverter para #${data.revision_index}`);
     post.title = revision.title;
@@ -642,7 +664,7 @@ async function callBlogTool(name, args, ctx) {
   try {
     return await handler(ctx, args || {});
   } catch (error) {
-    if (error instanceof ToolError) return { error: error.message };
+    if (error instanceof ToolError) return { error: error.message, ...(error.payload || {}) };
     if (error?.name === "ValidationError") return { error: `Dados inválidos: ${Object.values(error.errors).map((e) => e.message).join("; ")}` };
     throw error;
   }

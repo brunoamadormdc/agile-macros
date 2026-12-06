@@ -57,7 +57,7 @@ async function run(name, args, grant, cid) {
   let result;
   let ok = true;
   try {
-    result = await callBlogTool(name, args, { userId: grant.userId, channel: "mcp-blog" });
+    result = await callBlogTool(name, args, { userId: grant.userId, channel: "mcp-blog", cid, tool: name });
     ok = !result?.error;
   } catch (error) {
     console.error(JSON.stringify({ evt: "mcp_blog_error", cid, tool: name, message: error.message }));

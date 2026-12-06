@@ -236,4 +236,4 @@ texto"), baixa com proteção anti-SSRF (`blog/media.js`: só https na porta 443
 bloqueio de IP privado/loopback/link-local/metadados, até 3 redirecionamentos, 8 MB, 10 s), recorta em 1200x630,
 comprime com `sharp` (WebP 480/800/1200 de até 30/65/110 KB e JPEG OG de até 140 KB), remove EXIF e guarda em
 `BlogMedia` (MongoDB). Servida por `/api/blog/media/:key/:arquivo` (chave aleatória, `immutable`) e, no site,
-por `/media/...`. A página mostra o aviso fixo "Imagem gerada por inteligência artificial..." e os cards têm o selo "IA".
+por `/media/...`. Em artigo publicado, `set_post_image` tem dois passos e o `confirm_token` é amarrado ao SHA-256 dos bytes (não à URL: o `download_url` do ChatGPT é assinado de novo a cada chamada). Rejeições devolvem `code` (`confirm_missing`, `confirm_malformed`, `confirm_expired`, `confirm_mismatch`) e geram o log `confirm_token_rejected` com impressões digitais por campo (comparáveis com `confirm_token_issued`), sem token, URL nem texto. A página mostra o aviso fixo "Imagem gerada por inteligência artificial..." e os cards têm o selo "IA".

@@ -76,6 +76,10 @@ function guardedLookup(hostname, options, callback) {
   });
 }
 
+// Configuração do transporte. Em produção é sempre o padrão (DNS conferido, só 443, TLS validado); os
+// testes de integração substituem estes campos para falar com um servidor HTTPS local.
+const transport = { lookup: guardedLookup, allowedPorts: new Set(["", "443"]), tlsOptions: {} };
+
 function download(urlString, redirects = 0) {
   return new Promise((resolve, reject) => {
     let url;
@@ -86,13 +90,13 @@ function download(urlString, redirects = 0) {
     }
     if (url.protocol !== "https:") return reject(new ToolError("A URL da imagem precisa ser https."));
     if (url.username || url.password) return reject(new ToolError("URL com usuário/senha não é aceita."));
-    if (url.port && url.port !== "443") return reject(new ToolError("Só a porta 443 é aceita."));
+    if (!transport.allowedPorts.has(url.port)) return reject(new ToolError("Só a porta 443 é aceita."));
     const host = url.hostname.replace(/^\[|\]$/g, "");
-    if (net.isIP(host) && isPrivateAddress(host)) return reject(new ToolError("Endereço de destino não permitido."));
+    if (transport.lookup === guardedLookup && net.isIP(host) && isPrivateAddress(host)) return reject(new ToolError("Endereço de destino não permitido."));
 
     const request = https.request(
       url,
-      { method: "GET", lookup: guardedLookup, timeout: TIMEOUT_MS, headers: { Accept: "image/*", "User-Agent": "MacroWeekBlog/1.0" } },
+      { method: "GET", lookup: transport.lookup, timeout: TIMEOUT_MS, headers: { Accept: "image/*", "User-Agent": "MacroWeekBlog/1.0" }, ...transport.tlsOptions },
       (response) => {
         const status = response.statusCode || 0;
         if ([301, 302, 303, 307, 308].includes(status) && response.headers.location) {
@@ -203,4 +207,4 @@ function checkPrompt(prompt) {
   }
 }
 
-module.exports = { fetchRemote, remote, processImage, isPrivateAddress, checkPrompt, LIMITS };
+module.exports = { fetchRemote, remote, transport, download, processImage, isPrivateAddress, checkPrompt, LIMITS };
