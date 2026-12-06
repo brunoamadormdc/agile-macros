@@ -56,6 +56,12 @@
                             </select>
                         </label>
 
+                        <label>Tipo de dieta
+                            <select v-model="form.diet">
+                                <option v-for="(item, key) in DIETS" :key="key" :value="key">{{ item.label }}: {{ item.hint }}</option>
+                            </select>
+                        </label>
+
                         <label v-if="paces.length">Ritmo
                             <select v-model="form.pace">
                                 <option v-for="pace in paces" :key="pace.value" :value="pace.value">{{ pace.label }}: {{ pace.hint }}</option>
@@ -93,10 +99,12 @@
                             </div>
 
                             <div class="macros">
-                                <div><strong>{{ plan.macros.protein_g }} g</strong><span>proteína</span></div>
-                                <div><strong>{{ plan.macros.carbs_g }} g</strong><span>carboidratos</span></div>
-                                <div><strong>{{ plan.macros.fat_g }} g</strong><span>gorduras</span></div>
+                                <div><strong>{{ dietPlan.macros.protein_g }} g</strong><span>proteína · {{ dietPlan.split.p }}%</span></div>
+                                <div><strong>{{ dietPlan.macros.carbs_g }} g</strong><span>carboidratos · {{ dietPlan.split.c }}%</span></div>
+                                <div><strong>{{ dietPlan.macros.fat_g }} g</strong><span>gorduras · {{ dietPlan.split.f }}%</span></div>
                             </div>
+                            <p class="method">Dieta {{ DIETS[form.diet].label.toLowerCase() }}: a meta de calorias é a mesma, muda só como ela se divide.</p>
+                            <p v-for="note in dietPlan.notes" :key="note" class="note">{{ note }}</p>
 
                             <p v-for="note in plan.notes" :key="note" class="note">{{ note }}</p>
                             <p class="method">Fórmula usada: {{ plan.method === 'katch' ? 'Katch-McArdle (com gordura corporal)' : 'Mifflin-St Jeor' }}.</p>
@@ -159,11 +167,34 @@
                         </li>
                     </ul>
 
+                    <h2>Tipos de dieta e distribuição de macros</h2>
+                    <p>
+                        A meta de calorias define se você emagrece, mantém ou ganha peso. O tipo de dieta só muda <strong>como essas
+                        calorias se dividem</strong> entre carboidrato e gordura, e a proteína fica fixa, calculada pelo seu peso (ou
+                        pela massa magra, se você informar a gordura corporal).
+                    </p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Dieta</th><th>Carboidrato</th><th>Gordura</th><th>Para quem faz sentido</th></tr></thead>
+                            <tbody>
+                                <tr><td>Balanceada</td><td>~40–50%</td><td>~25–30%</td><td>A mais flexível e fácil de manter; boa para a maioria das pessoas.</td></tr>
+                                <tr><td>Low carb</td><td>~25%</td><td>~50%</td><td>Quem se sente melhor com menos carboidrato e mais saciedade.</td></tr>
+                                <tr><td>Cetogênica</td><td>até 30 g/dia</td><td>~70% ou mais</td><td>Restritiva: só com acompanhamento de nutricionista ou médico.</td></tr>
+                                <tr><td>High carb</td><td>60% ou mais</td><td>~20%</td><td>Quem treina muito e tolera bem carboidrato.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p>
+                        Os percentuais mostrados no resultado vêm do cálculo para os seus dados e podem variar um pouco dessa tabela.
+                        Para emagrecer ou ganhar massa, o que mais pesa é manter as calorias na meta e a proteína adequada: a melhor
+                        dieta é a que você consegue seguir por meses.
+                    </p>
+
                     <h2>Como usar o resultado</h2>
                     <p>
                         Para <strong>perder peso</strong>, coma um pouco abaixo do GET (aqui, de 10% a 20% de déficit).
                         Para <strong>ganhar massa</strong>, um pouco acima (de 5% a 10%). Para <strong>manter</strong>, fique no GET.
-                        Os macros sugeridos priorizam proteína, mantêm um mínimo de gordura e completam o resto com carboidratos.
+                        Os macros sugeridos priorizam a proteína e dividem o resto entre carboidrato e gordura conforme o tipo de dieta escolhido (na balanceada, mantêm um mínimo de gordura e completam com carboidratos).
                         O número é um ponto de partida: compare a média semanal de calorias com a variação do seu peso nas
                         próximas semanas e ajuste. É exatamente isso que o MacroWeek faz por você, olhando o <strong>saldo da semana</strong>.
                     </p>
@@ -197,11 +228,12 @@ import { computed, reactive, watch } from 'vue'
 import { useHead, useRuntimeConfig, useSeoMeta } from '#imports'
 import { ArrowRight, Target } from '@lucide/vue'
 import { ACTIVITY_LEVELS, GOALS, calculatePlan, paceOptions } from '~/utils/tdee'
+import { DIETS, applyDiet } from '~/utils/diet'
 
 const { public: { appUrl, siteUrl } } = useRuntimeConfig()
 useLandingAnalytics()
 
-const form = reactive({ gender: 'male', age: 30, weight: 75, height: 175, activity: 1.55, goal: 'maintain', pace: 'moderate', bodyFat: null })
+const form = reactive({ gender: 'male', age: 30, weight: 75, height: 175, activity: 1.55, goal: 'maintain', pace: 'moderate', diet: 'balanced', bodyFat: null })
 
 const profile = computed(() => ({ ...form, bodyFat: form.bodyFat === '' ? null : form.bodyFat }))
 const paces = computed(() => paceOptions(profile.value))
@@ -211,6 +243,7 @@ watch(paces, (options) => {
 
 const underage = computed(() => Number.isFinite(form.age) && form.age > 0 && form.age < 18)
 const plan = computed(() => (underage.value ? null : calculatePlan(profile.value)))
+const dietPlan = computed(() => (plan.value ? applyDiet(plan.value, form.weight, form.diet) : null))
 const goalLabel = computed(() => (GOALS[form.goal]?.label || '').toLowerCase())
 const fmt = (n) => Math.round(n).toLocaleString('pt-BR')
 
@@ -219,13 +252,14 @@ const faqs = [
     { q: 'Qual fórmula de TMB é mais precisa?', a: 'Para a maioria das pessoas, Mifflin-St Jeor é a mais confiável usando só peso, altura e idade. Se você conhece seu percentual de gordura, Katch-McArdle tende a ser mais fiel, principalmente em quem treina e tem pouca gordura.' },
     { q: 'Quantas calorias devo cortar para emagrecer?', a: 'Um déficit de 10% a 20% sobre o GET costuma ser sustentável. Cortes maiores aumentam o risco de perder massa magra e de desistir. Quem já tem pouca gordura corporal deve usar o déficit mais suave.' },
     { q: 'O resultado da calculadora é exato?', a: 'Não. É uma estimativa de ponto de partida, com margem de erro individual. O ajuste fino vem de comparar a média semanal de calorias com a variação do peso ao longo de 2 a 4 semanas.' },
+    { q: 'Qual a melhor dieta: balanceada, low carb, cetogênica ou high carb?', a: 'Para emagrecer ou ganhar massa, o que decide é o total de calorias e a proteína. O tipo de dieta muda só a divisão entre carboidrato e gordura, então vale a que você consegue manter por meses. A cetogênica é restritiva e exige acompanhamento de nutricionista ou médico.' },
     { q: 'Por que olhar a meta por semana e não por dia?', a: 'Porque a vida não é linear. Um dia acima da meta é compensado nos outros, e o que importa para o peso é a média da semana. O MacroWeek faz essa conta e ajusta a meta dos dias restantes.' },
     { q: 'Posso usar a calculadora se tenho menos de 18 anos?', a: 'Não. Para crianças e adolescentes, a necessidade de calorias precisa ser definida por pediatra ou nutricionista.' },
 ]
 
 const url = `${siteUrl}/calculadora-tmb-get`
 const title = 'Calculadora de TMB e GET: gasto calórico diário | MacroWeek'
-const description = 'Calcule sua TMB, seu GET e uma meta diária de calorias e macros para emagrecer, manter ou ganhar massa. Fórmulas Mifflin-St Jeor e Katch-McArdle. Grátis.'
+const description = 'Calcule TMB, GET e macros para emagrecer, manter ou ganhar massa. Escolha a dieta: balanceada, low carb, cetogênica ou high carb. Grátis.'
 
 const jsonLd = {
     '@context': 'https://schema.org',
