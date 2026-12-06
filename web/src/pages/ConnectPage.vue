@@ -14,7 +14,8 @@
 
       <template v-else>
         <Plug :size="28" aria-hidden="true" />
-        <h2>Conectar o {{ info.clientName }} ao MacroWeek?</h2>
+        <h2 v-if="info.kind === 'blog'">Conectar o {{ info.clientName }} ao publicador do blog?</h2>
+        <h2 v-else>Conectar o {{ info.clientName }} ao MacroWeek?</h2>
         <p class="who">Você está conectado como <strong>{{ auth.user?.email }}</strong>.</p>
 
         <div v-if="info.trust !== 'verified'" class="warning" role="alert">
@@ -35,8 +36,22 @@
           </div>
         </div>
 
+        <div v-if="info.kind === 'blog' && !info.allowed" class="warning" role="alert">
+          <ShieldAlert :size="20" aria-hidden="true" />
+          <div>
+            <strong>Somente administradores.</strong>
+            <p>A sua conta não tem permissão para conectar o publicador do blog. Cancele e volte ao assistente.</p>
+          </div>
+        </div>
+
         <p class="can-title">O {{ info.clientName }} poderá, em seu nome:</p>
-        <ul class="can">
+        <ul v-if="info.kind === 'blog'" class="can">
+          <li><Check :size="16" aria-hidden="true" /> Criar, editar e revisar artigos do blog do MacroWeek (rascunhos)</li>
+          <li><Check :size="16" aria-hidden="true" /> Publicar, agendar e despublicar artigos, com confirmação em dois passos</li>
+          <li><Check :size="16" aria-hidden="true" /> Consultar a Tabela TACO e a calculadora para embasar os textos</li>
+          <li class="no"><ShieldAlert :size="16" aria-hidden="true" /> Não acessa o diário alimentar de nenhum usuário</li>
+        </ul>
+        <ul v-else class="can">
           <li><Check :size="16" aria-hidden="true" /> Ler o seu diário, o saldo semanal, as metas, o peso e a gordura corporal</li>
           <li><Check :size="16" aria-hidden="true" /> Registrar e alterar refeições (o MacroWeek mostra um rascunho e o assistente deve pedir a sua confirmação)</li>
           <li><Check :size="16" aria-hidden="true" /> Registrar o seu peso e gordura corporal, definir metas e criar refeições salvas</li>
@@ -49,7 +64,7 @@
         </p>
 
         <div class="actions">
-          <button type="button" class="btn" :disabled="busy || (info.trust !== 'verified' && !acknowledged)" @click="decide(true)">Permitir</button>
+          <button type="button" class="btn" :disabled="busy || (info.kind === 'blog' && !info.allowed) || (info.trust !== 'verified' && !acknowledged)" @click="decide(true)">Permitir</button>
           <button type="button" class="btn ghost" :disabled="busy" @click="decide(false)">Cancelar</button>
         </div>
         <p class="host">Você voltará para {{ info.redirectHost }}.</p>

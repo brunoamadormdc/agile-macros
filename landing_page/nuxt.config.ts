@@ -16,6 +16,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
   runtimeConfig: {
+    // API do MacroWeek na mesma máquina (SSR do blog); nunca exposta ao navegador.
+    apiInternalUrl: process.env.NUXT_API_INTERNAL_URL || 'http://127.0.0.1:4000',
     public: {
       appUrl,
       apiUrl,

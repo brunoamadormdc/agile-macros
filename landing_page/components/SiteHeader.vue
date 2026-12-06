@@ -6,6 +6,7 @@
                 <a href="/#concept">Conceito</a>
                 <a href="/#ia">Claude e ChatGPT</a>
                 <a href="/#recursos">Recursos</a>
+                <a href="/blog">Blog</a>
                 <a href="/tabela-taco">Tabela TACO</a>
                 <a href="/calculadora-tmb-get">Calculadora</a>
                 <a href="/#faq">Dúvidas</a>

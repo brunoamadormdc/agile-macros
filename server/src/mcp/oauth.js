@@ -23,6 +23,9 @@ const REFRESH_TTL_S = 30 * 24 * 60 * 60;
 const SCOPE = "mcp";
 
 const resourceUrl = () => `${env.publicApiUrl}/mcp`;
+// MCP de publicação do blog: restrito a administradores (ver mcp/blog.js).
+const blogResourceUrl = () => `${env.publicApiUrl}/mcp/blog`;
+const knownResources = () => [resourceUrl(), blogResourceUrl()];
 const hash = (value) => crypto.createHash("sha256").update(value).digest("hex");
 const random = () => crypto.randomBytes(32).toString("base64url");
 const isString = (value) => typeof value === "string" && value.length > 0;
@@ -54,7 +57,7 @@ function redirectWith(res, redirectUri, params) {
 }
 
 // Emite um par de tokens novo para a concessão (usuário + cliente).
-async function issueTokens({ userId, clientId, existing }) {
+async function issueTokens({ userId, clientId, resource, existing }) {
   const access = random();
   const refresh = random();
   const now = Date.now();
@@ -65,7 +68,7 @@ async function issueTokens({ userId, clientId, existing }) {
     refreshExpiresAt: new Date(now + REFRESH_TTL_S * 1000),
   };
   if (existing) await OAuthToken.updateOne({ _id: existing._id }, { $set: fields });
-  else await OAuthToken.create({ userId, clientId, ...fields });
+  else await OAuthToken.create({ userId, clientId, resource, ...fields });
   return {
     access_token: access,
     token_type: "Bearer",
@@ -114,15 +117,15 @@ const tokenLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders
 
 // --- Descoberta ---------------------------------------------------------
 
-function protectedResourceMetadata(req, res) {
+const protectedResourceMetadata = (resource, name) => (req, res) => {
   res.json({
-    resource: resourceUrl(),
+    resource: resource(),
     authorization_servers: [env.publicApiUrl],
     bearer_methods_supported: ["header"],
     scopes_supported: [SCOPE],
-    resource_name: "MacroWeek",
+    resource_name: name,
   });
-}
+};
 
 function authorizationServerMetadata(req, res) {
   res.json({
@@ -143,12 +146,14 @@ router.options(/^\/(\.well-known|oauth)\//, open);
 router.get(
   ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"],
   open,
-  protectedResourceMetadata,
+  protectedResourceMetadata(resourceUrl, "MacroWeek"),
 );
+router.get("/.well-known/oauth-protected-resource/mcp/blog", open, protectedResourceMetadata(blogResourceUrl, "MacroWeek Blog (administradores)"));
 router.get(
   [
     "/.well-known/oauth-authorization-server",
     "/.well-known/oauth-authorization-server/mcp",
+    "/.well-known/oauth-authorization-server/mcp/blog",
     "/.well-known/openid-configuration",
   ],
   open,
@@ -203,9 +208,9 @@ router.get("/oauth/authorize", async (req, res, next) => {
     if (!isString(q.code_challenge) || q.code_challenge_method !== "S256") {
       return fail("invalid_request", "PKCE com code_challenge_method=S256 é obrigatório.");
     }
-    if (isString(q.resource) && q.resource.replace(/\/+$/, "") !== resourceUrl()) {
-      return fail("invalid_target", "resource desconhecido.");
-    }
+    // RFC 8707: o cliente diz para qual MCP quer o token (diário ou blog). Sem o parâmetro, diário.
+    const resource = isString(q.resource) ? q.resource.replace(/\/+$/, "") : resourceUrl();
+    if (!knownResources().includes(resource)) return fail("invalid_target", "resource desconhecido.");
 
     // O pedido fica ligado ao navegador que abriu esta URL (cookie HttpOnly): quem recebe só o
     // link da tela de consentimento, em outro navegador, não consegue decidir.
@@ -218,7 +223,7 @@ router.get("/oauth/authorize", async (req, res, next) => {
       redirectUri: q.redirect_uri,
       state,
       codeChallenge: q.code_challenge,
-      resource: resourceUrl(),
+      resource,
     });
     res.append(
       "Set-Cookie",
@@ -258,7 +263,7 @@ router.post("/oauth/token", open, tokenLimiter, formBody, jsonBody, async (req, 
       ) {
         return oauthError(res, 400, "invalid_grant", "Código inválido, expirado ou já usado.");
       }
-      const tokens = await issueTokens({ userId: code.userId, clientId: client.clientId });
+      const tokens = await issueTokens({ userId: code.userId, clientId: client.clientId, resource: code.resource });
       return res.set("Cache-Control", "no-store").json(tokens);
     }
 
@@ -308,4 +313,5 @@ module.exports = {
     return url.toString();
   },
   resourceUrl,
+  blogResourceUrl,
 };

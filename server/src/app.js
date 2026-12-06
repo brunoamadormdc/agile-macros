@@ -9,6 +9,7 @@ const env = require("./config/env");
 const paymentController = require("./controllers/paymentController");
 const { oauthRouter } = require("./mcp/oauth");
 const { mcpRouter } = require("./mcp/server");
+const { blogMcpRouter } = require("./mcp/blog");
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.use(helmet());
 // têm CORS e parsers próprios, por isso ficam antes do CORS restrito e do sanitizador de XSS.
 app.use(oauthRouter);
 app.use(mcpRouter);
+app.use(blogMcpRouter);
 
 // CORS - Restricted to known origins
 const allowedOrigins = [

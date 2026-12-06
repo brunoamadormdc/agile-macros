@@ -9,7 +9,8 @@ const OAuthToken = require("../models/OAuthToken");
 const { track } = require("../utils/analytics");
 const User = require("../models/User");
 const { LEGAL_VERSION } = require("../config/legal");
-const { createAuthorizationCode, redirectUriWith, resourceUrl } = require("./oauth");
+const { createAuthorizationCode, redirectUriWith, resourceUrl, blogResourceUrl } = require("./oauth");
+const { isAdminEmail } = require("../middlewares/auth");
 const { clientTrust, bindingCookieName, readCookie } = require("./clients");
 
 const router = express.Router();
@@ -45,7 +46,15 @@ router.get("/requests/:id", async (req, res, next) => {
   try {
     const { client, request } = await loadRequest(req);
     const { trust, displayName, host } = clientTrust(request.redirectUri, client.name);
-    return res.json({ clientName: displayName, redirectHost: host, trust });
+    const isBlog = request.resource === blogResourceUrl();
+    return res.json({
+      clientName: displayName,
+      redirectHost: host,
+      trust,
+      // "blog" = publicação do blog (só administradores); "diary" = diário do usuário.
+      kind: isBlog ? "blog" : "diary",
+      allowed: !isBlog || isAdminEmail(req.user.email),
+    });
   } catch (error) {
     return next(error);
   }
@@ -56,6 +65,10 @@ router.post("/requests/:id/decision", async (req, res, next) => {
     const { request, client } = await loadRequest(req);
     const { trust } = clientTrust(request.redirectUri, client.name);
     if (req.body?.approve === true) {
+      // O publicador do blog é restrito: quem não é administrador não recebe nem o código.
+      if (request.resource === blogResourceUrl() && !isAdminEmail(req.user.email)) {
+        throw httpError(403, "Somente administradores podem conectar o publicador do blog.");
+      }
       // Conectar um assistente externo é compartilhar dados de saúde: exige o aceite vigente.
       const user = await User.findById(req.user.id).select("consent").lean();
       if (user?.consent?.version !== LEGAL_VERSION) {

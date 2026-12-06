@@ -6,6 +6,8 @@ const OAuthTokenSchema = new mongoose.Schema(
   {
     userId: { type: String, required: true, index: true },
     clientId: { type: String, required: true },
+    // MCP para o qual o token vale (diário ou blog); ausente = diário (tokens anteriores ao blog).
+    resource: { type: String },
     accessHash: { type: String, required: true, unique: true },
     refreshHash: { type: String, required: true, unique: true },
     accessExpiresAt: { type: Date, required: true },

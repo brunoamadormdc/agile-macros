@@ -59,6 +59,7 @@ const router = express.Router();
 // Mount Payment Routes
 router.use("/payment", paymentRoutes);
 router.use("/events", eventsRoutes);
+router.use("/blog", require("./blog"));
 
 const dateParamSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 

@@ -199,3 +199,28 @@ A meta e o perfil são coisas separadas: a calculadora/onboarding salvam os dois
 ### Refeição a partir de foto (`create_photo_draft`)
 
 O usuário envia a foto ao modelo do cliente (ChatGPT, Claude); **a imagem nunca chega ao MacroWeek**. O modelo identifica os alimentos e estima gramas (`grams`, faixa `grams_low`/`grams_high`, `confidence`); `assistant/photoDraft.js` resolve cada item no banco (`food_id`; busca com resultado único ou nome exato; `estimate` como fallback padrão; `propose_food` só a pedido do usuário) e cria UM rascunho (`createDraft`) com `photo_estimate`: kcal por item e total com faixa (margem padrão ±40%/±25%/±15% por confiança) e o aviso de erro de 20–40%. Item ambíguo ou ausente devolve `needs_input` (com candidatos) e **nenhum rascunho**. Os itens ganham `photoEstimate: true` no rascunho e no diário (selo "estimado" no app). Confirmação, intervalo e `undo_draft` são os de sempre. Protocolo: `get_guide topic=photo_meal`.
+
+## MCP de publicação do blog (`/mcp/blog`, só administradores)
+
+Separado do MCP do diário. Conectar: no ChatGPT/Claude adicione um segundo conector com a URL
+`https://api.macroweek.com.br/mcp/blog` (o OAuth é o mesmo servidor; o cliente envia `resource` =
+essa URL e o token só vale nela). A tela `/connect` mostra "publicador do blog" e recusa quem não é
+administrador. Conta de admin = e-mail em `ADMIN_EMAILS` já cadastrado no app.
+
+| Ferramenta | O que faz |
+|---|---|
+| `get_editorial_guide` | Guia editorial (produto, marca, tom, estrutura, SEO, links, saúde, fluxo, pautas) |
+| `list_posts`, `get_post` | Lista e lê artigos (com revisões e auditoria) |
+| `create_post` | Cria RASCUNHO; devolve auditoria de SEO e link de preview |
+| `update_post`, `patch_post` | Edita campos ou troca trechos; guarda a versão anterior; em artigo no ar exige `confirm_token` |
+| `seo_audit` | Erros (bloqueiam) e avisos: título, descrição, H1/H2, palavra-chave, links, tamanho, HTML, alegações de saúde, FAQ |
+| `preview_post` | Link assinado de 24 h, noindex, para revisar como sairá no site |
+| `publish_post` | Publica ou agenda (`publish_at`), dois passos |
+| `unpublish_post`, `revert_post` | Tira do ar / volta a uma revisão, dois passos |
+| `lookup_taco`, `calc_tdee` | Números reais da TACO e da calculadora para os textos |
+
+Segurança: `ADMIN_EMAILS` é lido a cada chamada (revogação imediata); `confirm_token` amarra usuário,
+ação e dados (15 min); preview assinado por HMAC; corpo é Markdown puro (HTML é texto); trilha em
+`Event` (`mcp_blog_call`, sem o texto dos artigos) e no log. Publicar não força o Google a indexar: o
+sitemap dinâmico inclui o artigo; o administrador pode pedir a indexação no Search Console.
+Ainda não há ferramenta de imagem (fase seguinte).

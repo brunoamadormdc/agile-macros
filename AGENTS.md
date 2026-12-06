@@ -95,6 +95,23 @@ nomenclatura incidental: ela pode envolver domínios, banco, imagens e produto.
    some), rejeita (sai da busca; não pode ser reproposto) e lista as buscas sem
    resultado do MCP (`food_search_miss`).
 
+## MCP de publicação do blog (somente administradores)
+
+`POST /mcp/blog` (`server/src/mcp/blog.js`, ferramentas em `server/src/blog/tools.js`) é APARTADO do MCP
+do diário: endpoint, ferramentas e instruções próprios, e o token OAuth guarda o `resource` para o qual
+foi emitido (`/mcp` ou `/mcp/blog`; um não abre o outro). Só e-mails de `ADMIN_EMAILS` usam (conferido a
+cada chamada) e só eles aprovam a conexão na tela `/connect`. O transporte JSON-RPC é comum
+(`mcp/transport.js`). O ChatGPT/Claude do administrador escreve; os artigos ficam no MongoDB
+(`models/BlogPost.js`, status draft/published, `publishedAt` futuro = agendado, histórico de revisões)
+e a landing os lê em `/api/blog` (rotas públicas em `routes/blog.js`; páginas `/blog` e `/blog/[slug]`,
+`/sitemap.xml` dinâmico e `/feed.xml` na landing). Criar/editar rascunho grava direto; publicar,
+despublicar, reverter e editar artigo no ar têm dois passos com `confirm_token`. `blog/audit.js`
+(`seo_audit`) bloqueia a publicação com HTML cru, H1 no corpo, alegação de saúde proibida etc.
+`blog/guide.js` é o guia editorial do modelo: mantenha a seção `product` fiel ao que o MacroWeek faz.
+Markdown nunca renderiza HTML (`landing_page/utils/markdown.js`, `html:false`). `lookup_taco` lê
+`landing_page/datasets/taco.json`. Env: `PUBLIC_SITE_URL` (links de preview e de artigos) na API;
+`NUXT_API_INTERNAL_URL` (padrão `http://127.0.0.1:4000`) na landing. Detalhe em `server/src/mcp/README.md`.
+
 ## Analytics e painel admin
 
 - Eventos ficam na coleção `events` (`server/src/models/Event.js`, TTL de 400
@@ -185,6 +202,7 @@ ASSISTANT_MAX_CLARIFICATIONS=3
 # URLs públicas (metadados do OAuth/MCP e tela de consentimento)
 PUBLIC_API_URL=https://api.macroweek.com.br
 PUBLIC_APP_URL=https://app.macroweek.com.br
+PUBLIC_SITE_URL=https://macroweek.com.br
 WEEKLY_TARGET_KCAL=14000
 CLIENT_URL=http://localhost:5173
 SMTP_HOST=
